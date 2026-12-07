@@ -14,7 +14,7 @@ import { parseStaffRole } from "~/utils/team-roles";
 import { StaffInviteForm } from "~/components/StaffInviteForm";
 import { calendarLinks, getOrCreateCalendarToken } from "~/utils/calendar-feed.server";
 import { isParent } from "~/utils/family.server";
-import { CalendarCard, LogOutButton, NotificationsCard, ProfileCard, SendingEmailCard } from "~/components/AccountSettings";
+import { CalendarCard, DeleteAccountCard, LogOutButton, NotificationsCard, ProfileCard, SendingEmailCard } from "~/components/AccountSettings";
 import { Alert, Badge, Button, Card, CardHeader, Page, PageHeader } from "~/components/ui";
 import { Archive, ArrowCounterClockwise, CaretRight } from "@phosphor-icons/react";
 import { parseId, parseIds } from "~/utils/ids";
@@ -137,6 +137,7 @@ export default function Account({ loaderData, actionData: rawResult }: Route.Com
           />
         </Card>
       )}
+      <DeleteAccountCard />
       <LogOutButton />
     </Page>
   );

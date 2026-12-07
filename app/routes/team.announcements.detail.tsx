@@ -33,6 +33,7 @@ import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
 import { LinkifiedText } from "~/components/LinkifiedText";
+import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
@@ -83,6 +84,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       return data({ error: "Thread not found" }, { status: 404 });
     }
     if (intent === "reply") {
+      if (isObjectionable(String(formData.get("body") ?? ""))) return data({ error: OBJECTIONABLE_MESSAGE }, { status: 400 });
       const message = await postMessage(found.conversation, user, String(formData.get("body") ?? ""), {
         email: formData.get("alsoEmail") === "1",
       });

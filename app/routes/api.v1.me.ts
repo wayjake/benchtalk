@@ -1,8 +1,9 @@
-import { and, asc } from "drizzle-orm";
-import { db, teams } from "~/db";
+import { and, asc, eq } from "drizzle-orm";
+import { db, teams, users } from "~/db";
 import { activeTeams, canAccessTeam } from "~/utils/team-access.server";
 import { getKids } from "~/utils/family.server";
 import { apiRoute, requireApiUser, userJson } from "~/utils/api.server";
+import { TERMS_VERSION, hasAcceptedTerms } from "~/utils/moderation";
 
 // GET /api/v1/me: who is signed in and where they belong. `staff` is every
 // team they coach that isn't archived (owner or team_members), `family` every
@@ -18,9 +19,12 @@ export const loader = apiRoute("me", async ({ request, client }) => {
     .where(and(canAccessTeam(user.id), activeTeams()))
     .orderBy(asc(teams.name));
   const kids = await getKids(user.id);
+  const [{ termsAccepted }] = await db.select({ termsAccepted: users.termsAccepted }).from(users).where(eq(users.id, user.id)).limit(1);
 
   return Response.json({
     user: userJson(user),
+    // Added 2026-12-07: ask before the first post when accepted is false (POST /api/v1/terms)
+    terms: { version: TERMS_VERSION, accepted: hasAcceptedTerms(termsAccepted) },
     staff: staff.map(({ coachId, ...t }) => ({ ...t, isOwner: coachId === user.id })),
     family: kids.map((k) => ({
       playerId: k.playerId,

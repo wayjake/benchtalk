@@ -35,6 +35,7 @@ import { coachFromAddress, familyDeliveryAddress, sendEmail, textToHtml, escapeH
 import { emailColors } from "~/utils/email-colors";
 import { parseEventNotice, serializeEventNotice, type EventNotice } from "~/utils/event-notice";
 import { parseTaskNotice, serializeTaskNotice, type TaskNotice } from "~/utils/task-notice";
+import { notBlockedBy, withoutBlockersOf } from "~/utils/moderation.server";
 
 // Three kinds of conversation per team:
 //   team   - every staff member and every linked parent
@@ -983,6 +984,8 @@ async function loadMessages(conversationId: string, viewerId: string, where: Ret
     .where(and(
       eq(messages.conversationId, conversationId),
       where,
+      // Nothing from someone the viewer blocked
+      notBlockedBy(viewerId, messages.senderId),
       // A deleted message stays as a placeholder only while live replies hang under it
       sql`(${messages.deletedAt} is null or exists (
         select 1 from messages r where r.parent_id = ${messages.id} and r.deleted_at is null
@@ -1393,6 +1396,7 @@ export async function postMessage(
             : `${senderName} (${teamName})`,
       body: preview(text, 180),
       tag: `conversation-${conversation.id}`,
+      from: sender.id,
     });
   }
 
@@ -1459,6 +1463,7 @@ export async function notifyThreadReply(
     body: preview(text, 180),
     tag: `thread-${rootId}`,
     threadId: rootId,
+    from: senderId,
   });
 }
 
@@ -1495,6 +1500,7 @@ export async function toggleReaction(
       body: `"${preview(message.body, 120)}"`,
       tag: `reaction-${messageId}`,
       threadId: message.parentId ?? undefined,
+      from: user.id,
     });
   }
   return true;
@@ -1520,7 +1526,24 @@ export async function deleteMessage(conversation: typeof conversations.$inferSel
     ))
     .limit(1);
   if (!message) return false;
+  await wipeMessage(conversation, message);
+  return true;
+}
 
+// Staff taking down a reported message, in any kind of conversation
+// (utils/moderation.server.ts). Same placeholder as the sender deleting it.
+export async function removeReportedMessage(messageId: string) {
+  const [message] = await db
+    .select({ id: messages.id, parentId: messages.parentId, conversationId: messages.conversationId })
+    .from(messages)
+    .where(and(eq(messages.id, messageId), isNull(messages.deletedAt)))
+    .limit(1);
+  if (!message) return;
+  const [conversation] = await db.select().from(conversations).where(eq(conversations.id, message.conversationId)).limit(1);
+  if (conversation) await wipeMessage(conversation, message);
+}
+
+async function wipeMessage(conversation: typeof conversations.$inferSelect, message: { id: string; parentId: string | null }) {
   await db.update(messages).set({ body: "", deletedAt: new Date().toISOString() }).where(eq(messages.id, message.id));
   await db.delete(messageReactions).where(eq(messageReactions.messageId, message.id));
 
@@ -1542,7 +1565,6 @@ export async function deleteMessage(conversation: typeof conversations.$inferSel
   }
 
   await publishConversation(conversation, { kind: "message", threadId: message.parentId });
-  return true;
 }
 
 // Staff open a conversation in the dashboard, parents in the family app. Who
@@ -1553,8 +1575,9 @@ async function pushToConversation(
   conversation: typeof conversations.$inferSelect,
   userIds: string[],
   kind: "chat" | "replies" | "reactions",
-  p: { title: string; body: string; tag: string; threadId?: string }
+  p: { title: string; body: string; tag: string; threadId?: string; from: string | null }
 ) {
+  userIds = await withoutBlockersOf(p.from, userIds);
   const query = p.threadId ? `?thread=${p.threadId}` : "";
   const [team] = await db.select({ code: teams.code }).from(teams).where(eq(teams.id, conversation.teamId)).limit(1);
   const staffIds = conversation.kind === "direct" ? [conversation.staffUserId] : await getCoachUserIds(conversation.teamId);

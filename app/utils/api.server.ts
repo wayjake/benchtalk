@@ -143,7 +143,7 @@ export async function requireApiUser(request: Request, client: Client): Promise<
       name: users.name,
     })
     .from(apiSessions)
-    .innerJoin(users, eq(apiSessions.userId, users.id))
+    .innerJoin(users, and(eq(apiSessions.userId, users.id), isNull(users.deletedAt)))
     .where(and(eq(apiSessions.tokenHash, hashToken(token)), isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, now.toISOString())))
     .limit(1);
   if (!row) throw unauthorized;

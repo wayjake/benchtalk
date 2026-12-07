@@ -13,6 +13,7 @@ import {
 } from "~/utils/messages.server";
 import { publishConversation } from "~/utils/realtime.server";
 import { parseId } from "~/utils/ids";
+import { blockedEitherWay } from "~/utils/moderation.server";
 
 // Open pages reload: the header and member list change for everyone in it
 const publishGroupChange = (conversation: typeof conversations.$inferSelect) => publishConversation(conversation, { kind: "members" });
@@ -159,6 +160,11 @@ export async function startConversation(
   const picked = await resolveKeys(teamId, viewer.id, keys);
   if (!picked) return { error: "Someone you picked isn't on the team anymore. Reload and try again." };
   const name = rawName.trim().slice(0, MAX_GROUP_NAME) || null;
+  // A block either way stops a new private thread or group between the two.
+  // Saying which way would tell someone they were blocked, so it doesn't.
+  for (const id of new Set(picked.flatMap((p) => p.userIds))) {
+    if (await blockedEitherWay(viewer.id, id)) return { error: "You can't start a conversation with someone you picked." };
+  }
 
   // One person, the usual way: staff open their private thread with a family,
   // parents theirs with a staff member. A name asks for a group anyway.

@@ -17,6 +17,13 @@ export const users = sqliteTable('users', {
   sendingEmail: text('sending_email'),
   toursSeen: text('tours_seen'), // JSON: { [tourId]: version } for tours finished or dismissed
   notifyPrefs: text('notify_prefs'), // JSON: { [kind]: boolean } overrides; see utils/notify.ts
+  // Terms version (a date, TERMS_VERSION in utils/moderation.ts) the person last
+  // agreed to. The apps ask before anyone posts; Google Play requires it for UGC.
+  termsAccepted: text('terms_accepted'),
+  // Account deleted (utils/account-delete.server.ts): the row stays because
+  // messages and the ledger point at it, scrubbed to "Deleted account", and
+  // getUser treats it as signed out.
+  deletedAt: text('deleted_at'),
   createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -1206,4 +1213,43 @@ export const loginFailures = sqliteTable('login_failures', {
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('login_failures_email_idx').on(t.emailRef, t.createdAt),
+]);
+
+// ---------------------------------------------------------------------------
+// Moderation: what App Review (1.2) and Google Play's UGC policy require of
+// chat and the feed. See utils/moderation.ts and moderation.server.ts.
+
+// Someone reporting a message, post, comment or person. The team's staff see
+// open reports and act on them, and BenchTalk is emailed (REPORTS_EMAIL), so a
+// report about a coach isn't left only to that coach. `excerpt` keeps what was
+// reported as it was, since the author can still delete it.
+export const contentReports = sqliteTable('content_reports', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  teamId: text('team_id').references(() => teams.id), // Null for a person reported outside a team
+  reporterId: text('reporter_id').notNull().references(() => users.id),
+  targetKind: text('target_kind', { enum: ['message', 'post', 'comment', 'user'] }).notNull(),
+  targetId: text('target_id').notNull(),
+  targetUserId: text('target_user_id').references(() => users.id), // Who wrote it
+  reason: text('reason', { enum: ['harassment', 'inappropriate', 'spam', 'safety', 'other'] }).notNull(),
+  details: text('details'),
+  excerpt: text('excerpt'),
+  status: text('status', { enum: ['open', 'removed', 'dismissed'] }).notNull().default('open'),
+  resolvedBy: text('resolved_by').references(() => users.id),
+  resolvedAt: text('resolved_at'),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (t) => [
+  index('content_reports_team_status_idx').on(t.teamId, t.status),
+]);
+
+// One person blocking another. The blocker stops seeing the other's messages,
+// posts and comments and gets no pushes from them, and neither can start a
+// private thread or group with the other. Nothing tells the blocked person.
+export const userBlocks = sqliteTable('user_blocks', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  blockerId: text('blocker_id').notNull().references(() => users.id),
+  blockedId: text('blocked_id').notNull().references(() => users.id),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (t) => [
+  uniqueIndex('user_blocks_pair_idx').on(t.blockerId, t.blockedId),
+  index('user_blocks_blocked_idx').on(t.blockedId),
 ]);
