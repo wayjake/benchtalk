@@ -92,7 +92,8 @@ The mark in **Logos** is final: `benchtalk-mark.svg`.
 - The mark has no small details, so it holds up at 16px. Favicons use `benchtalk-glyph.svg` (the bench alone, `primary` on a clear ground, white in dark mode).
 - App and Home Screen icons come from `benchtalk-app-icon.svg`: a full-bleed `primary` square that iOS and Android round for you. Never bake rounded corners into an app icon.
 - Keep clear space of one quarter of the tile's width on every side.
-- Do not recolour the tile outside `primary` and `ink`, add a ball, whistle or mascot, tilt it, or place the two-tone wordmark on a dark ground.
+- On a dark or colourful ground use the reversed set: the bench in `primary` on a white tile, and the wordmark all in white (`benchtalk-mark-reversed.svg`, `benchtalk-lockup-reversed.svg`). It works on `primary`, `primary-ink`, `ink`, the app's launch blue (#163587) and dark photos; white text there is 6.9:1 or better. Never use it on `surface` or `canvas`, where the white tile disappears.
+- Do not recolour the tile outside `primary`, `ink` and white (reversed), add a ball, whistle or mascot, tilt it, or place the two-tone wordmark on a dark ground.
 - The soccer-ball tile belongs to AYSO Game Day and is retired, as is the earlier bench concept with three chat dots.
 
 ## Iconography
