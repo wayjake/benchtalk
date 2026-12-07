@@ -1,0 +1,24 @@
+{
+  "user": {
+    "id": "01a25181-5e74-7016-82fc-d416ac8958dd",
+    "email": "jordan.kim@example.com",
+    "name": "Jordan Kim"
+  },
+  "terms": {
+    "version": "2026-12-07",
+    "accepted": false
+  },
+  "staff": [],
+  "family": [
+    {
+      "playerId": "01a25181-5e73-7054-a773-8dd228c42287",
+      "name": "Mia Kim",
+      "jerseyNumber": 7,
+      "teamId": "01a25181-5e71-7046-b709-57c3d4ac6e0d",
+      "teamCode": "c58z3dt",
+      "teamName": "Riverside Rockets",
+      "teamKind": "youth",
+      "guestUntil": null
+    }
+  ]
+}

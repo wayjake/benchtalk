@@ -17,6 +17,13 @@ export const users = sqliteTable('users', {
   sendingEmail: text('sending_email'),
   toursSeen: text('tours_seen'), // JSON: { [tourId]: version } for tours finished or dismissed
   notifyPrefs: text('notify_prefs'), // JSON: { [kind]: boolean } overrides; see utils/notify.ts
+  // Terms version (a date, TERMS_VERSION in utils/moderation.ts) the person last
+  // agreed to. The apps ask before anyone posts; Google Play requires it for UGC.
+  termsAccepted: text('terms_accepted'),
+  // Account deleted (utils/account-delete.server.ts): the row stays because
+  // messages and the ledger point at it, scrubbed to "Deleted account", and
+  // getUser treats it as signed out.
+  deletedAt: text('deleted_at'),
   createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -1171,3 +1178,78 @@ export const leadOutbox = sqliteTable('lead_outbox', {
   forwardedAt: text('forwarded_at'),
   attempts: integer('attempts').notNull().default(0),
 }, (t) => [index('lead_outbox_ip_idx').on(t.ipHash, t.submittedAt)]);
+
+// ---------------------------------------------------------------------------
+// Native apps (iOS, Android) and the versioned API they call (/api/v1).
+
+// One signed-in device. The app keeps the token in the Keychain (Android:
+// Keystore); only its SHA-256 hash is stored. It expires 90 days after it was
+// last used, and Sign out (or revoking it) sets revokedAt. platform,
+// appVersion and apiVersion are refreshed as the device calls in, so we can
+// see who still runs an old app before retiring an old API version.
+export const apiSessions = sqliteTable('api_sessions', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  userId: text('user_id').notNull().references(() => users.id),
+  tokenHash: text('token_hash').notNull().unique(),
+  platform: text('platform').notNull(), // ios | android
+  appVersion: text('app_version').notNull(),
+  appBuild: integer('app_build'),
+  apiVersion: integer('api_version').notNull(),
+  deviceName: text('device_name'),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+  lastUsedAt: text('last_used_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+  expiresAt: text('expires_at').notNull(),
+  revokedAt: text('revoked_at'),
+}, (t) => [
+  index('api_sessions_user_idx').on(t.userId),
+]);
+
+// A wrong password through the API, keyed by a hash of the email (refOf), so
+// guessing is limited per account. Rows older than the window are deleted as
+// new ones come in, and a correct password clears them.
+export const loginFailures = sqliteTable('login_failures', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  emailRef: text('email_ref').notNull(),
+  createdAt: text('created_at').notNull(),
+}, (t) => [
+  index('login_failures_email_idx').on(t.emailRef, t.createdAt),
+]);
+
+// ---------------------------------------------------------------------------
+// Moderation: what App Review (1.2) and Google Play's UGC policy require of
+// chat and the feed. See utils/moderation.ts and moderation.server.ts.
+
+// Someone reporting a message, post, comment or person. The team's staff see
+// open reports and act on them, and BenchTalk is emailed (REPORTS_EMAIL), so a
+// report about a coach isn't left only to that coach. `excerpt` keeps what was
+// reported as it was, since the author can still delete it.
+export const contentReports = sqliteTable('content_reports', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  teamId: text('team_id').references(() => teams.id), // Null for a person reported outside a team
+  reporterId: text('reporter_id').notNull().references(() => users.id),
+  targetKind: text('target_kind', { enum: ['message', 'post', 'comment', 'user'] }).notNull(),
+  targetId: text('target_id').notNull(),
+  targetUserId: text('target_user_id').references(() => users.id), // Who wrote it
+  reason: text('reason', { enum: ['harassment', 'inappropriate', 'spam', 'safety', 'other'] }).notNull(),
+  details: text('details'),
+  excerpt: text('excerpt'),
+  status: text('status', { enum: ['open', 'removed', 'dismissed'] }).notNull().default('open'),
+  resolvedBy: text('resolved_by').references(() => users.id),
+  resolvedAt: text('resolved_at'),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (t) => [
+  index('content_reports_team_status_idx').on(t.teamId, t.status),
+]);
+
+// One person blocking another. The blocker stops seeing the other's messages,
+// posts and comments and gets no pushes from them, and neither can start a
+// private thread or group with the other. Nothing tells the blocked person.
+export const userBlocks = sqliteTable('user_blocks', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  blockerId: text('blocker_id').notNull().references(() => users.id),
+  blockedId: text('blocked_id').notNull().references(() => users.id),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (t) => [
+  uniqueIndex('user_blocks_pair_idx').on(t.blockerId, t.blockedId),
+  index('user_blocks_blocked_idx').on(t.blockedId),
+]);

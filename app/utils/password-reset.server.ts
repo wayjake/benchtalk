@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
-import { db, users, passwordResets } from "~/db";
+import { apiSessions, db, users, passwordResets } from "~/db";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { escapeHtml, isEmailConfigured, sendEmail } from "~/utils/email.server";
 import { hashPassword } from "~/utils/auth.server";
 import { normalizeEmail } from "~/utils/invites.server";
 import { emailColors } from "~/utils/email-colors";
+import { clearPasswordFailures } from "~/utils/login-throttle.server";
 
 const RESET_TTL_MINUTES = 60;
 
@@ -118,10 +119,18 @@ export async function completePasswordReset(token: string, newPassword: string) 
     .set({ password: await hashPassword(newPassword), updatedAt: sql`CURRENT_TIMESTAMP` })
     .where(eq(users.id, reset.userId));
 
+  // A new password signs the app out on every phone, in case the old one leaked
+  await db
+    .update(apiSessions)
+    .set({ revokedAt: new Date().toISOString() })
+    .where(and(eq(apiSessions.userId, reset.userId), isNull(apiSessions.revokedAt)));
+
   const [user] = await db
     .select({ id: users.id, email: users.email, role: users.role })
     .from(users)
     .where(eq(users.id, reset.userId))
     .limit(1);
+  // The new password ends any lockout from guessing the old one
+  if (user) await clearPasswordFailures(user.email);
   return user ?? null;
 }

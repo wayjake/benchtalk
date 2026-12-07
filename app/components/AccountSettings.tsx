@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Form, useNavigation } from "react-router";
+import { Form, Link, useNavigation } from "react-router";
 import { AppleLogo, Check, Copy, GoogleLogo, SignOut } from "@phosphor-icons/react";
 import { PersonAvatar } from "~/components/PersonAvatar";
 import { PushControls } from "~/components/PushToggle";
@@ -204,6 +204,21 @@ export function SendingEmailCard({
       <div className="mt-4 empty:hidden">
         <Result result={result} intent="updateSendingEmail" />
       </div>
+    </Card>
+  );
+}
+
+// Both app stores require a way to delete the account; this is the web's
+export function DeleteAccountCard() {
+  return (
+    <Card className="p-5 sm:p-6">
+      <CardHeader title="Delete your account" />
+      <p className="mt-1 text-sm text-muted">
+        Removes your sign-in, your links to teams and kids, and what you shared in team feeds. It can't be undone.
+      </p>
+      <Link to="/delete-account" className={buttonClass({ variant: "danger-soft", className: "mt-3 -ml-3" })}>
+        Delete account
+      </Link>
     </Card>
   );
 }

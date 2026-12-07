@@ -8,6 +8,7 @@ import { sendPush } from "~/utils/push.server";
 import { publishFeed } from "~/utils/realtime.server";
 import type { StaffRole } from "~/utils/team-roles";
 import { postPath, postSummary, type FeedPage, type FeedPost, type FeedUpdates, type Liker, type PostComment, type PostStats } from "~/utils/feed";
+import { notBlockedBy, withoutBlockersOf } from "~/utils/moderation.server";
 
 // Team feed: photo and video posts seen only by the team's coaches and
 // parents. Every function that takes a post id loads the post and checks the
@@ -46,7 +47,7 @@ export async function getFeedPage({ viewerId, teamIds, beforeId }: { viewerId: s
   const rows = await db
     .select()
     .from(posts)
-    .where(and(inArray(posts.teamId, teamIds), beforeId ? lt(posts.id, beforeId) : undefined))
+    .where(and(inArray(posts.teamId, teamIds), beforeId ? lt(posts.id, beforeId) : undefined, notBlockedBy(viewerId, posts.authorId)))
     .orderBy(desc(posts.id))
     .limit(PAGE_SIZE + 1);
   return { posts: await hydrate(rows.slice(0, PAGE_SIZE), viewerId), hasMore: rows.length > PAGE_SIZE };
@@ -72,13 +73,13 @@ export async function getFeedUpdates({
   const fresh = await db
     .select()
     .from(posts)
-    .where(and(inArray(posts.teamId, teamIds), gt(posts.id, sinceId)))
+    .where(and(inArray(posts.teamId, teamIds), gt(posts.id, sinceId), notBlockedBy(viewerId, posts.authorId)))
     .orderBy(desc(posts.id))
     .limit(50);
   const live = await db
     .select({ id: posts.id })
     .from(posts)
-    .where(and(inArray(posts.teamId, teamIds), lte(posts.id, sinceId), oldestId ? gte(posts.id, oldestId) : undefined));
+    .where(and(inArray(posts.teamId, teamIds), lte(posts.id, sinceId), oldestId ? gte(posts.id, oldestId) : undefined, notBlockedBy(viewerId, posts.authorId)));
   const liveIds = live.map((r) => r.id);
   const stats = await getStats(liveIds, viewerId);
   return { posts: await hydrate(fresh, viewerId), liveIds, stats: Object.fromEntries(stats) };
@@ -86,7 +87,7 @@ export async function getFeedUpdates({
 
 /** One post, or null if it's gone or the viewer isn't on its team */
 export async function getPost(postId: string, viewerId: string) {
-  const [row] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+  const [row] = await db.select().from(posts).where(and(eq(posts.id, postId), notBlockedBy(viewerId, posts.authorId))).limit(1);
   if (!row) return null;
   const role = await feedRole(viewerId, row.teamId);
   if (!role) return null;
@@ -176,7 +177,7 @@ export async function getComments(postId: string, teamId: string, viewerId: stri
       })
       .from(postComments)
       .innerJoin(users, eq(postComments.userId, users.id))
-      .where(eq(postComments.postId, postId))
+      .where(and(eq(postComments.postId, postId), notBlockedBy(viewerId, postComments.userId)))
       .orderBy(asc(postComments.id)),
     getStaffRoles(teamId),
   ]);
@@ -314,8 +315,8 @@ export async function announcePost(post: { id: string; teamId: string; caption: 
   const media = await db.select({ type: postMedia.type }).from(postMedia).where(eq(postMedia.postId, post.id));
   const videos = media.filter((m) => m.type === "video").length;
   const [coaches, parents, [team]] = await Promise.all([
-    getCoachUserIds(post.teamId),
-    getParentUserIds(post.teamId),
+    getCoachUserIds(post.teamId).then((ids) => withoutBlockersOf(author.id, ids)),
+    getParentUserIds(post.teamId).then((ids) => withoutBlockersOf(author.id, ids)),
     db.select({ name: teams.name, code: teams.code }).from(teams).where(eq(teams.id, post.teamId)).limit(1),
   ]);
   const title = postSummary(author.name.split(" ")[0], media.length - videos, videos);
@@ -355,7 +356,7 @@ export async function addComment({
     .returning({ id: postComments.id });
   if (inserted.length === 0) return; // A retried send that already went through
 
-  if (post.authorId !== user.id) {
+  if (post.authorId !== user.id && (await withoutBlockersOf(user.id, [post.authorId])).length > 0) {
     // Parents open it in the family app, staff in the dashboard
     const staffAccess = await getTeamForUser(post.teamId, post.authorId);
     await sendPush([post.authorId], "comments", {

@@ -15,6 +15,18 @@ export default [
   route("api/client-log", "routes/api.client-log.ts"),
   route("api/feed", "routes/api.feed.ts"),
   route("api/feed/posts/:postId", "routes/api.feed-post.ts"),
+  // Versioned API for the native apps (docs/api/v1/README.md)
+  route("api/v1/config", "routes/api.v1.config.ts"),
+  route("api/v1/auth/password", "routes/api.v1.auth.password.ts"),
+  route("api/v1/auth/email-code", "routes/api.v1.auth.email-code.ts"),
+  route("api/v1/auth/email-code/verify", "routes/api.v1.auth.email-code.verify.ts"),
+  route("api/v1/auth/logout", "routes/api.v1.auth.logout.ts"),
+  route("api/v1/me", "routes/api.v1.me.ts"),
+  route("api/v1/account/delete", "routes/api.v1.account.delete.ts"),
+  route("api/v1/reports", "routes/api.v1.reports.ts"),
+  route("api/v1/blocks", "routes/api.v1.blocks.ts"),
+  route("api/v1/terms", "routes/api.v1.terms.ts"),
+  route("api/v1/*", "routes/api.v1.not-found.ts"),
   // Public routes (no auth required)
   route("public/game/:id", "routes/public.game.tsx"),
   route("changelog", "routes/changelog.tsx"),
@@ -44,6 +56,7 @@ export default [
   layout("routes/user.tsx", { id: "front-door" }, [
     route("start", "routes/start.tsx"),
     route("clubs", "routes/clubs.tsx"),
+    route("delete-account", "routes/delete-account.tsx"),
   ]),
   route("user", "routes/user.tsx", [
     route("signup", "routes/user.signup.tsx"),
@@ -81,6 +94,7 @@ export default [
       route("rsvps/:eventType/:eventId", "routes/team.rsvps.tsx"),
       route("rsvps/:eventType/:eventId/remind", "routes/team.rsvps.remind.tsx"),
       route("jobs", "routes/team.jobs.tsx"),
+      route("reports", "routes/team.reports.tsx"),
       route("tournaments/new", "routes/team.tournaments-new.tsx"),
       route("tournaments/:tournamentId", "routes/team.tournaments.edit.tsx"),
       // List beside the open thread on desktop; one at a time on phones

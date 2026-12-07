@@ -2,6 +2,13 @@ import type { Route } from "./+types/user.login";
 import { Form, Link, data, redirect, useSearchParams } from "react-router";
 import { getSession, commitSession } from "~/sessions.server";
 import { authenticateUser, getUser, safeRedirect } from "~/utils/auth.server";
+import { normalizeEmail } from "~/utils/invites.server";
+import {
+  LOCKED_MESSAGE,
+  clearPasswordFailures,
+  passwordLocked,
+  recordPasswordFailure,
+} from "~/utils/login-throttle.server";
 import { Alert, Button, Card, buttonClass, inputClass, labelClass } from "~/components/ui";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 
@@ -35,9 +42,18 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
+    // Shared with the apps' sign-in: ten wrong passwords for one email in 15
+    // minutes lock password sign-in for that email (utils/login-throttle.server.ts)
+    const key = normalizeEmail(email);
+    if (await passwordLocked(key)) {
+      const message = `${LOCKED_MESSAGE} Or reset your password, or get an emailed code.`;
+      return data({ error: message, locked: true }, { status: 429 });
+    }
+
     const user = await authenticateUser(email, password);
 
     if (!user) {
+      await recordPasswordFailure(key);
       session.flash("error", "Invalid email or password");
       return data(
         { error: "Invalid email or password" },
@@ -49,6 +65,7 @@ export async function action({ request }: Route.ActionArgs) {
       );
     }
 
+    await clearPasswordFailures(key);
     session.set("userId", user.id);
     session.set("userEmail", user.email);
     session.set("userRole", user.role);
@@ -101,8 +118,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
 }
 
-export default function Login({ loaderData }: Route.ComponentProps) {
-  const { error, success } = loaderData;
+export default function Login({ loaderData, actionData }: Route.ComponentProps) {
+  const { success } = loaderData;
+  // A lockout answers 429, after which loaders don't reload, so its message
+  // comes from the action; everything else arrives as a flash through the loader
+  const locked = actionData && "locked" in actionData;
+  const error = locked ? actionData.error : loaderData.error;
   const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") ?? "";
 

@@ -34,6 +34,7 @@ import { ArrowLeft, Info, UsersThree } from "@phosphor-icons/react";
 import { navMotion } from "~/utils/nav-motion";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
+import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
 async function access(request: Request, conversationId: string | null) {
   const { user } = await requireParent(request);
@@ -137,6 +138,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   // "Only staff post": families reply in threads but don't start messages
   const replyTo = parseId(formData.get("replyTo"));
   if (!replyTo && !canPost) return data({ error: "Only staff post in this channel" }, { status: 403 });
+  if (isObjectionable(String(formData.get("body") ?? ""))) return data({ error: OBJECTIONABLE_MESSAGE }, { status: 400 });
   const message = await postMessage(conversation, user, String(formData.get("body") ?? ""), {
     replyTo,
     clientId: clientIdFrom(formData.get("clientId")),

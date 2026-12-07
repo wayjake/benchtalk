@@ -1,0 +1,24 @@
+{
+  "user": {
+    "id": "01a25181-5e6c-700d-b03a-bcdc87449a55",
+    "email": "coach@demo.benchtalk.app",
+    "name": "Sam Ortega"
+  },
+  "terms": {
+    "version": "2026-12-07",
+    "accepted": true
+  },
+  "staff": [
+    {
+      "id": "01a25181-5e71-7046-b709-57c3d4ac6e0d",
+      "code": "c58z3dt",
+      "name": "Riverside Rockets",
+      "kind": "youth",
+      "format": "9v9",
+      "ageGroup": "U12",
+      "season": "Fall 2026",
+      "isOwner": true
+    }
+  ],
+  "family": []
+}
