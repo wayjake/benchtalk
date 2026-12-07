@@ -5,6 +5,7 @@ import { escapeHtml, isEmailConfigured, sendEmail } from "~/utils/email.server";
 import { hashPassword } from "~/utils/auth.server";
 import { normalizeEmail } from "~/utils/invites.server";
 import { emailColors } from "~/utils/email-colors";
+import { clearPasswordFailures } from "~/utils/login-throttle.server";
 
 const RESET_TTL_MINUTES = 60;
 
@@ -129,5 +130,7 @@ export async function completePasswordReset(token: string, newPassword: string) 
     .from(users)
     .where(eq(users.id, reset.userId))
     .limit(1);
+  // The new password ends any lockout from guessing the old one
+  if (user) await clearPasswordFailures(user.email);
   return user ?? null;
 }
