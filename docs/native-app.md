@@ -4,7 +4,7 @@ BenchTalk on iOS first, then Android, with the same features as the web (feature
 
 Sources:
 - **UX flows artifact** (screenshots of all 35 screens and the six loops between coaches and families): https://claude.ai/artifact/TB8uWrwcdzdiYDtwMpNMgD. Screen ids below (`coach-03-event`, `family-01-schedule`) are that artifact's ids.
-- **Native UI drafts**: the BenchTalk native app design artifact (iPhone screens for Phase 0 and Phase 1, linked from the session that made it).
+- **Native UI drafts** (iPhone, BenchTalk design system): https://claude.ai/artifact/MVSrJNhaUsUUQpNY8UDthK. Phase 0 sign-in (playable), the family Schedule, Messages, Finances and notification ask, and the coach Home, team switcher and Team tab.
 - **API contract**: `docs/api/v1/README.md` and `docs/api/v1/fixtures/`.
 - **Parity catalog**: `app/utils/features.ts`.
 
