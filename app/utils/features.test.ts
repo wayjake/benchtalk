@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURES, catalogProblems, featuresFor, isOn, parseFeaturesOff, type Feature } from "./features.ts";
+import { FEATURES, catalogProblems, featuresFor, isOn, parseFeaturesOff, storeBlockers, type Feature } from "./features.ts";
 
 const feature = (ios: Feature["ios"]): Feature => ({
   id: "feed.view", name: "Feed", area: "feed", who: "both", screens: [], web: "live", ios, android: { status: "planned" },
@@ -42,4 +42,13 @@ test("the config fixture the apps code against names only catalog ids", async ()
   const fixture = JSON.parse(readFileSync(new URL("../../docs/api/v1/fixtures/config.json", import.meta.url), "utf8"));
   const ids = new Set(FEATURES.map((f) => f.id));
   assert.deepEqual(Object.keys(fixture.features).filter((id) => !ids.has(id)), [], "rename in docs/api/v1/fixtures/config.json too");
+});
+
+test("the store requirements are listed, and block a platform until built", () => {
+  const required = FEATURES.filter((f) => f.storeRequired).map((f) => f.id).sort();
+  assert.deepEqual(required, ["account.delete", "account.legal", "account.terms", "messages.report-block"]);
+  assert.deepEqual(storeBlockers("ios").sort(), required);
+  const built = FEATURES.map((f) => (f.storeRequired ? { ...f, ios: { status: "beta" as const, since: "0.2.0" } } : f));
+  assert.deepEqual(storeBlockers("ios", built), []);
+  assert.deepEqual(storeBlockers("android", built).sort(), required);
 });

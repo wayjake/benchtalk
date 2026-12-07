@@ -34,7 +34,7 @@ Any status other than 2xx has this body:
 | 404 | `not_found` | No such endpoint or record. |
 | 405 | `method_not_allowed` | Wrong HTTP method. |
 | 426 | `upgrade_required` | This app version is below `minSupported`. Show the update screen, linking `storeUrl` when it isn't null. |
-| 429 | `too_many_attempts` | Ten wrong passwords for that email in 15 minutes. |
+| 429 | `too_many_attempts` | Ten wrong passwords for that email in 15 minutes, on the web and in the apps together. Offer the emailed code. |
 | 500 | `server_error` | Show `message`, and offer to try again. |
 
 ## Endpoints
@@ -44,6 +44,7 @@ Any status other than 2xx has this body:
 Call it on launch and whenever the app comes back to the foreground. It's the only call an app below `minSupported` still gets an answer from, so the update screen can learn `storeUrl`. Fixture: `config.json`.
 
 - `client.status`: `ok`, `update_available` (offer the update, don't block) or `update_required` (block with the update screen).
+- `links`: `privacy`, `terms`, `support` and `deleteAccount` web pages. Both stores require the privacy policy inside the app: link these from Settings, and `deleteAccount` from the account deletion screen as a fallback. (They 404 until the legal pages are published.)
 - `features`: every feature id in the parity catalog (`app/utils/features.ts`) with `true` or `false` for this platform and version. Show a feature only when its id is `true`. Treat an id the app doesn't know as `false`, and a missing id as `false`.
 
 ### `POST /auth/password`
@@ -66,9 +67,48 @@ Call it on launch and whenever the app comes back to the foreground. It's the on
 
 Who is signed in and where they belong. Fixtures: `me-staff.json` (coach), `me-family.json` (parent).
 
+- `terms`: `{ version, accepted }`; see `POST /terms`.
 - `staff`: teams they coach that aren't archived, each with `code` (the short code every team URL uses) and `isOwner`.
 - `family`: their current kids, one row per kid per team. Guests past their last day are already left out.
 - Someone can be in both. The app chooses its coach or family side from these two lists, never from a role field. If both are empty, the person has nothing to open yet: show a screen that says so.
+
+### What the stores require (signed in)
+
+Apple and Google reject an app without account deletion, report and block, and terms agreed before posting. The full list is `docs/store-requirements.md`; `storeBlockers()` in the catalog lists what a platform still lacks.
+
+#### `GET /account/delete` and `POST /account/delete`
+
+`GET` → `200 { "teams": [{ "name", "nextOwner", "archived" }] }` for the confirm screen. It lists each team they own, which passes to `nextOwner`, or is archived when `nextOwner` is null. Fixture: `account-delete-plan.json`.
+
+`POST { "confirm": true }` → `204`. It happens at once and can't be undone:
+- every device is signed out, this one included; go back to Sign in;
+- their feed posts, comments and likes are deleted;
+- messages stay, from "Deleted account".
+
+Put it in account settings, with one confirmation step and no more.
+
+#### `POST /reports`
+
+`{ "kind": "message" | "post" | "comment" | "user", "targetId", "reason", "details"?, "teamId"? }` → `201 { "id" }`. Fixture: `report-created.json`.
+- `reason`: one of `harassment`, `inappropriate`, `spam`, `safety` or `other`. The labels are in `REPORT_REASON_LABELS` (`app/utils/moderation.ts`).
+- `teamId` is for reporting a person: the team you're both on.
+- Returns `404 not_found` if the reporter can't see the target, or is reporting themselves.
+
+The team's staff and BenchTalk are told. After a report, offer to block the person.
+
+#### `GET /blocks` and `POST /blocks`
+
+`GET` → `{ "blocked": [{ "id", "name", "blockedAt" }] }`, for a Blocked people list in Settings. Fixture: `blocks.json`.
+
+`POST { "userId", "blocked": true | false }` → `204`. The blocker stops seeing that person's messages, posts and comments, and stops getting pushes from them. Nothing tells the blocked person. Neither can start a new private thread or group with the other.
+
+#### `POST /terms`
+
+`{ "version": "2026-12-07" }` → `204`. `/me` has `terms: { version, accepted }`. Before someone's first post, if `accepted` is false, show the terms (`links.terms`) and an Agree button that posts `terms.version`. A stale version gets `400 bad_request`: reload `/me` and ask again.
+
+#### Posting
+
+Every endpoint that posts text refuses slurs and sexually explicit words with `400`, with a `message` to show as is. That covers messages, captions and comments, today on the web and later in the API.
 
 ## Tokens
 

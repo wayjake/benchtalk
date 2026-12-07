@@ -4,6 +4,10 @@
     "email": "jordan.kim@example.com",
     "name": "Jordan Kim"
   },
+  "terms": {
+    "version": "2026-12-07",
+    "accepted": false
+  },
   "staff": [],
   "family": [
     {

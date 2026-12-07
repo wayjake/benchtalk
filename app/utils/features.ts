@@ -54,6 +54,12 @@ export type Feature = {
   web: Status;
   ios: Availability;
   android: Availability;
+  /**
+   * The App Store and Google Play reject an app without it (account deletion,
+   * report and block, terms, privacy links; see docs/store-requirements.md).
+   * storeBlockers() lists the ones a platform doesn't have yet.
+   */
+  storeRequired?: true;
 };
 
 const planned: Availability = { status: "planned" };
@@ -68,7 +74,9 @@ export const FEATURES: readonly Feature[] = [
   { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned },
   { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: planned, android: planned },
   { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: planned, android: planned },
-  { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned },
+  { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned, storeRequired: true },
+  { id: "account.legal", name: "Privacy policy, terms and support links", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
+  { id: "account.terms", name: "Agree to the terms before posting", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
   { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned },
   { id: "account.tours", name: "Guided tours and Help", area: "account", who: "staff", screens: [], web: "live", ios: webOnly("Native screens teach in place instead"), android: webOnly("Native screens teach in place instead") },
 
@@ -102,7 +110,8 @@ export const FEATURES: readonly Feature[] = [
   { id: "messages.groups", name: "Group chats anyone can start", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: planned, android: planned },
   { id: "messages.channels", name: "Channels (staff make and manage them)", area: "messages", who: "both", screens: ["coach-09-messages"], web: "live", ios: planned, android: planned },
   { id: "messages.email-sorting", name: "Emails to sort, coach notes on a family", area: "messages", who: "staff", screens: ["coach-09-messages", "coach-10-thread"], web: "live", ios: planned, android: planned },
-  { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: planned, android: planned },
+  { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
+  { id: "messages.reports", name: "Staff review reports: remove or dismiss", area: "messages", who: "staff", screens: [], web: "live", ios: planned, android: planned },
 
   // Announcements
   { id: "announcements.compose", name: "New announcement", area: "announcements", who: "staff", screens: ["coach-11-announcement-new"], web: "live", ios: planned, android: planned },
@@ -171,6 +180,14 @@ export function catalogProblems(features: readonly Feature[] = FEATURES): string
     }
   }
   return problems;
+}
+
+/**
+ * Features the stores require that this platform doesn't have in a build yet
+ * (beta or live). Empty before a store submission, or the review fails.
+ */
+export function storeBlockers(platform: Platform, features: readonly Feature[] = FEATURES): string[] {
+  return features.filter((f) => f.storeRequired && !ON.has(f[platform].status)).map((f) => f.id);
 }
 
 /** How many features each surface has at each status, for the plan's parity table */
