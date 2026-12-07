@@ -12,6 +12,16 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    date: "2026-12-07",
+    title: "Delete your account, and safer sign-in",
+    summary: "You can delete your BenchTalk account yourself, and password sign-in now pauses after too many wrong tries.",
+    changes: [
+      { kind: "new", text: "Everyone: Delete account in Account settings (or at benchtalk.app/delete-account) removes your sign-in, your links to teams and kids, and what you shared in team feeds. Messages you sent stay, from \"Deleted account\". A team you own passes to another coach, or is archived if there's no one else on its staff." },
+      { kind: "improved", text: "Everyone: after ten wrong passwords for one email in 15 minutes, password sign-in pauses for that email. An emailed code or a password reset still gets you in." },
+      { kind: "improved", text: "Everyone: messages, captions and comments with slurs or sexually explicit words aren't posted. Ordinary team talk isn't affected." },
+    ],
+  },
+  {
     date: "2026-12-04",
     title: "Announcements reach every family",
     summary: "An announcement to the whole team now goes out to everyone, and one that didn't send can be sent again.",

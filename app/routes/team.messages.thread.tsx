@@ -46,6 +46,7 @@ import { ackSummaries } from "~/utils/announcements.server";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
+import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
 async function access(request: Request, teamId: string, conversationId: string | null) {
   const user = await getUser(request);
@@ -198,6 +199,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent !== "send") return data({ error: "Unknown action" }, { status: 400 });
   const replyTo = parseId(formData.get("replyTo"));
   if (!replyTo && !canPost) return data({ error: "You can't post here" }, { status: 403 });
+  if (isObjectionable(String(formData.get("body") ?? ""))) return data({ error: OBJECTIONABLE_MESSAGE }, { status: 400 });
   const message = await postMessage(conversation, user, String(formData.get("body") ?? ""), {
     email: formData.get("alsoEmail") === "1",
     replyTo,

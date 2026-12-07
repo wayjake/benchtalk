@@ -5,7 +5,7 @@ import { accountAction } from "~/utils/account.server";
 import { calendarLinks, getOrCreateCalendarToken } from "~/utils/calendar-feed.server";
 import { db, teams } from "~/db";
 import { canAccessTeam } from "~/utils/team-access.server";
-import { CalendarCard, LogOutButton, NotificationsCard, ProfileCard } from "~/components/AccountSettings";
+import { CalendarCard, DeleteAccountCard, LogOutButton, NotificationsCard, ProfileCard } from "~/components/AccountSettings";
 import { addFamilyMember, familyHouseholds, inviteFamilyMember, removeFamilyMember } from "~/utils/family-household.server";
 import { FamilyMembersCard } from "~/components/FamilyMembers";
 
@@ -95,6 +95,7 @@ export default function FamilySettings({ loaderData, actionData }: Route.Compone
         <FamilyMembersCard key={h.teamId} household={h} showTeam={households.length > 1} />
       ))}
 
+      <DeleteAccountCard />
       <LogOutButton />
     </div>
   );

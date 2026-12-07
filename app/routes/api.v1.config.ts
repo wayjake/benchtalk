@@ -8,7 +8,7 @@ import { apiRoute } from "~/utils/api.server";
 // only the features switched on here (utils/features.ts).
 export const loader = apiRoute(
   "config",
-  async ({ client }) => {
+  async ({ request, client }) => {
     const policy = CLIENT_POLICIES[client.platform];
     const off = parseFeaturesOff(process.env.NATIVE_FEATURES_OFF, client.platform);
     return Response.json({
@@ -22,7 +22,21 @@ export const loader = apiRoute(
         storeUrl: policy.storeUrl,
       },
       features: featuresFor(client.platform, client.version, off),
+      // Added 2026-12-07. Pages the app links to, which both stores require
+      // inside the app: the privacy policy, terms, support and contact, and
+      // account deletion on the web (Google Play's web link)
+      links: links(request),
     });
   },
   { allowOutdated: true }
 );
+
+function links(request: Request) {
+  const origin = process.env.APP_URL?.replace(/\/$/, "") || new URL(request.url).origin;
+  return {
+    privacy: `${origin}/privacy`,
+    terms: `${origin}/terms`,
+    support: `${origin}/support`,
+    deleteAccount: `${origin}/delete-account`,
+  };
+}

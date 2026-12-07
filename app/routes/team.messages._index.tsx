@@ -18,6 +18,7 @@ import { AddressBook, Archive, ChatsCircle, Hash, Question } from "@phosphor-ico
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
+import { countOpenReports } from "~/utils/moderation.server";
 
 // Under the list on phones; the main pane on desktop until a thread is picked.
 // New message (one family's private thread, or a group chat), sorting stray
@@ -41,8 +42,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }));
 
   const archived = await archivedChannels(teamId, user.id);
+  const openReports = await countOpenReports(teamId);
 
-  return data({ teamId, teamKind, families, people, unmatched, archived });
+  return data({ teamId, teamKind, families, people, unmatched, archived, openReports });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -77,7 +79,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function MessagesIndex({ loaderData, actionData, params: routeParams }: Route.ComponentProps) {
-  const { teamId, teamKind, families, people, unmatched, archived } = loaderData;
+  const { teamId, teamKind, families, people, unmatched, archived, openReports } = loaderData;
   const w = teamWords(teamKind);
   const adult = teamKind === "adult";
   const base = teamPath(routeParams.teamCode);
@@ -102,6 +104,18 @@ export default function MessagesIndex({ loaderData, actionData, params: routePar
       </div>
 
       {actionData && "error" in actionData && <p className="mt-6 text-sm text-danger">{actionData.error}</p>}
+
+      {openReports > 0 && (
+        <Card className="mt-6 flex items-center justify-between gap-3 p-5 lg:mt-0 lg:mb-6">
+          <div>
+            <h2 className="text-base font-semibold">Reports to look at · {openReports}</h2>
+            <p className="text-sm text-muted">Someone on the team reported a message, post or person.</p>
+          </div>
+          <Link to={`${base}/reports`} className={buttonClass({ variant: "secondary" })}>
+            Review
+          </Link>
+        </Card>
+      )}
 
       {unmatched.length > 0 && (
         <Card className="mt-6 p-5 lg:mt-0 lg:mb-6">
