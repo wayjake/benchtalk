@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { db, users, passwordResets } from "~/db";
+import { apiSessions, db, users, passwordResets } from "~/db";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { escapeHtml, isEmailConfigured, sendEmail } from "~/utils/email.server";
 import { hashPassword } from "~/utils/auth.server";
@@ -117,6 +117,12 @@ export async function completePasswordReset(token: string, newPassword: string) 
     .update(users)
     .set({ password: await hashPassword(newPassword), updatedAt: sql`CURRENT_TIMESTAMP` })
     .where(eq(users.id, reset.userId));
+
+  // A new password signs the app out on every phone, in case the old one leaked
+  await db
+    .update(apiSessions)
+    .set({ revokedAt: new Date().toISOString() })
+    .where(and(eq(apiSessions.userId, reset.userId), isNull(apiSessions.revokedAt)));
 
   const [user] = await db
     .select({ id: users.id, email: users.email, role: users.role })
