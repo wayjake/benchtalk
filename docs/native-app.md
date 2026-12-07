@@ -125,7 +125,7 @@ Mobbin has no youth-sports team apps (no TeamSnap, Spond or Heja), so these come
 
 Each needs building, on the server, in the app, or both:
 
-- **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0, and a password reset signs every phone out. Web password sign-in still has no limit on guesses (the API allows 10 in 15 minutes); the web should get the same.
+- **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0, and a password reset signs every phone out. Ten wrong passwords for one email in 15 minutes lock password sign-in on the web and in the apps together (`utils/login-throttle.server.ts`).
 - **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Tapping a push should open the same deep link the web push opens.
 - **Email links that open the app.** Invite, sign-in link, pay link, Got it and to-do links (`/join`, `/user/magic-link/:token`, `/pay`, `/ack`, `/todo`, `/invite`) need Universal Links:
   - an `apple-app-site-association` file from `/.well-known/` (today `routes/well-known.ts` answers every `.well-known` request with 204), and the matching Android App Links file;
@@ -138,37 +138,45 @@ Each needs building, on the server, in the app, or both:
   - The calendar feed stays a subscribed link (`webcal://`).
   - Venmo opens through its URL as today.
 
-## App Store review
+## App Store and Google Play
 
-Checked against Apple's App Store Review Guidelines on 2026-12-07. The wording for 5.1.1(v) and 5.1.4(b) came from a summary of the page, not its text: read those two again before submitting.
+Everything both stores require, with sources, owners and status: **`docs/store-requirements.md`** (checked 2026-12-07). Before a submission, `storeBlockers(platform)` in `app/utils/features.ts` must be empty.
 
-- **5.1.1(v): account deletion.** An app that lets people create accounts must let them delete their account inside the app. Neither the web nor the app has this today: build it in Phase 1, on the web too.
-- **1.2: user-generated content.** The feed, chat and comments need:
-  - a way to filter objectionable material;
-  - a way to report content, with timely responses;
-  - a way to block abusive users;
-  - published contact information.
-
-  We have none of the first three: build them in Phase 1 (`messages.report-block`).
-- **3.1.3(e): payments outside the app.** Paying for goods and services used outside the app must not use in-app purchase, which covers uniforms, tournament entry and referee fees paid by Venmo or Zelle. Two risks for the reviewer:
-  - 3.1.3(d) on one-to-many "real-time person-to-person services" doesn't fit team fees, but explain them in the review notes.
-  - Outside the US storefront, 3.1.3 restricts steering people to other payment methods. Ship the US storefront first.
-- **5.1.4 and 1.3: kids.**
-  - Don't choose the Kids category: parents and coaches use the app, not children.
-  - Kids' names, photos and chat are shared, so a privacy policy and children's privacy law compliance (COPPA) apply.
-  - Keep "for kids" wording out of the store listing (2.3.8).
-- **4.8: Sign in with Apple.** Not required while sign-in is email and password or an emailed code, with no Google or Facebook login. Adding a social login would make it required.
-- **4.2: minimum functionality.** A native app with push, a feed, chat and uploads is well clear of "a repackaged website". Say so in the review notes.
+- **Done on the server:**
+  - account deletion (API and `/delete-account`);
+  - reports, with a staff Reports page and an email to BenchTalk;
+  - blocks;
+  - the word filter;
+  - terms acceptance;
+  - the links in `/config`.
+- **Each app builds:**
+  - Delete account in Settings;
+  - Report and Block on messages, posts, comments and people;
+  - the terms prompt before the first post;
+  - privacy and support links.
+  - **iOS also:** a privacy manifest and Xcode 26.
+  - **Android also:** API 36, the Photo Picker and the notification permission.
+- **Waiting on Jake:**
+  - review the legal drafts in `docs/legal/` and publish them;
+  - contact details for the support page;
+  - `REPORTS_EMAIL`;
+  - review accounts on production;
+  - a personal or organization Google Play account.
+- **Keep from earlier checks:**
+  - Don't pick the Kids category, and keep "for kids" wording out of the listing.
+  - Venmo and Zelle for team costs are fine outside in-app purchase (3.1.3(e)); explain it in the review notes and ship the US storefront first.
+  - Sign in with Apple isn't required without a social login (4.8).
+  - A native app with push, chat, a feed and uploads clears minimum functionality (4.2).
 
 ## Parity today
 
-From `app/utils/features.ts`, 49 features:
+From `app/utils/features.ts`, 52 features, 4 of them required by the stores (`storeRequired`):
 
 | | live | beta | planned | never |
 |---|---|---|---|---|
-| Web | 47 | 0 | 2 (account deletion, report and block) | 0 |
-| iOS | 0 | 2 (password and code sign-in) | 45 | 2 (tours, payment account setup) |
-| Android | 0 | 0 | 47 | 2 |
+| Web | 49 | 0 | 3 (privacy and terms links, the terms prompt, report and block buttons) | 0 |
+| iOS | 0 | 2 (password and code sign-in) | 48 | 2 (tours, payment account setup) |
+| Android | 0 | 0 | 50 | 2 |
 
 When a feature ships in an app, set its status and `since` in the catalog in the same pull request.
 
@@ -176,4 +184,5 @@ When a feature ships in an app, set its status and `since` in the catalog in the
 
 1. iOS (other session): build Phase 0 against `docs/api/v1/`. Install Xcode on this Mac first: only the Command Line Tools are installed, so nothing can build an iOS app or run a simulator yet.
 2. Settle Decisions 2, 4, 5, 7 and 8 before Phase 1 screens start.
-3. Server, Phase 1: Universal Links, device push tokens, account deletion, report and block, then the Phase 1 endpoints in the table above.
+3. Server, Phase 1: Universal Links, device push tokens, then the Phase 1 endpoints in the table above. Account deletion, report and block are done (`docs/store-requirements.md`).
+4. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.

@@ -6,6 +6,7 @@ import { addComment, deleteComment, deletePost, feedRole, getPostRow, getPostSta
 import { publishFeed } from "~/utils/realtime.server";
 import { MAX_COMMENT } from "~/utils/feed";
 import { isId, parseId } from "~/utils/ids";
+import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
 // POST /api/feed/posts/:postId: like, comment, delete a comment, delete the
 // post. Access is checked against the post's own team. Answers with the post's
@@ -41,6 +42,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (b.intent === "like") {
     await setLiked(post.id, user.id, b.liked);
   } else if (b.intent === "comment") {
+    if (isObjectionable(b.body)) throw new Response(OBJECTIONABLE_MESSAGE, { status: 400 });
     await addComment({ post, user: { id: user.id, name: user.name || user.email.split("@")[0] }, clientId: b.clientId, body: b.body });
   } else if (!(await deleteComment(post.id, post.teamId, b.commentId, user.id))) {
     throw new Response("Only the person who wrote it or a coach can delete it.", { status: 403 });

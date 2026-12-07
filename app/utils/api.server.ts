@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
-import { and, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { z } from "zod";
-import { apiSessions, db, loginFailures, users } from "~/db";
+import { apiSessions, db, users } from "~/db";
 import {
   API_VERSION,
   API_VERSION_HEADER,
@@ -143,7 +143,7 @@ export async function requireApiUser(request: Request, client: Client): Promise<
       name: users.name,
     })
     .from(apiSessions)
-    .innerJoin(users, eq(apiSessions.userId, users.id))
+    .innerJoin(users, and(eq(apiSessions.userId, users.id), isNull(users.deletedAt)))
     .where(and(eq(apiSessions.tokenHash, hashToken(token)), isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, now.toISOString())))
     .limit(1);
   if (!row) throw unauthorized;
@@ -169,31 +169,6 @@ export async function requireApiUser(request: Request, client: Client): Promise<
 
 export async function revokeSession(sessionId: string) {
   await db.update(apiSessions).set({ revokedAt: new Date().toISOString() }).where(eq(apiSessions.id, sessionId));
-}
-
-// --- Password guessing ---------------------------------------------------------
-
-const FAILURE_WINDOW_MS = 15 * 60 * 1000;
-const MAX_FAILURES = 10;
-
-/** True when this email has had too many wrong passwords lately */
-export async function passwordLocked(emailRef: string) {
-  const since = new Date(Date.now() - FAILURE_WINDOW_MS).toISOString();
-  const [{ n }] = await db
-    .select({ n: sql<number>`count(*)` })
-    .from(loginFailures)
-    .where(and(eq(loginFailures.emailRef, emailRef), gt(loginFailures.createdAt, since)));
-  return n >= MAX_FAILURES;
-}
-
-export async function recordPasswordFailure(emailRef: string) {
-  const now = Date.now();
-  await db.insert(loginFailures).values({ emailRef, createdAt: new Date(now).toISOString() });
-  await db.delete(loginFailures).where(lt(loginFailures.createdAt, new Date(now - FAILURE_WINDOW_MS).toISOString()));
-}
-
-export async function clearPasswordFailures(emailRef: string) {
-  await db.delete(loginFailures).where(eq(loginFailures.emailRef, emailRef));
 }
 
 export const userJson = (u: ApiUser) => ({ id: u.id, email: u.email, name: u.name });

@@ -5,6 +5,7 @@ import { getOrCreateDirectConversation } from "~/utils/messages.server";
 import { getCoachUserIds } from "~/utils/family.server";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
+import { blockedEitherWay } from "~/utils/moderation.server";
 
 // Opens the family's private thread with one staff member, making it the
 // first time. Linked from the Messages list for staff they haven't written to.
@@ -17,6 +18,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!staffId || !staff.includes(staffId) || staffId === user.id) {
     throw new Response("Not found", { status: 404 });
   }
+  // Across a block (either way), no new private thread: back to the list
+  if (await blockedEitherWay(user.id, staffId)) return redirect("/family/messages");
   const conversation = await getOrCreateDirectConversation(teamId, user.id, staffId);
   return redirect(`/family/messages/${conversation.id}`);
 }

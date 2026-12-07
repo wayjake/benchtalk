@@ -106,7 +106,8 @@ export async function getUser(request: Request, shouldRedirect = true): Promise<
 
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
 
-  if (!user) {
+  // A deleted account is signed out on every device
+  if (!user || user.deletedAt) {
     if (shouldRedirect) {
       throw redirect("/user/login");
     }
