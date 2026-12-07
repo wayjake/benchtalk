@@ -39,3 +39,22 @@ Every password is `Testing123`.
 | Coach who handles money | `dana@demo.benchtalk.app` |
 | Parent | `jordan.kim@example.com` (Mia Kim's family) |
 | Parent | `maria.lopez@example.com` (Ava and Ruby Lopez) |
+
+## A fresh database from the schema
+
+Replaying `drizzle/` onto an empty file fails: the base tables came from an
+early `push`, so the first migrations alter tables nothing created. To build
+a current `data/dev.db` (for example when an old one still has integer ids),
+make it from the schema, then seed it:
+
+```sh
+mv data/dev.db data/dev.db.old   # keep the old one until the new one works
+npx drizzle-kit export --sql | grep -v '^🔧' | sed 's/--> statement-breakpoint//' | sqlite3 data/dev.db
+DATABASE_URL=file:./data/dev.db npx tsx app/db/seed.ts           # formations and positions
+DATABASE_URL=file:./data/dev.db npx tsx scripts/demo/seed.ts     # the Riverside Rockets
+```
+
+The new file has no `__drizzle_migrations` log; local work applies migration
+SQL with `sqlite3` anyway. With email unset (`RESEND_API_KEY= EMAIL_FROM=
+npm run dev`), `/api/v1/auth/email-code` returns the code as `devCode`, so the
+native apps can sign in as a demo family.

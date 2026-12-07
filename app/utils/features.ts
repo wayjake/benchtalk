@@ -18,8 +18,9 @@
 import { compareVersions, isVersion, type Platform } from "./api-client.ts";
 
 /**
- * live: shipped. beta: shipped, still settling. building: being made, not on.
- * planned: will be made. never: deliberately not on this surface (say why in `note`).
+ * live: in a store release. beta: on in app builds from `since`, before or just
+ * after its first store release. building: being made, off. planned: will be
+ * made. never: deliberately not on this surface (say why in `note`).
  */
 export type Status = "live" | "beta" | "building" | "planned" | "never";
 

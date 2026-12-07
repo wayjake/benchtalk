@@ -1,6 +1,6 @@
 # Native apps: plan
 
-BenchTalk on iOS first, then Android, with the same features as the web (feature parity). This plan covers the flows, navigation, the order of work, what the web does that native has to do another way, and the decisions still open. Decisions use the roadmap's convention: **Decided** with a date, or **Decide** (still open). Check here before building on an open one.
+BenchTalk on iOS first, then Android, with the same features as the web (feature parity). This plan covers the flows, navigation, the order of work, what the web does that native has to do another way, and the decisions still open. Decisions use the roadmap's convention: **Decided** with a date, or **Decide** (still open). **Built, confirm** marks a choice the groundwork already uses, which still needs a yes. Check here before building on an open one.
 
 Sources:
 - **UX flows artifact** (screenshots of all 35 screens and the six loops between coaches and families): https://claude.ai/artifact/TB8uWrwcdzdiYDtwMpNMgD. Screen ids below (`coach-03-event`, `family-01-schedule`) are that artifact's ids.
@@ -28,7 +28,7 @@ Sources:
    - The alternative is React Native with Expo, which can push JavaScript updates to installed apps (EAS Update). That's one codebase for both platforms, but it isn't the native stack decided above.
    - Recommendation: stay native and lean on server-driven switches.
 
-3. **One app with both sides.** **Decided 2026-12-07:** as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side.
+3. **One app with both sides.** **Decide** (recommended): as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side.
 
 4. **Which side ships first.** **Decide.** Recommendation: build the family side first. Families are phone-first and already live in the installed web app (the UX flows call the phone build "the product for them"); coaches work on a laptop and can keep using the web while their side is built. The other order also works, because Phase 0 serves both.
 
@@ -40,17 +40,17 @@ Sources:
    - The team name at the top opens the team switcher (Slack's workspace sheet).
    - The alternative puts Tasks or Feed in the tab bar and Finances under Team. That suits a team that doesn't handle money.
 
-6. **Family navigation.** **Decided 2026-12-07:** **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
+6. **Family navigation.** **Decide** (recommended): **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
 
-7. **Minimum iOS version.** **Decide.** Recommendation: iOS 17. It has the Observation framework and the current NavigationStack APIs, and almost every iPhone that gets updates runs it.
+7. **Minimum iOS version.** **Decide** when Phase 0 starts, from Apple's current adoption numbers. iOS 17 is the oldest with the Observation framework the app shell would use; supporting the current release and the one before it is the usual choice.
 
 8. **Push.** **Decide.** Recommendation: APNs directly for iOS (a token key, sent from the server), and FCM for Android later. A new `device_push_tokens` table sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged.
 
 9. **Realtime.** **Decide.** The web uses Ably, billed per monthly active user, with `@ably/pubsub-device` required (the old `ably` package is refused). Check which Ably native SDKs are billed the same way before adding them. Until then, native can reload on push and on returning to the foreground, the way pages poll today without `ABLY_API_KEY`.
 
-10. **API versioning.** **Decided 2026-12-07:** versioning by path, `/api/v1`. Every request names its app (`BenchTalk-Client: ios/1.4.0 (52)`). Within v1, changes are additive only; a breaking change makes `/api/v2`, served beside v1 until `api_sessions` shows no app still calling v1. Rules: `docs/api/v1/README.md`.
+10. **API versioning.** **Built, confirm:** versioning by path, `/api/v1`. Every request names its app (`BenchTalk-Client: ios/1.4.0 (52)`). Within v1, changes are additive only; a breaking change makes `/api/v2`, served beside v1 until `api_sessions` shows no app still calling v1. Rules: `docs/api/v1/README.md`.
 
-11. **Parity store.** **Decided 2026-12-07:** a catalog in code (`app/utils/features.ts`, unit tested), not a database table. Each feature has a status per surface (`live`, `beta`, `building`, `planned`, `never` with a reason) and the app version it arrived in (`since`). `/api/v1/config` turns that into on or off for the calling app. Kept in code so a change is reviewed and versioned with the code that implements it; `NATIVE_FEATURES_OFF` is the switch that needs no code change. If product people need to edit it without a deploy, a table can override the catalog later.
+11. **Parity store.** **Built, confirm:** a catalog in code (`app/utils/features.ts`, unit tested), not a database table. Each feature has a status per surface (`live`, `beta`, `building`, `planned`, `never` with a reason) and the app version it arrived in (`since`). `/api/v1/config` turns that into on or off for the calling app. Kept in code so a change is reviewed and versioned with the code that implements it; `NATIVE_FEATURES_OFF` is the switch that needs no code change. If product people need to edit it without a deploy, a table can override the catalog later.
 
 ## Phases
 
@@ -125,12 +125,12 @@ Mobbin has no youth-sports team apps (no TeamSnap, Spond or Heja), so these come
 
 Each needs building, on the server, in the app, or both:
 
-- **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0.
+- **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0, and a password reset signs every phone out. Web password sign-in still has no limit on guesses (the API allows 10 in 15 minutes); the web should get the same.
 - **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Tapping a push should open the same deep link the web push opens.
 - **Email links that open the app.** Invite, sign-in link, pay link, Got it and to-do links (`/join`, `/user/magic-link/:token`, `/pay`, `/ack`, `/todo`, `/invite`) need Universal Links:
   - an `apple-app-site-association` file from `/.well-known/` (today `routes/well-known.ts` answers every `.well-known` request with 204), and the matching Android App Links file;
   - each link must keep working in a browser for people without the app.
-- **Photo and video sizes.** The browser makes the 320px player photo and the 1280px and 400px feed copies and video poster (`utils/media-derivatives.client.ts`). The apps must make the same sizes before uploading. UploadThing has no Swift or Kotlin SDK, so the server should hand out upload URLs through its REST API.
+- **Photo and video sizes.** The browser makes the 320px player photo and the 1280px and 400px feed copies and video poster (`utils/media-derivatives.client.ts`). The apps must make the same sizes before uploading. UploadThing's client libraries are JavaScript; unless it has a native SDK by then (check first), the server should hand out upload URLs through its REST API.
 - **Realtime.** Ably on native is still open (Decision 9).
 - **Sending without losing messages.** The web keeps unsent messages in an outbox until the server has them. Native needs the same (stored on the device, retried).
 - **Phone details the web worked around.**
@@ -140,7 +140,7 @@ Each needs building, on the server, in the app, or both:
 
 ## App Store review
 
-Checked against Apple's App Store Review Guidelines on 2026-12-07.
+Checked against Apple's App Store Review Guidelines on 2026-12-07. The wording for 5.1.1(v) and 5.1.4(b) came from a summary of the page, not its text: read those two again before submitting.
 
 - **5.1.1(v): account deletion.** An app that lets people create accounts must let them delete their account inside the app. Neither the web nor the app has this today: build it in Phase 1, on the web too.
 - **1.2: user-generated content.** The feed, chat and comments need:
