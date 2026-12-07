@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "upgrade_required",
+    "message": "This version of BenchTalk is too old. Update the app to keep going.",
+    "storeUrl": null
+  }
+}

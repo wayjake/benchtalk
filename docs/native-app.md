@@ -1,0 +1,179 @@
+# Native apps: plan
+
+BenchTalk on iOS first, then Android, with the same features as the web (feature parity). This plan covers the flows, navigation, the order of work, what the web does that native has to do another way, and the decisions still open. Decisions use the roadmap's convention: **Decided** with a date, or **Decide** (still open). Check here before building on an open one.
+
+Sources:
+- **UX flows artifact** (screenshots of all 35 screens and the six loops between coaches and families): https://claude.ai/artifact/TB8uWrwcdzdiYDtwMpNMgD. Screen ids below (`coach-03-event`, `family-01-schedule`) are that artifact's ids.
+- **Native UI drafts**: the BenchTalk native app design artifact (iPhone screens for Phase 0 and Phase 1, linked from the session that made it).
+- **API contract**: `docs/api/v1/README.md` and `docs/api/v1/fixtures/`.
+- **Parity catalog**: `app/utils/features.ts`.
+
+## Where things live
+
+| Folder | What |
+|---|---|
+| `ios/` | SwiftUI app. Project generated with xcodegen, linted with SwiftLint. |
+| `android/` | Kotlin and Jetpack Compose app, after iOS. |
+| `docs/api/v1/` | The API both apps code against, with JSON fixtures captured from the real server. |
+| `app/routes/api.v1.*.ts`, `app/utils/api.server.ts` | The server side of the API. |
+| `app/utils/features.ts` | Parity catalog: every feature on web, iOS and Android, served to the apps by `/api/v1/config`. |
+
+## Decisions
+
+1. **Native, one app per platform.** **Decided 2026-12-07:** SwiftUI in `ios/` and Kotlin with Compose in `android/`, each in its own folder with its own tooling (xcodegen and SwiftLint for iOS). The server, contract and parity catalog are shared.
+
+2. **Quick iteration and hot updates.** **Decide.** The App Store and Google Play don't let a compiled Swift or Kotlin app download new code between releases. What we can have:
+   - While developing: SwiftUI previews in Xcode, InjectionIII for hot reload in the simulator, and Compose previews and Live Edit on Android.
+   - After release, without a new build: features switched on or off from the server (`/api/v1/config`, `NATIVE_FEATURES_OFF`), an update screen forced by `minSupported`, and anything the server builds (text, lists, counts) changing as the server changes.
+   - The alternative is React Native with Expo, which can push JavaScript updates to installed apps (EAS Update). That's one codebase for both platforms, but it isn't the native stack decided above.
+   - Recommendation: stay native and lean on server-driven switches.
+
+3. **One app with both sides.** **Decided 2026-12-07:** as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side.
+
+4. **Which side ships first.** **Decide.** Recommendation: build the family side first. Families are phone-first and already live in the installed web app (the UX flows call the phone build "the product for them"); coaches work on a laptop and can keep using the web while their side is built. The other order also works, because Phase 0 serves both.
+
+5. **Coach navigation.** **Decide.** The web has 9 coach tabs; an iPhone tab bar holds 5. Proposal: **Home · Schedule · Messages · Finances · Team**.
+   - Home is the Overview with Needs you.
+   - Schedule holds games, practices and tournaments, the event page, lineups and Game day.
+   - Messages has Announcements as a second segment, as on the web.
+   - Team is a list: Roster, Families, Tasks, Jobs by family, Feed, Team settings, each with its badge.
+   - The team name at the top opens the team switcher (Slack's workspace sheet).
+   - The alternative puts Tasks or Feed in the tab bar and Finances under Team. That suits a team that doesn't handle money.
+
+6. **Family navigation.** **Decided 2026-12-07:** **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
+
+7. **Minimum iOS version.** **Decide.** Recommendation: iOS 17. It has the Observation framework and the current NavigationStack APIs, and almost every iPhone that gets updates runs it.
+
+8. **Push.** **Decide.** Recommendation: APNs directly for iOS (a token key, sent from the server), and FCM for Android later. A new `device_push_tokens` table sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged.
+
+9. **Realtime.** **Decide.** The web uses Ably, billed per monthly active user, with `@ably/pubsub-device` required (the old `ably` package is refused). Check which Ably native SDKs are billed the same way before adding them. Until then, native can reload on push and on returning to the foreground, the way pages poll today without `ABLY_API_KEY`.
+
+10. **API versioning.** **Decided 2026-12-07:** versioning by path, `/api/v1`. Every request names its app (`BenchTalk-Client: ios/1.4.0 (52)`). Within v1, changes are additive only; a breaking change makes `/api/v2`, served beside v1 until `api_sessions` shows no app still calling v1. Rules: `docs/api/v1/README.md`.
+
+11. **Parity store.** **Decided 2026-12-07:** a catalog in code (`app/utils/features.ts`, unit tested), not a database table. Each feature has a status per surface (`live`, `beta`, `building`, `planned`, `never` with a reason) and the app version it arrived in (`since`). `/api/v1/config` turns that into on or off for the calling app. Kept in code so a change is reviewed and versioned with the code that implements it; `NATIVE_FEATURES_OFF` is the switch that needs no code change. If product people need to edit it without a deploy, a table can override the catalog later.
+
+## Phases
+
+Each phase lists its screens (UX flow ids), feature ids, and the v1 endpoints it adds. An endpoint ships to production before the app build that calls it.
+
+### Phase 0: groundwork (this branch)
+
+- **Screens:** sign-in (`entry-02-login`, `entry-05-magic-link`), the update screen, "nothing here yet", and side and team pick.
+- **Features:** `auth.password`, `auth.email-code` (iOS beta from 0.1.0).
+- **Server, done:** `GET /config`, `POST /auth/password`, `POST /auth/email-code`, `POST /auth/email-code/verify`, `POST /auth/logout`, `GET /me`. Bearer tokens per device (`api_sessions`) and a limit on password guessing (`login_failures`), in migration 0041.
+- **iOS:** the app shell, the Keychain token, the client header on every call, lenient decoding, the `/config` gate with the update screen, sign-in, and a home screen that shows `/me`.
+
+### Phase 1: family core
+
+The loops families are part of, end to end on the phone.
+
+| Loop | Native steps | Features | API to add |
+|---|---|---|---|
+| Invite → join | Invite email opens the app (Universal Link on `/join/:code`), confirm, kids linked | `auth.join-invite` | `GET /invites/:code`, `POST /invites/:code/accept` |
+| Schedule → RSVP | Schedule cards with RSVP per kid, Arrive by, changes marked, jobs | `schedule.family`, `schedule.rsvp`, `schedule.jobs` | `GET /family/schedule`, `PUT /rsvps`, `POST /jobs/:id/spots` |
+| Announcement → Got it | Team chat with the announcement card and Got it | `announcements.got-it`, `messages.*` | `GET /conversations`, `GET /conversations/:id/messages`, `POST …/messages`, `POST /announcements/:id/ack` |
+| Task → check off | To do list, check off | `tasks.family` | `GET /family/tasks`, `POST /tasks/:id/done` |
+| Invoice → pay | Amount due, Pay with Venmo (opens Venmo) or Zelle (copy), I sent a payment | `finances.family` | `GET /family/finances`, `POST /claims` |
+| Feed | View, like, comment, post photos and video | `feed.view`, `feed.post` | `GET /feed`, `POST /feed/uploads`, `POST /feed/posts` |
+
+Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content).
+
+### Phase 2: coach core
+
+- **Screens:** Home (`coach-01-overview`), Schedule with the event page (`coach-02`, `coach-03`), Messages with Announcements (`coach-09` to `coach-12`), Roster and Families (`coach-07`, `coach-08`), Tasks (`coach-13`), and Finances' Payments to confirm (`coach-14`, `finances.record-payment`).
+- **Loops closed:** each loop from Phase 1 now ends in the app too. RSVP counts, Got it tracking, task confirm, Record it.
+
+### Phase 3: coach depth
+
+- **Screens:** the lineup planner, Game day and the AI assistant (`coach-04`, `coach-05`); tournaments and files (`coach-06`); expenses and invoices (`coach-15`, `coach-16`); Jobs by family (`coach-17`); roster import; team settings and staff (`coach-19`, `coach-20`); coach sign-up (`entry-03-signup`).
+- **Stays on the web for now:** payment account setup (Gmail forwarding is done on a computer; the app links to the page), and guided tours.
+
+### Then Android
+
+Same phases against the same contract, with the parity catalog showing how far it has caught up.
+
+## Patterns to borrow (Mobbin, iOS)
+
+Mobbin has no youth-sports team apps (no TeamSnap, Spond or Heja), so these come from apps that solve the same problem elsewhere.
+
+- **Sign in with an emailed code.**
+  - [Netflix](https://mobbin.com/flows/1c2c93fb-4c7b-46e5-adcb-8cfbeeebc217): the email shown with Change, six code boxes on the number pad, "expires in 15 minutes", Resend.
+  - [Claude](https://mobbin.com/flows/34ee8283-6a62-4b6e-b6d2-970e86c495ee): a "Check your email" card and Change email address.
+  - [v0](https://mobbin.com/flows/0568fe34-9298-4861-8239-c755312f65d7): code entry in one sheet.
+  - For BenchTalk: one email field for everyone, with "Use a password" for coaches. Then six boxes with `textContentType(.oneTimeCode)`, and the error naming tries left, as the server says.
+- **Switching teams.**
+  - [Slack workspaces](https://mobbin.com/flows/01973c60-f2aa-4401-9069-bc2b2e45669b): a sheet listing each workspace with an unread badge, and Add at the bottom. That fits the coach's team switcher, with "Archived teams" at the bottom.
+  - [Apple Sports](https://mobbin.com/flows/0e44867d-e9be-48f3-bad0-4c6ea550973a): "My Teams" in a top-right menu with the account.
+- **RSVP on a card.**
+  - [GroupMe calendar](https://mobbin.com/screens/9e3a8431-a646-40dc-98ee-ec4f9f4149ff): "I'm in" and "Can't go" right on the event card, the date in a tile. That's our DateTile.
+  - [Nike Run Club](https://mobbin.com/screens/8faabc86-497c-4c8e-881b-cd14d249908f): a "You are going!" state, and a confirming sheet when backing out. That suits "Can't do it" on a job.
+- **Messages list.**
+  - [Slack home](https://mobbin.com/screens/88b48179-4bd1-40ae-8c56-0c978ffe835c): sections for Unread, Channels and Direct messages, matching our Channels / Direct messages sections.
+  - [WhatsApp chats](https://mobbin.com/screens/d99c7f08-a809-45c7-8fbd-8a1f1f3a135c): All / Unread / Groups chips over one list.
+- **Money.**
+  - [Splitwise group](https://mobbin.com/screens/e0d16eba-18ae-4a6f-bd5a-0c7ac71d06c3): the balance in one line, then one strong Settle up button, then activity by date. That maps to the family Finances page: amount due, Pay, history.
+  - [Monzo](https://mobbin.com/screens/0d05e08e-2846-48fa-b63d-fe72446607e1): Settle up as a row with what's owed, and history under it.
+  - [GoPay settlement](https://mobbin.com/screens/005a4a08-fb29-4032-bd5d-e64864d0a81e): ticking people off as settled, like the coach's Record it.
+- **To do.**
+  - [Liven](https://mobbin.com/screens/830acd26-9c41-4a51-a754-0ce158b73563): "3 of 4 completed" and round checks that strike through.
+  - [Attio](https://mobbin.com/screens/24d97071-f951-4c50-b21a-cabe794fe10e): due-date chips that turn red when late.
+- **Asking for notifications.** [Fiverr](https://mobbin.com/screens/e2850f27-2a8a-4ad9-821d-f171b26ae0d7) and [Rocket Money](https://mobbin.com/screens/1edc69d2-fa8c-4634-bc57-baa20885330a): one screen that says what you'll get, with Allow and Not now, before the system prompt.
+  - BenchTalk has the reason ready: "Know when practice moves."
+  - Ask after the first RSVP or the first message, not at launch.
+
+## What native doesn't get from the web for free
+
+Each needs building, on the server, in the app, or both:
+
+- **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0.
+- **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Tapping a push should open the same deep link the web push opens.
+- **Email links that open the app.** Invite, sign-in link, pay link, Got it and to-do links (`/join`, `/user/magic-link/:token`, `/pay`, `/ack`, `/todo`, `/invite`) need Universal Links:
+  - an `apple-app-site-association` file from `/.well-known/` (today `routes/well-known.ts` answers every `.well-known` request with 204), and the matching Android App Links file;
+  - each link must keep working in a browser for people without the app.
+- **Photo and video sizes.** The browser makes the 320px player photo and the 1280px and 400px feed copies and video poster (`utils/media-derivatives.client.ts`). The apps must make the same sizes before uploading. UploadThing has no Swift or Kotlin SDK, so the server should hand out upload URLs through its REST API.
+- **Realtime.** Ably on native is still open (Decision 9).
+- **Sending without losing messages.** The web keeps unsent messages in an outbox until the server has them. Native needs the same (stored on the device, retried).
+- **Phone details the web worked around.**
+  - Dynamic Type, safe areas, haptics, pull to refresh and the launch screen all come with the platform. Drop the PWA install sheet and `?install=1`.
+  - The calendar feed stays a subscribed link (`webcal://`).
+  - Venmo opens through its URL as today.
+
+## App Store review
+
+Checked against Apple's App Store Review Guidelines on 2026-12-07.
+
+- **5.1.1(v): account deletion.** An app that lets people create accounts must let them delete their account inside the app. Neither the web nor the app has this today: build it in Phase 1, on the web too.
+- **1.2: user-generated content.** The feed, chat and comments need:
+  - a way to filter objectionable material;
+  - a way to report content, with timely responses;
+  - a way to block abusive users;
+  - published contact information.
+
+  We have none of the first three: build them in Phase 1 (`messages.report-block`).
+- **3.1.3(e): payments outside the app.** Paying for goods and services used outside the app must not use in-app purchase, which covers uniforms, tournament entry and referee fees paid by Venmo or Zelle. Two risks for the reviewer:
+  - 3.1.3(d) on one-to-many "real-time person-to-person services" doesn't fit team fees, but explain them in the review notes.
+  - Outside the US storefront, 3.1.3 restricts steering people to other payment methods. Ship the US storefront first.
+- **5.1.4 and 1.3: kids.**
+  - Don't choose the Kids category: parents and coaches use the app, not children.
+  - Kids' names, photos and chat are shared, so a privacy policy and children's privacy law compliance (COPPA) apply.
+  - Keep "for kids" wording out of the store listing (2.3.8).
+- **4.8: Sign in with Apple.** Not required while sign-in is email and password or an emailed code, with no Google or Facebook login. Adding a social login would make it required.
+- **4.2: minimum functionality.** A native app with push, a feed, chat and uploads is well clear of "a repackaged website". Say so in the review notes.
+
+## Parity today
+
+From `app/utils/features.ts`, 49 features:
+
+| | live | beta | planned | never |
+|---|---|---|---|---|
+| Web | 47 | 0 | 2 (account deletion, report and block) | 0 |
+| iOS | 0 | 2 (password and code sign-in) | 45 | 2 (tours, payment account setup) |
+| Android | 0 | 0 | 47 | 2 |
+
+When a feature ships in an app, set its status and `since` in the catalog in the same pull request.
+
+## Next steps
+
+1. iOS (other session): build Phase 0 against `docs/api/v1/`. Install Xcode on this Mac first: only the Command Line Tools are installed, so nothing can build an iOS app or run a simulator yet.
+2. Settle Decisions 2, 4, 5, 7 and 8 before Phase 1 screens start.
+3. Server, Phase 1: Universal Links, device push tokens, account deletion, report and block, then the Phase 1 endpoints in the table above.

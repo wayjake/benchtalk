@@ -1171,3 +1171,39 @@ export const leadOutbox = sqliteTable('lead_outbox', {
   forwardedAt: text('forwarded_at'),
   attempts: integer('attempts').notNull().default(0),
 }, (t) => [index('lead_outbox_ip_idx').on(t.ipHash, t.submittedAt)]);
+
+// ---------------------------------------------------------------------------
+// Native apps (iOS, Android) and the versioned API they call (/api/v1).
+
+// One signed-in device. The app keeps the token in the Keychain (Android:
+// Keystore); only its SHA-256 hash is stored. It expires 90 days after it was
+// last used, and Sign out (or revoking it) sets revokedAt. platform,
+// appVersion and apiVersion are refreshed as the device calls in, so we can
+// see who still runs an old app before retiring an old API version.
+export const apiSessions = sqliteTable('api_sessions', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  userId: text('user_id').notNull().references(() => users.id),
+  tokenHash: text('token_hash').notNull().unique(),
+  platform: text('platform').notNull(), // ios | android
+  appVersion: text('app_version').notNull(),
+  appBuild: integer('app_build'),
+  apiVersion: integer('api_version').notNull(),
+  deviceName: text('device_name'),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+  lastUsedAt: text('last_used_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+  expiresAt: text('expires_at').notNull(),
+  revokedAt: text('revoked_at'),
+}, (t) => [
+  index('api_sessions_user_idx').on(t.userId),
+]);
+
+// A wrong password through the API, keyed by a hash of the email (refOf), so
+// guessing is limited per account. Rows older than the window are deleted as
+// new ones come in, and a correct password clears them.
+export const loginFailures = sqliteTable('login_failures', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  emailRef: text('email_ref').notNull(),
+  createdAt: text('created_at').notNull(),
+}, (t) => [
+  index('login_failures_email_idx').on(t.emailRef, t.createdAt),
+]);

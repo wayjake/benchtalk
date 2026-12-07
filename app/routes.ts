@@ -15,6 +15,14 @@ export default [
   route("api/client-log", "routes/api.client-log.ts"),
   route("api/feed", "routes/api.feed.ts"),
   route("api/feed/posts/:postId", "routes/api.feed-post.ts"),
+  // Versioned API for the native apps (docs/api/v1/README.md)
+  route("api/v1/config", "routes/api.v1.config.ts"),
+  route("api/v1/auth/password", "routes/api.v1.auth.password.ts"),
+  route("api/v1/auth/email-code", "routes/api.v1.auth.email-code.ts"),
+  route("api/v1/auth/email-code/verify", "routes/api.v1.auth.email-code.verify.ts"),
+  route("api/v1/auth/logout", "routes/api.v1.auth.logout.ts"),
+  route("api/v1/me", "routes/api.v1.me.ts"),
+  route("api/v1/*", "routes/api.v1.not-found.ts"),
   // Public routes (no auth required)
   route("public/game/:id", "routes/public.game.tsx"),
   route("changelog", "routes/changelog.tsx"),

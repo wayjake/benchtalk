@@ -1,0 +1,9 @@
+{
+  "token": "bt1_EXAMPLE_TOKEN_NOT_REAL_0000000000000000000",
+  "expiresAt": "2027-03-07T17:16:48.855Z",
+  "user": {
+    "id": "01a25181-5e6c-700d-b03a-bcdc87449a55",
+    "email": "coach@demo.benchtalk.app",
+    "name": "Sam Ortega"
+  }
+}
