@@ -42,7 +42,7 @@ Sources:
 
 6. **Family navigation.** **Decide** (recommended): **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
 
-7. **Minimum iOS version.** **Decide** when Phase 0 starts, from Apple's current adoption numbers. iOS 17 is the oldest with the Observation framework the app shell would use; supporting the current release and the one before it is the usual choice.
+7. **Minimum iOS version.** **Decide**, from Apple's current adoption numbers. Supporting the current release and the one before it (iOS 27 and 26 in December 2026) is the usual choice. The Phase 0 build uses iOS 18.0 as a placeholder (`ios/project.yml`): the oldest with the APIs the UI drafts use (`MeshGradient`, `Tab`).
 
 8. **Push.** **Decide.** Recommendation: APNs directly for iOS (a token key, sent from the server), and FCM for Android later. A new `device_push_tokens` table sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged.
 
@@ -61,7 +61,8 @@ Each phase lists its screens (UX flow ids), feature ids, and the v1 endpoints it
 - **Screens:** sign-in (`entry-02-login`, `entry-05-magic-link`), the update screen, "nothing here yet", and side and team pick.
 - **Features:** `auth.password`, `auth.email-code` (iOS beta from 0.1.0).
 - **Server, done:** `GET /config`, `POST /auth/password`, `POST /auth/email-code`, `POST /auth/email-code/verify`, `POST /auth/logout`, `GET /me`. Bearer tokens per device (`api_sessions`) and a limit on password guessing (`login_failures`), in migration 0041.
-- **iOS:** the app shell, the Keychain token, the client header on every call, lenient decoding, the `/config` gate with the update screen, sign-in, and a home screen that shows `/me`.
+- **iOS, built (2026-12-08):** the app shell, the Keychain token, the client header on every call, lenient decoding, the `/config` gate with the update screen, sign-in, and a home screen that shows `/me` and opens each team on the web until its side is built. How to build and test it: `ios/README.md`.
+- **iOS, still placeholders:** the bundle id (`app.benchtalk.ios`), the signing team (none, so simulator builds only) and the minimum iOS version (Decision 7).
 
 ### Phase 1: family core
 
@@ -176,7 +177,7 @@ Keeping it current (rule in `CLAUDE.md`, 22g): a new web feature gets an entry i
 
 ## Next steps
 
-1. iOS (other session): build Phase 0 against `docs/api/v1/`. Xcode is installed on this Mac (2026-12-08) but not selected: run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`, then open Xcode once to accept the license.
+1. iOS: Phase 0 is built (`ios/README.md`). Before a phone or TestFlight build, Jake picks the bundle id and adds the Apple Developer team to `ios/project.yml`.
 2. Settle Decisions 2, 4, 5, 7 and 8 before Phase 1 screens start.
 3. Server, Phase 1: Universal Links, device push tokens, then the Phase 1 endpoints in the table above. Account deletion, report and block are done (`docs/store-requirements.md`).
 4. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.

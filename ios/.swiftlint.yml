@@ -1,0 +1,39 @@
+# SwiftLint for the iOS app. The build runs it when it's installed
+# (brew install swiftlint) and skips it with a warning when it isn't.
+included:
+  - BenchTalk
+  - BenchTalkTests
+  - BenchTalkUITests
+excluded:
+  - BenchTalk/Design/Palette.generated.swift
+
+disabled_rules:
+  - todo
+  - nesting
+  # Multi-line lists end in a comma, so adding a line touches one line.
+  - trailing_comma
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - modifier_order
+  - sorted_first_last
+
+analyzer_rules:
+  - unused_import
+
+line_length:
+  warning: 180
+  ignores_comments: true
+  ignores_urls: true
+file_length:
+  warning: 600
+type_body_length:
+  warning: 400
+large_tuple:
+  warning: 3
+# `me` and `Me` are the API's own name for GET /me.
+identifier_name:
+  excluded: [id, me, ok, to]
+type_name:
+  excluded: [Me]

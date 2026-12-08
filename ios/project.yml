@@ -1,0 +1,140 @@
+# BenchTalk for iOS. The Xcode project is generated from this file and not
+# committed: run `xcodegen` in ios/ after pulling or after changing this file.
+# How to build, run and test: ios/README.md.
+name: BenchTalk
+
+options:
+  bundleIdPrefix: app.benchtalk
+  # Decision 7 in docs/native-app.md is still open. iOS 18 is the floor the
+  # build notes need (MeshGradient, Tab); raise it here when it's decided.
+  deploymentTarget:
+    iOS: "18.0"
+  # Xcode's "Update to recommended settings" check compares against this.
+  # Bump it with Xcode, and put anything it recommends under settings below.
+  xcodeVersion: "27.2"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  groupSortPosition: top
+
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+
+settings:
+  base:
+    # Placeholder until the App Store Connect record exists. Hard to change
+    # after Universal Links and the store listing use it.
+    PRODUCT_BUNDLE_IDENTIFIER: app.benchtalk.ios
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "0.1.0"
+    # Digits only: the server reads it from "ios/0.1.0 (1)".
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # Colours are named in Design/Palette.generated.swift; Xcode's own symbols
+    # would clash with SwiftUI's Color.primary.
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    # Recommended by Xcode 27: Swift symbols for strings in String Catalogs.
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+
+targets:
+  BenchTalk:
+    type: application
+    platform: iOS
+    sources:
+      - path: BenchTalk
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: primary
+        INFOPLIST_FILE: BenchTalk/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: BenchTalk/Info.plist
+      properties:
+        CFBundleDisplayName: BenchTalk
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        # Where the app finds the server: Config/*.xcconfig. A run can point it
+        # elsewhere with the BENCHTALK_API_BASE environment variable (Debug only).
+        BenchTalkAPIBase: $(BENCHTALK_API_BASE)
+        UIAppFonts:
+          - BarlowSemiCondensed-Bold.ttf
+          - Geist-Regular.ttf
+          - Geist-SemiBold.ttf
+        UILaunchScreen:
+          UIColorName: launch
+          UIImageName: LaunchTile
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # Lets Debug builds reach a dev server on this Mac over plain http.
+        # Only covers local addresses, so Release (https) is unaffected.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    preBuildScripts:
+      - name: SwiftLint
+        basedOnDependencyAnalysis: false
+        script: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          if command -v swiftlint >/dev/null 2>&1; then
+            cd "$SRCROOT" && swiftlint lint --quiet
+          else
+            echo "warning: SwiftLint isn't installed (brew install swiftlint), skipping lint"
+          fi
+
+  BenchTalkTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BenchTalkTests
+      # The API contract's own fixtures, not copies: a change to the server's
+      # responses that the app can't decode fails a test.
+      - path: ../docs/api/v1/fixtures
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: BenchTalk
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        # XCTest's overrides are nonisolated; tests that touch the app's
+        # MainActor types say @MainActor themselves.
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+
+  BenchTalkUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: BenchTalkUITests
+    dependencies:
+      - target: BenchTalk
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TEST_TARGET_NAME: BenchTalk
+
+schemes:
+  BenchTalk:
+    build:
+      targets:
+        BenchTalk: all
+        BenchTalkTests: [test]
+        BenchTalkUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - name: BenchTalkTests
+        - name: BenchTalkUITests
+    archive:
+      config: Release

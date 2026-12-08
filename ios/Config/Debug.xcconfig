@@ -1,0 +1,6 @@
+// Debug builds talk to a dev server on this Mac. 5173 is the main checkout's
+// server; a worktree's runs on its own port, so point a run there with the
+// BENCHTALK_API_BASE environment variable (scheme, or SIMCTL_CHILD_ prefix).
+// The $() keeps xcconfig from reading // as a comment.
+BENCHTALK_API_BASE = http:/$()/localhost:5173
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG

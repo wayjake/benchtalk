@@ -1,0 +1,86 @@
+# BenchTalk for iOS
+
+SwiftUI app for iPhone, built against the versioned API in `docs/api/v1/`. The plan, phases and open decisions are in `docs/native-app.md`; the screens come from the native UI drafts linked there.
+
+Phase 0 is built: launch, the `/config` gate with the update screen, sign-in by emailed code or password, and a signed-in home that shows `/me`.
+
+## Setup
+
+- Xcode 27 (selected with `xcode-select`), and `brew install xcodegen`.
+- Optional: `brew install swiftlint`. The build lints when it's installed and skips it with a warning when it isn't.
+- The Xcode project is generated from `project.yml` and isn't committed. Run `xcodegen` in `ios/` after cloning, after pulling, and after changing `project.yml` or adding files. Then open `BenchTalk.xcodeproj`.
+
+## Which server it talks to
+
+| Build | Server |
+|---|---|
+| Debug | `http://localhost:5173`, the main checkout's dev server (`Config/Debug.xcconfig`) |
+| Release | `https://benchtalk.app` (`Config/Release.xcconfig`) |
+
+A Debug run can point elsewhere with the `BENCHTALK_API_BASE` environment variable: in the scheme's Run environment, or `SIMCTL_CHILD_BENCHTALK_API_BASE` with `simctl launch`. Use that for a worktree's server (5174 and up). The signed-in home shows which server it's talking to in Debug builds.
+
+To sign in with an emailed code without sending email, run the dev server with Resend blanked: `RESEND_API_KEY= EMAIL_FROM= npm run dev -- --port 5174 --strictPort`. The server then returns `devCode`, and Debug builds show a button to use it.
+
+### A dev database with the demo team
+
+The app is tested against the demo team (`scripts/demo/README.md`: the coach and parent logins, password `Testing123`). On a machine with no `data/dev.db` to copy, build one in a worktree from the current schema. Replaying `drizzle/` doesn't work from empty, because migration 0000 is commented out.
+
+```sh
+npx drizzle-kit export --dialect sqlite --schema app/db/schema.ts > /tmp/schema.sql
+sed 's/--> statement-breakpoint//' /tmp/schema.sql | sqlite3 data/dev.db
+DATABASE_URL=file:./data/dev.db npx tsx app/db/seed.ts             # formations and positions
+DATABASE_URL=file:./data/dev.db npx tsx scripts/demo/seed.ts       # the demo team (erases everything else)
+```
+
+## Building and testing from the command line
+
+Keep DerivedData out of `~/Work`, so Syncthing never sees it.
+
+```sh
+cd ios && xcodegen
+DD=$TMPDIR/benchtalk-derived
+DEST='platform=iOS Simulator,name=iPhone 17e'
+
+xcodebuild -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DEST" -derivedDataPath $DD build
+
+# Unit tests: the contract's fixtures, lenient decoding, and what the app does on 401, 426 and offline.
+xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkTests
+
+# UI tests sign in for real: they need a dev server with the demo team (scripts/demo/README.md)
+# and Resend blanked, as above.
+TEST_RUNNER_BENCHTALK_API_BASE=http://localhost:5174 xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk \
+  -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkUITests
+```
+
+Screenshots of each step are attached to the UI tests' result: open the `.xcresult` in Xcode, or `xcrun xcresulttool export attachments --path <result> --output-path <folder>`.
+
+The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture fails `ContractTests` until it's given a model to decode into, so a change to the API's responses is checked against the app.
+
+## Where things are
+
+| Folder | What |
+|---|---|
+| `BenchTalk/App/` | `BenchTalkApp` and `RootView` (which screen shows), `AppModel` (the launch gate, sign-in and sign-out, and the one place 401 and 426 are handled) |
+| `BenchTalk/API/` | `APIClient` (the `BenchTalk-Client` header on every call), the response models, lenient decoding, errors, the Keychain token |
+| `BenchTalk/Design/` | Colours (`Palette`, generated), type, and the shared views: buttons, cards, fields, chips, grounds, the lockup |
+| `BenchTalk/Screens/` | Launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet |
+| `BenchTalk/Resources/` | The asset catalog (colours, icon, brand images, all generated) and the fonts with their licences |
+| `scripts/assets.ts` | Builds the colours and brand images from the design system |
+
+## Rules for the code
+
+- **Contract.** Follow `docs/api/v1/README.md`. Decode leniently: optional fields where the app can do without, unknown enum values become `.unknown` (`UnknownCaseDecodable`), and a feature is on only when `/config` says `true`. Branch on an error's `code`, and show its `message` as is.
+- **Failures.** Calls go through `AppModel`, so `unauthorized` signs out and `upgrade_required` shows the update screen from any call. `invalid_credentials` is also a 401 and must not sign out. A failure to connect never signs anyone out.
+- **Feature switches.** Add a `FeatureID` when the app starts showing a catalog feature, and gate the screen on `model.isOn(_:)`. In the same pull request, move its iOS status in `app/utils/features.ts` to `beta` with its `since` version (CLAUDE.md, 22g).
+- **Colours.** Colour names come from `docs/design-system/tokens.json` through `Palette`, chosen by `docs/design-system/color-guide.md`. Never a hex in Swift. After changing tokens or `brand/`, run `node ios/scripts/assets.ts` from the repo root. Colours only the app needs go in its `native` list.
+- **Type.** Use the `Font.bt…` styles: Barlow Semi Condensed for display, Geist for the rest. They scale with Dynamic Type.
+- **Concurrency.** Swift 6, with the app target isolated to the main actor by default. Plain data types (the API models) are `nonisolated`. Test targets are nonisolated, and tests that touch app UI types are marked `@MainActor`.
+- **Versions.** `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (digits only) in `project.yml` make the client header, `ios/0.1.0 (1)`. The server's `minSupported` is compared against the marketing version.
+
+## Not decided yet
+
+These are placeholders in `project.yml` until they're decided (`docs/native-app.md`):
+
+- **Bundle id**: `app.benchtalk.ios`. It's hard to change once the App Store record, Universal Links and push use it.
+- **Signing team**: none, so it builds for the simulator only. A phone or TestFlight build needs the Apple Developer team.
+- **Minimum iOS** (Decision 7): 18.0, the oldest with the APIs the drafts use (`MeshGradient`, `Tab`).

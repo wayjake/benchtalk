@@ -1,0 +1,224 @@
+import Foundation
+import Observation
+
+/// What the app shows, and the one place that decides it. Every API call goes
+/// through here, so a 401 `unauthorized` or a 426 from any of them signs out
+/// or shows the update screen the same way.
+@Observable
+final class AppModel {
+    enum Phase: Equatable {
+        /// The launch animation, until /config (and /me, with a token) answer.
+        case launching
+        /// The first /config got no answer. Never signs anyone out.
+        case unreachable
+        case updateRequired(UpdateInfo)
+        case signedOut
+        case signedIn(Me)
+    }
+
+    struct UpdateInfo: Equatable {
+        let current: String
+        let minimum: String?
+        let storeURL: URL?
+    }
+
+    private(set) var phase: Phase = .launching
+    private(set) var config: AppConfig?
+    private(set) var tokenExpires: Date?
+    /// A newer version is out, but this one still works.
+    var updateAvailable: Bool { config?.client.status == .updateAvailable }
+
+    let api: APIClient
+    private let tokens: TokenStore
+    private let defaults: UserDefaults
+    private var refreshing = false
+
+    init(api: APIClient, tokens: TokenStore, defaults: UserDefaults = .standard) {
+        self.api = api
+        self.tokens = tokens
+        self.defaults = defaults
+        // The Keychain outlives a delete and reinstall; a fresh install starts signed out.
+        if !defaults.bool(forKey: Keys.installed) {
+            tokens.clear()
+            defaults.set(true, forKey: Keys.installed)
+        }
+        tokenExpires = defaults.object(forKey: Keys.tokenExpires) as? Date
+    }
+
+    convenience init() {
+        let tokens = KeychainTokenStore()
+        self.init(api: APIClient(client: .current, tokens: tokens), tokens: tokens)
+    }
+
+    func isOn(_ feature: FeatureID) -> Bool { config?.features.isOn(feature) == true }
+
+    var client: ClientInfo { api.client }
+
+    // MARK: Launch and foreground
+
+    /// False while the launch animation shows: until /config (and /me) answer,
+    /// and at least 0.6 s so it never flashes.
+    private(set) var launched = false
+
+    func start() async {
+        let shown = ContinuousClock.now
+        await refresh()
+        let left = Duration.milliseconds(600) - (ContinuousClock.now - shown)
+        if left > .zero { try? await Task.sleep(for: left) }
+        launched = true
+    }
+
+    /// On launch and whenever the app comes back to the foreground: /config,
+    /// then /me if signed in. A failure to connect keeps what's on screen.
+    func refresh() async {
+        guard !refreshing else { return }
+        refreshing = true
+        defer { refreshing = false }
+
+        do {
+            config = try await api.config()
+        } catch {
+            if !handle(error), phase == .launching || phase == .unreachable { phase = .unreachable }
+            return
+        }
+        if let policy = config?.client, policy.status == .updateRequired {
+            phase = .updateRequired(UpdateInfo(current: client.version, minimum: policy.minSupported, storeURL: policy.storeUrl))
+            return
+        }
+        if case .updateRequired = phase { phase = .launching }
+
+        guard tokens.read() != nil else {
+            phase = .signedOut
+            return
+        }
+        do {
+            phase = .signedIn(try await api.me())
+        } catch {
+            if !handle(error), phase == .launching || phase == .unreachable { phase = .unreachable }
+        }
+    }
+
+    /// The failures that change what the app shows, wherever they come from.
+    /// Returns true when it handled one.
+    @discardableResult
+    func handle(_ failure: APIFailure) -> Bool {
+        guard case .server(let error) = failure else { return false }
+        switch error.code {
+        case .unauthorized:
+            forgetToken()
+            phase = .signedOut
+            return true
+        case .upgradeRequired:
+            phase = .updateRequired(UpdateInfo(
+                current: client.version,
+                minimum: config?.client.minSupported,
+                storeURL: error.storeURL ?? config?.client.storeUrl
+            ))
+            return true
+        default:
+            return false
+        }
+    }
+
+    // MARK: Sign in and out
+
+    func signIn(email: String, password: String) async throws(APIFailure) {
+        await finishSignIn(try await perform { () async throws(APIFailure) in try await api.signIn(email: email, password: password) })
+    }
+
+    func sendEmailCode(to email: String) async throws(APIFailure) -> EmailCodeSent {
+        try await perform { () async throws(APIFailure) in try await api.sendEmailCode(to: email) }
+    }
+
+    func verifyEmailCode(email: String, code: String) async throws(APIFailure) {
+        await finishSignIn(try await perform { () async throws(APIFailure) in try await api.verifyEmailCode(email: email, code: code) })
+    }
+
+    private func finishSignIn(_ token: AuthToken) async {
+        tokens.save(token.token)
+        tokenExpires = token.expiresAt
+        defaults.set(token.expiresAt, forKey: Keys.tokenExpires)
+        defaults.set(token.user.email, forKey: Keys.lastEmail)
+        // Signed in from here on, even if /me doesn't answer: the code is spent,
+        // so show the retry screen (which loads /me) rather than the form.
+        do {
+            phase = .signedIn(try await api.me())
+        } catch {
+            if !handle(error) { phase = .unreachable }
+        }
+    }
+
+    /// Revokes this device's token on the server, then forgets it here whatever
+    /// the server said: signing out must work offline too.
+    func signOut() async {
+        try? await api.signOut()
+        forgetToken()
+        phase = .signedOut
+    }
+
+    private func forgetToken() {
+        tokens.clear()
+        tokenExpires = nil
+        defaults.removeObject(forKey: Keys.tokenExpires)
+        defaults.removeObject(forKey: Keys.lastPick)
+    }
+
+    /// Runs a call; hands sign-out and update failures to `handle` and passes
+    /// every failure on, so the screen can show its message too.
+    private func perform<T>(_ call: () async throws(APIFailure) -> T) async throws(APIFailure) -> T {
+        do {
+            return try await call()
+        } catch {
+            handle(error)
+            throw error
+        }
+    }
+
+    // MARK: Remembered between launches
+
+    /// The email last signed in with, to fill in Sign in next time.
+    var lastEmail: String { defaults.string(forKey: Keys.lastEmail) ?? "" }
+
+    /// Whether the first-run welcome has been seen.
+    var hasSeenWelcome: Bool {
+        get { defaults.bool(forKey: Keys.seenWelcome) }
+        set { defaults.set(newValue, forKey: Keys.seenWelcome) }
+    }
+
+    /// The side and team picked last (Decision 3: the app remembers it).
+    var lastPick: Pick? {
+        get { defaults.string(forKey: Keys.lastPick).flatMap(Pick.init(rawValue:)) }
+        set { defaults.set(newValue?.rawValue, forKey: Keys.lastPick) }
+    }
+
+    nonisolated enum Keys {
+        static let installed = "installed"
+        static let tokenExpires = "tokenExpires"
+        static let lastEmail = "lastEmail"
+        static let seenWelcome = "seenWelcome"
+        static let lastPick = "lastPick"
+    }
+}
+
+/// Coaching a team, or a family's kid on one. The side follows from /me's
+/// `staff` and `family` lists, never from a role.
+nonisolated enum Pick: Equatable, Hashable {
+    case staff(teamCode: String)
+    case family(playerId: String, teamCode: String)
+
+    var rawValue: String {
+        switch self {
+        case .staff(let code): "staff:\(code)"
+        case .family(let player, let code): "family:\(player):\(code)"
+        }
+    }
+
+    init?(rawValue: String) {
+        let parts = rawValue.split(separator: ":").map(String.init)
+        switch (parts.first, parts.count) {
+        case ("staff", 2): self = .staff(teamCode: parts[1])
+        case ("family", 3): self = .family(playerId: parts[1], teamCode: parts[2])
+        default: return nil
+        }
+    }
+}
