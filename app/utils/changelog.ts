@@ -12,6 +12,15 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    date: "2026-12-08",
+    title: "Conversations open at the newest message",
+    summary: "Opening a conversation shows its latest messages, and older ones load as you scroll up.",
+    changes: [
+      { kind: "fixed", text: "Everyone: a conversation opens at its newest message, so there's no scrolling down to catch up." },
+      { kind: "improved", text: "Everyone: conversations open faster. Older messages load as you scroll up, 10 at a time, and where you're reading stays put." },
+    ],
+  },
+  {
     date: "2026-12-07",
     title: "Delete your account, and safer sign-in",
     summary: "You can delete your BenchTalk account yourself, and password sign-in now pauses after too many wrong tries.",
