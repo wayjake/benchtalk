@@ -166,6 +166,15 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(post.httpBody, Data(#"{"email":"a@b.c"}"#.utf8))
     }
 
+    /// The value the build put in Info.plist from Config/*.xcconfig, where
+    /// "http:/$()/host" has to come out as a real URL.
+    @MainActor func testBuiltInServerIsAURL() throws {
+        let base = try XCTUnwrap(Bundle(for: AppModel.self).object(forInfoDictionaryKey: "BenchTalkAPIBase") as? String)
+        let url = try XCTUnwrap(URL(string: base))
+        XCTAssertNotNil(url.host(), base)
+        XCTAssertTrue(["http", "https"].contains(url.scheme), base)
+    }
+
     @MainActor func testReleaseBaseFallsBackToProduction() {
         XCTAssertEqual(ClientInfo.apiBase(info: [:], environment: [:]).absoluteString, "https://benchtalk.app")
         XCTAssertEqual(

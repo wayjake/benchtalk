@@ -85,6 +85,19 @@ final class AppModelTests: XCTestCase {
         guard case .signedIn = model.phase else { return XCTFail("\(model.phase)") }
     }
 
+    @MainActor func testSignedInEvenIfMeFailsRightAfter() async throws {
+        StubServer.routes["/api/v1/config"] = (200, config)
+        StubServer.routes["/api/v1/auth/password"] = (200, #"{"token":"bt1_new","expiresAt":null,"user":{"id":"u1","email":"a@b.c","name":"Sam"}}"#)
+        let model = model()
+        await model.refresh()
+        try await model.signIn(email: "a@b.c", password: "Testing123")
+        XCTAssertEqual(tokens.read(), "bt1_new")
+        XCTAssertEqual(model.phase, .unreachable)
+        StubServer.routes["/api/v1/me"] = (200, me)
+        await model.refresh()
+        guard case .signedIn = model.phase else { return XCTFail("\(model.phase)") }
+    }
+
     @MainActor func testUpdateRequiredFromConfig() async {
         tokens.save("bt1_good")
         StubServer.routes["/api/v1/config"] = (200, #"{"client":{"status":"update_required","minSupported":"1.0.0","storeUrl":"https://apps.apple.com/app/id1"},"features":{}}"#)

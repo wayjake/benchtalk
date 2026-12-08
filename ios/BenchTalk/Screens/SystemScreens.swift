@@ -46,7 +46,7 @@ struct UnreachableView: View {
         CenteredMessage(
             systemImage: "wifi.exclamationmark",
             title: "Can't reach BenchTalk",
-            message: APIFailure.offline.message
+            message: "Check your connection, then try again."
         ) {
             Button {
                 Task {

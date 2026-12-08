@@ -123,7 +123,7 @@ final class AppModel {
     // MARK: Sign in and out
 
     func signIn(email: String, password: String) async throws(APIFailure) {
-        try await finishSignIn(perform { () async throws(APIFailure) in try await api.signIn(email: email, password: password) })
+        await finishSignIn(try await perform { () async throws(APIFailure) in try await api.signIn(email: email, password: password) })
     }
 
     func sendEmailCode(to email: String) async throws(APIFailure) -> EmailCodeSent {
@@ -131,15 +131,21 @@ final class AppModel {
     }
 
     func verifyEmailCode(email: String, code: String) async throws(APIFailure) {
-        try await finishSignIn(perform { () async throws(APIFailure) in try await api.verifyEmailCode(email: email, code: code) })
+        await finishSignIn(try await perform { () async throws(APIFailure) in try await api.verifyEmailCode(email: email, code: code) })
     }
 
-    private func finishSignIn(_ token: AuthToken) async throws(APIFailure) {
+    private func finishSignIn(_ token: AuthToken) async {
         tokens.save(token.token)
         tokenExpires = token.expiresAt
         defaults.set(token.expiresAt, forKey: Keys.tokenExpires)
         defaults.set(token.user.email, forKey: Keys.lastEmail)
-        phase = .signedIn(try await perform { () async throws(APIFailure) in try await api.me() })
+        // Signed in from here on, even if /me doesn't answer: the code is spent,
+        // so show the retry screen (which loads /me) rather than the form.
+        do {
+            phase = .signedIn(try await api.me())
+        } catch {
+            if !handle(error) { phase = .unreachable }
+        }
     }
 
     /// Revokes this device's token on the server, then forgets it here whatever

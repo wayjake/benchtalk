@@ -21,6 +21,17 @@ A Debug run can point elsewhere with the `BENCHTALK_API_BASE` environment variab
 
 To sign in with an emailed code without sending email, run the dev server with Resend blanked: `RESEND_API_KEY= EMAIL_FROM= npm run dev -- --port 5174 --strictPort`. The server then returns `devCode`, and Debug builds show a button to use it.
 
+### A dev database with the demo team
+
+The app is tested against the demo team (`scripts/demo/README.md`: the coach and parent logins, password `Testing123`). On a machine with no `data/dev.db` to copy, build one in a worktree from the current schema. Replaying `drizzle/` doesn't work from empty, because migration 0000 is commented out.
+
+```sh
+npx drizzle-kit export --dialect sqlite --schema app/db/schema.ts > /tmp/schema.sql
+sed 's/--> statement-breakpoint//' /tmp/schema.sql | sqlite3 data/dev.db
+DATABASE_URL=file:./data/dev.db npx tsx app/db/seed.ts             # formations and positions
+DATABASE_URL=file:./data/dev.db npx tsx scripts/demo/seed.ts       # the demo team (erases everything else)
+```
+
 ## Building and testing from the command line
 
 Keep DerivedData out of `~/Work`, so Syncthing never sees it.
