@@ -13,7 +13,7 @@ import {
   familyLabels,
   getConversationAccess,
   getReplies,
-  getThread,
+  getThreadPage,
   groupSubtitle,
   groupTitle,
   deleteMessage,
@@ -45,6 +45,7 @@ import { navMotion } from "~/utils/nav-motion";
 import { ackSummaries } from "~/utils/announcements.server";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
+import { shownCount } from "~/utils/message-pages";
 import { teamPath } from "~/utils/team-path";
 import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
@@ -61,8 +62,9 @@ export const loader = timedRoute("loader.team.thread", loaderBody);
 
 async function loaderBody({ request, params }: Route.LoaderArgs) {
   const { user, conversation } = await access(request, (await teamIdFromCode(params.teamCode)), parseId(params.conversationId));
-  const messages = await getThread(conversation.id, user.id);
-  const threadParam = new URL(request.url).searchParams.get("thread");
+  const query = new URL(request.url).searchParams;
+  const { messages, hasOlder } = await getThreadPage(conversation.id, user.id, shownCount(query));
+  const threadParam = query.get("thread");
   const thread = threadParam ? await getReplies(conversation.id, parseId(threadParam), user.id) : null;
   // Everything is on screen or summed up under its thread, so all of it counts as read
   await markConversationRead(conversation, user.id);
@@ -142,6 +144,7 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
     channel,
     kind: conversation.kind,
     messages,
+    hasOlder,
     thread,
     realtime: isRealtimeConfigured()
       ? { channel: conversationChannel(conversation), name: user.name || user.email.split("@")[0] }
@@ -221,7 +224,7 @@ export function meta({ data }: Route.MetaArgs) {
 
 export default function CoachThread({ loaderData, params }: Route.ComponentProps) {
   const {
-    me, title, subtitle, kind, messages, thread, realtime, familyEmail, delivery, notes, conversationId, context, teamContext, teamId, draft, acks, group,
+    me, title, subtitle, kind, messages, hasOlder, thread, realtime, familyEmail, delivery, notes, conversationId, context, teamContext, teamId, draft, acks, group,
     receipts, channel,
   } = loaderData;
   const w = useTeamWords();
@@ -352,6 +355,7 @@ export default function CoachThread({ loaderData, params }: Route.ComponentProps
           layout="pane"
           conversationId={conversationId}
           messages={messages}
+          hasOlder={hasOlder}
           thread={thread}
           realtime={realtime}
           meId={me}

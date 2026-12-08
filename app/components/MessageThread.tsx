@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useFetcher, useFetchers, useLocation, useRevalidator, useSubmit } from "react-router";
+import { Link, useFetcher, useFetchers, useLocation, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
 import { ArrowBendUpLeft, ArrowClockwise, ArrowLeft, CaretDown, ChatCircle, Check, CheckCircle, Checks, EnvelopeSimple, PaperPlaneRight, PencilSimple, Trash } from "@phosphor-icons/react";
 import { formatMessageDateTime, formatMessageTime, formatReadTime, parseDbTimestamp, APP_TIME_ZONE } from "~/utils/dates";
 import { readersOf, type MessageReader, type ReadReceipts } from "~/utils/read-receipts";
 import { REACTIONS } from "~/utils/reactions";
 import { isId } from "~/utils/ids";
+import { conversationSearch, withOlderPage } from "~/utils/message-pages";
 import { Badge, Button, cx } from "~/components/ui";
 import { Sheet, SheetTitle } from "~/components/Sheet";
 import { StaffBadge } from "~/components/StaffBadge";
@@ -35,6 +36,11 @@ import { failureText, outgoingFor, type OutboxItem } from "~/utils/outbox";
 // fills its flex parent: the messages scroll inside it and the composer sits
 // at its foot. Which one applies is decided by CSS, and the scroll code checks
 // which element actually scrolls, so there's no media query in JS.
+//
+// It opens at the newest message. The route's loader sends the newest few
+// (`hasOlder` when there are more); scrolling up near the top asks for another
+// page by raising `?n=` (utils/message-pages.ts), and the view stays put while
+// the older messages go in above.
 
 export type ReactionView = { emoji: string; count: number; mine: boolean; names: string[] };
 
@@ -78,6 +84,7 @@ function dayLabel(value: string) {
 export function MessageThread({
   conversationId,
   messages,
+  hasOlder = false,
   thread = null,
   meId,
   emptyText,
@@ -119,6 +126,8 @@ export function MessageThread({
   /** Shown instead of the main composer when you can't start a message but can still reply and react ("Only staff post") */
   postNote?: string | null;
   messages: ThreadMessageView[];
+  /** There are older messages than these: scrolling up to the top loads them */
+  hasOlder?: boolean;
   /** Ably channel for this conversation and my name for typing indicators; null polls instead */
   realtime?: RealtimeConfig;
   /** The open thread (?thread=), if any */
@@ -180,30 +189,126 @@ export function MessageThread({
     };
   }, [revalidator, live.connected]);
 
-  // Stay pinned to the newest message when the user is already near it
+  // Open at the newest message, then stay pinned to it while the user is near it.
+  // Switching conversations in the coach pane keeps this component mounted, so a
+  // new conversationId counts as opening one.
   const lastId = messages[messages.length - 1]?.id ?? "";
-  const firstRender = useRef(true);
-  useLayoutEffect(() => {
-    // The pane scrolls itself only where its CSS makes it scrollable (lg up)
+  const firstId = messages[0]?.id ?? "";
+  const openedId = useRef<string | null>(null);
+  // How far the view is from the bottom, kept up to date as it scrolls, so older
+  // messages going in above can leave it where it was
+  const fromBottom = useRef(0);
+  // Loading older pages starts only once the thread has opened at the bottom
+  const armed = useRef(false);
+
+  // The pane scrolls itself only where its CSS makes it scrollable (lg up); otherwise the window does
+  const paneScroller = () => {
     const el = scrollerRef.current;
-    const inPane = el && getComputedStyle(el).overflowY === "auto" ? el : null;
-    const nearBottom = inPane
-      ? inPane.scrollTop + inPane.clientHeight >= inPane.scrollHeight - 200
-      : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 200;
-    if (firstRender.current || nearBottom || outgoing.length) {
-      const behavior = firstRender.current ? "instant" : "smooth";
-      if (inPane) inPane.scrollTo({ top: inPane.scrollHeight, behavior });
-      else window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+    return el && getComputedStyle(el).overflowY === "auto" ? el : null;
+  };
+  const metrics = () => {
+    const inPane = paneScroller();
+    return inPane
+      ? { inPane, top: inPane.scrollTop, height: inPane.scrollHeight, view: inPane.clientHeight }
+      : { inPane, top: window.scrollY, height: document.documentElement.scrollHeight, view: window.innerHeight };
+  };
+  const scrollToTop = (top: number, behavior: ScrollBehavior) => {
+    const inPane = paneScroller();
+    if (inPane) inPane.scrollTo({ top, behavior });
+    else window.scrollTo({ top, behavior });
+  };
+  const toBottom = (behavior: ScrollBehavior) => scrollToTop(metrics().height, behavior);
+  const remember = () => {
+    const m = metrics();
+    fromBottom.current = Math.max(0, m.height - m.top - m.view);
+  };
+
+  useLayoutEffect(() => {
+    const opening = openedId.current !== conversationId;
+    openedId.current = conversationId;
+    if (opening) {
+      armed.current = false;
+      fromBottom.current = 0;
+      toBottom("instant");
+      // <ScrollRestoration> (root.tsx) puts the window back at the top in its own
+      // layout effect, which runs after this one, so go down again once it has:
+      // still before the first paint, so the top of the chat never shows
+      // (Not cancelled on cleanup: the effect re-running for this same conversation
+      // must not lose it, and it checks the conversation is still the one on screen.)
+      requestAnimationFrame(() => {
+        if (!scrollerRef.current?.isConnected || openedId.current !== conversationId) return;
+        toBottom("instant");
+        fromBottom.current = 0;
+        armed.current = true;
+        loadOlderIfNear();
+      });
+      return;
     }
-    firstRender.current = false;
-  }, [lastId, outgoingKey]);
+    const m = metrics();
+    const nearBottom = m.top + m.view >= m.height - 200;
+    if (nearBottom || outgoing.length) toBottom("smooth");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, lastId, outgoingKey]);
+
+  // Older messages went in above: keep the same messages in view
+  const shownFirstId = useRef(firstId);
+  useLayoutEffect(() => {
+    const before = shownFirstId.current;
+    shownFirstId.current = firstId;
+    if (!armed.current || !before || before === firstId) return;
+    const m = metrics();
+    scrollToTop(m.height - m.view - fromBottom.current, "instant");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstId]);
+
+  // Near the top with more to show: ask the loader for another page
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigating = useNavigation().state !== "idle";
+  const loadOlder = useRef(() => {});
+  loadOlder.current = () => {
+    if (!armed.current || !hasOlder || navigating) return;
+    const m = metrics();
+    const fits = m.height <= m.view + 1;
+    if (!fits && m.top > 600) return;
+    const next = withOlderPage(searchParams);
+    if (next) setSearchParams(next, { replace: true, preventScrollReset: true });
+  };
+  const loadOlderIfNear = () => loadOlder.current();
+  // Check again after each load, since one page may not fill the screen
+  useEffect(() => {
+    loadOlderIfNear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstId, hasOlder, navigating]);
+
+  useEffect(() => {
+    // Both, since which one scrolls changes at the lg breakpoint
+    const pane = scrollerRef.current;
+    const onScroll = () => {
+      remember();
+      loadOlderIfNear();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    pane?.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      pane?.removeEventListener("scroll", onScroll);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
 
   const shown: Shown[] = [...messages, ...outgoing.map((item) => outgoingMessage(item, meId))];
 
   return (
     // Bottom padding leaves room for the fixed composer
     <div className={cx("pb-28", pane && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pb-0")}>
-      <div ref={scrollerRef} className={cx(pane && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-6 lg:pt-2")}>
+      {/* Older messages are put in above by hand (see the firstId effect), so the browser mustn't shift the view as well */}
+      <div ref={scrollerRef} className={cx("[overflow-anchor:none]", pane && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-6 lg:pt-2")}>
+        {hasOlder && shown.length > 0 && (
+          <p className="flex items-center justify-center gap-2 py-4 text-xs text-muted" role="status">
+            <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-transparent" aria-hidden />
+            Loading earlier messages
+          </p>
+        )}
         {shown.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted">{emptyText}</p>
         ) : (
@@ -308,6 +413,7 @@ function ThreadPanel({
   readOnly: string | null;
 }) {
   const { pathname } = useLocation();
+  const threadHref = useThreadHref();
   const outbox = useOutbox();
   const scroller = useRef<HTMLDivElement>(null);
   const outgoing = outgoingFor(outbox.items, { conversationId, replyTo: root.id }, delivered);
@@ -342,7 +448,7 @@ function ThreadPanel({
       <div className="border-b border-line bg-canvas/95 backdrop-blur">
         <div className={cx("mx-auto flex w-full items-center gap-3 px-safe py-3", widthClass)}>
           <Link
-            to={pathname}
+            to={`${pathname}${threadHref(null)}`}
             replace
             preventScrollReset
             className="tap -ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
@@ -423,6 +529,7 @@ function MessageList({
   const submit = useSubmit();
   const [selected, setSelected] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Shown | null>(null);
+  const threadHref = useThreadHref();
 
   // Tap anywhere else, or Esc, to put the reaction bar away
   useEffect(() => {
@@ -579,7 +686,7 @@ function MessageList({
                     })}
                     {canReply && (
                       <Link
-                        to={`?thread=${m.id}`}
+                        to={threadHref(m.id)}
                         preventScrollReset
                         onClick={() => setSelected(null)}
                         className="ml-1 flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary hover:bg-surface-2"
@@ -653,10 +760,11 @@ function MessageList({
 }
 
 function ThreadLink({ m }: { m: ThreadMessageView }) {
+  const threadHref = useThreadHref();
   if (!m.thread) return null;
   return (
     <Link
-      to={`?thread=${m.id}`}
+      to={threadHref(m.id)}
       preventScrollReset
       className="mt-1 flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-xs font-semibold text-primary hover:underline"
     >
@@ -983,6 +1091,12 @@ function usePendingDeletes() {
   const apply = <T extends ThreadMessageView>(m: T): T =>
     ids.has(m.id) ? { ...m, deleted: true, body: "", reactions: [], emailedTo: null } : m;
   return { apply };
+}
+
+/** Opens a thread (or with null, closes it) without dropping the older messages already loaded */
+function useThreadHref() {
+  const { search } = useLocation();
+  return (thread: string | null) => conversationSearch(new URLSearchParams(search), thread);
 }
 
 export type AckSummaryView = { announcementId: string; total: number; names: string[] };
