@@ -95,6 +95,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "lineups.planner", name: "Lineup planner, quarter by quarter", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
   { id: "lineups.game-day", name: "Game day sideline view", area: "lineups", who: "staff", screens: ["coach-05-game-day"], web: "live", ios: planned, android: planned },
   { id: "lineups.assistant", name: "AI assistant coach (text and voice)", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
+  { id: "lineups.game-card", name: "Printable game card (PDF)", area: "lineups", who: "staff", screens: [], web: "live", ios: planned, android: planned },
   { id: "lineups.share-link", name: "Public lineup share link", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
 
   // Roster and families

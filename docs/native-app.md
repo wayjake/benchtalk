@@ -168,21 +168,15 @@ Everything both stores require, with sources, owners and status: **`docs/store-r
   - Sign in with Apple isn't required without a social login (4.8).
   - A native app with push, chat, a feed and uploads clears minimum functionality (4.2).
 
-## Parity today
+## Parity
 
-From `app/utils/features.ts`, 52 features, 4 of them required by the stores (`storeRequired`):
+`app/utils/features.ts` is the only list: every feature, its status on web, iOS and Android, and the app version it arrived in. Nothing here copies it, so it can't go stale. `paritySummary()` gives the counts per surface and `storeBlockers(platform)` what a store submission still needs.
 
-| | live | beta | planned | never |
-|---|---|---|---|---|
-| Web | 49 | 0 | 3 (privacy and terms links, the terms prompt, report and block buttons) | 0 |
-| iOS | 0 | 2 (password and code sign-in) | 48 | 2 (tours, payment account setup) |
-| Android | 0 | 0 | 50 | 2 |
-
-When a feature ships in an app, set its status and `since` in the catalog in the same pull request.
+Keeping it current (rule in `CLAUDE.md`, 22g): a new web feature gets an entry in the same change, and a feature that ships in an app moves to `beta` or `live` with its `since` in the same pull request. `app/utils/parity-guard.test.ts` runs in CI and fails until every route in `app/routes.ts` names the catalog features it serves.
 
 ## Next steps
 
-1. iOS (other session): build Phase 0 against `docs/api/v1/`. Install Xcode on this Mac first: only the Command Line Tools are installed, so nothing can build an iOS app or run a simulator yet.
+1. iOS (other session): build Phase 0 against `docs/api/v1/`. Xcode is installed on this Mac (2026-12-08) but not selected: run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`, then open Xcode once to accept the license.
 2. Settle Decisions 2, 4, 5, 7 and 8 before Phase 1 screens start.
 3. Server, Phase 1: Universal Links, device push tokens, then the Phase 1 endpoints in the table above. Account deletion, report and block are done (`docs/store-requirements.md`).
 4. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.
