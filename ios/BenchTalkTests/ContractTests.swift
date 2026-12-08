@@ -27,6 +27,10 @@ final class ContractTests: XCTestCase {
         "report-created": { try JSONDecoder.api.decode(Created.self, from: $0) },
         "error-invalid-credentials": { APIError.from(status: 401, body: $0) },
         "error-upgrade-required": { APIError.from(status: 426, body: $0) },
+        "error-conflict": { APIError.from(status: 409, body: $0) },
+        "family-schedule": { try JSONDecoder.api.decode(FamilySchedule.self, from: $0) },
+        "rsvp-saved": { try JSONDecoder.api.decode(RSVPSaved.self, from: $0) },
+        "job-spot-taken": { try JSONDecoder.api.decode(JobUpdated.self, from: $0) },
     ]
 
     @MainActor func testEveryFixtureDecodes() throws {
@@ -41,12 +45,77 @@ final class ContractTests: XCTestCase {
         }
     }
 
+    @MainActor func testFamilySchedule() throws {
+        let schedule = try JSONDecoder.api.decode(FamilySchedule.self, from: fixture("family-schedule"))
+        XCTAssertEqual(schedule.today.count, 10)
+        XCTAssertEqual(schedule.kids.map(\.firstName), ["Ava", "Ruby"])
+        XCTAssertEqual(schedule.tournaments.first?.games, 3)
+
+        // Two kids on every event, and today's practice answered by this parent
+        XCTAssertTrue(schedule.events.allSatisfy { $0.players.count == 2 })
+        let answered = try XCTUnwrap(schedule.events.first { $0.players.allSatisfy { $0.answer != nil } })
+        XCTAssertEqual(answered.players.first?.answer, RSVPAnswer(status: .yes, byMe: true, byName: nil))
+
+        // A notified change: the old time and place, each with its earlier value
+        let moved = try XCTUnwrap(schedule.events.first { !$0.changes.isEmpty })
+        XCTAssertEqual(moved.change(.time)?.was, "17:30")
+        XCTAssertEqual(moved.change(.location)?.was, "Lincoln Park Field 1")
+
+        // A cancelled practice can't be answered
+        let cancelled = try XCTUnwrap(schedule.events.first(where: \.cancelled))
+        XCTAssertFalse(cancelled.canAnswer)
+
+        // The cup's first game: a job the family holds, and one open
+        let cup = try XCTUnwrap(schedule.events.first { !$0.jobs.isEmpty })
+        XCTAssertEqual(cup.tournament?.name, schedule.tournaments.first?.name)
+        let held = try XCTUnwrap(cup.jobs.first(where: \.canGiveBack))
+        XCTAssertEqual(held.mine?.label, "Ava & Ruby's family")
+        let open = try XCTUnwrap(cup.jobs.first(where: \.canTake))
+        XCTAssertEqual(open.mode, .volunteer)
+        XCTAssertEqual(open.openSpots, 1)
+    }
+
+    @MainActor func testAChangeWithNoEarlierValueKeepsItsField() throws {
+        // "location": was null means there was no place before, not "unchanged"
+        let json = #"{"field":"location","was":null}"#
+        let change = try JSONDecoder.api.decode(EventChange.self, from: Data(json.utf8))
+        XCTAssertEqual(change.field, .location)
+        XCTAssertNil(change.was)
+    }
+
+    @MainActor func testUnknownScheduleValuesDontFailTheList() throws {
+        let json = #"""
+        {"today":"2026-12-08","kids":[],"tournaments":[],"guestTeams":[],"events":[
+          {"key":"camp-1","type":"camp","id":"1","teamId":"t","date":"2026-12-09","title":"Camp","cancelled":false,"canAnswer":true,
+           "players":[{"playerId":"p","answer":{"status":"late","byMe":false,"byName":"Chris"}}],
+           "changes":[{"field":"weather","was":"sun"}],
+           "jobs":[{"id":"j","title":"Tent","mode":"rotating","spots":1,"openSpots":1,"holders":[],"canTake":false,"canGiveBack":false}]},
+          {"key":"broken"}
+        ]}
+        """#
+        let schedule = try JSONDecoder.api.decode(FamilySchedule.self, from: Data(json.utf8))
+        XCTAssertEqual(schedule.events.count, 1, "An event the app can't read is dropped, not the whole schedule")
+        let event = try XCTUnwrap(schedule.events.first)
+        XCTAssertEqual(event.type, .unknown)
+        XCTAssertEqual(event.players.first?.answer?.status, .unknown)
+        XCTAssertTrue(event.changes.isEmpty, "A change field the app doesn't know isn't shown")
+        XCTAssertEqual(event.jobs.first?.mode, .unknown)
+    }
+
+    @MainActor func testConflictIsItsOwnCode() throws {
+        let error = APIError.from(status: 409, body: try fixture("error-conflict"))
+        XCTAssertEqual(error.code, .conflict)
+    }
+
     @MainActor func testConfig() throws {
         let config = try JSONDecoder.api.decode(AppConfig.self, from: fixture("config"))
         XCTAssertEqual(config.client.status, .ok)
         XCTAssertEqual(config.api?.version, 1)
         XCTAssertTrue(config.features.isOn(.authPassword))
         XCTAssertTrue(config.features.isOn(.authEmailCode))
+        XCTAssertTrue(config.features.isOn(.scheduleFamily))
+        XCTAssertTrue(config.features.isOn(.scheduleRSVP))
+        XCTAssertTrue(config.features.isOn(.scheduleJobs))
         XCTAssertEqual(config.links?.privacy?.absoluteString, "https://benchtalk.app/privacy")
     }
 

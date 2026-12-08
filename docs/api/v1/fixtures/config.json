@@ -69,9 +69,9 @@
     "settings.staff": false
   },
   "links": {
-    "privacy": "http://localhost:5174/privacy",
-    "terms": "http://localhost:5174/terms",
-    "support": "http://localhost:5174/support",
-    "deleteAccount": "http://localhost:5174/delete-account"
+    "privacy": "https://benchtalk.app/privacy",
+    "terms": "https://benchtalk.app/terms",
+    "support": "https://benchtalk.app/support",
+    "deleteAccount": "https://benchtalk.app/delete-account"
   }
 }

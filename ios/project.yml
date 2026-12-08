@@ -5,10 +5,10 @@ name: BenchTalk
 
 options:
   bundleIdPrefix: app.benchtalk
-  # Decision 7 in docs/native-app.md is still open. iOS 18 is the floor the
-  # build notes need (MeshGradient, Tab); raise it here when it's decided.
+  # Decision 7 in docs/native-app.md (decided 2026-12-08): the current
+  # release and the one before it, iOS 27 and 26.
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "26.0"
   # Xcode's "Update to recommended settings" check compares against this.
   # Bump it with Xcode, and put anything it recommends under settings below.
   xcodeVersion: "27.2"
@@ -26,9 +26,9 @@ settings:
     # after Universal Links and the store listing use it.
     PRODUCT_BUNDLE_IDENTIFIER: app.benchtalk.ios
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     # Digits only: the server reads it from "ios/0.1.0 (1)".
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES

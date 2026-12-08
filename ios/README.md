@@ -47,7 +47,8 @@ xcodebuild -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DEST" -
 xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkTests
 
 # UI tests sign in for real: they need a dev server with the demo team (scripts/demo/README.md)
-# and Resend blanked, as above.
+# and Resend blanked, as above. The family test answers RSVPs and takes a job, so reseed the
+# demo team (npx tsx scripts/demo/seed.ts, on a worktree's own database) before running it again.
 TEST_RUNNER_BENCHTALK_API_BASE=http://localhost:5174 xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk \
   -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkUITests
 ```
@@ -64,6 +65,7 @@ The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture 
 | `BenchTalk/API/` | `APIClient` (the `BenchTalk-Client` header on every call), the response models, lenient decoding, errors, the Keychain token |
 | `BenchTalk/Design/` | Colours (`Palette`, generated), type, and the shared views: buttons, cards, fields, chips, grounds, the lockup |
 | `BenchTalk/Screens/` | Launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet |
+| `BenchTalk/Screens/Family/` | The family side: the tab bar (`FamilyHome`), the Schedule tab with RSVPs and jobs (`ScheduleView`, `ScheduleModel`, `EventCard`, `EventActions`). Tabs not built yet open the web |
 | `BenchTalk/Resources/` | The asset catalog (colours, icon, brand images, all generated) and the fonts with their licences |
 | `scripts/assets.ts` | Builds the colours and brand images from the design system |
 
@@ -83,4 +85,3 @@ These are placeholders in `project.yml` until they're decided (`docs/native-app.
 
 - **Bundle id**: `app.benchtalk.ios`. It's hard to change once the App Store record, Universal Links and push use it.
 - **Signing team**: none, so it builds for the simulator only. A phone or TestFlight build needs the Apple Developer team.
-- **Minimum iOS** (Decision 7): 18.0, the oldest with the APIs the drafts use (`MeshGradient`, `Tab`).

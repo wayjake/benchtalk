@@ -34,6 +34,7 @@ large_tuple:
   warning: 3
 # `me` and `Me` are the API's own name for GET /me.
 identifier_name:
-  excluded: [id, me, ok, to]
+  # `no` is an RSVP answer (yes, maybe, no), as the API spells it.
+  excluded: [id, me, ok, to, no]
 type_name:
   excluded: [Me]

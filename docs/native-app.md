@@ -22,15 +22,14 @@ Sources:
 
 1. **Native, one app per platform.** **Decided 2026-12-07:** SwiftUI in `ios/` and Kotlin with Compose in `android/`, each in its own folder with its own tooling (xcodegen and SwiftLint for iOS). The server, contract and parity catalog are shared.
 
-2. **Quick iteration and hot updates.** **Decide.** The App Store and Google Play don't let a compiled Swift or Kotlin app download new code between releases. What we can have:
+2. **Quick iteration and hot updates.** **Decided 2026-12-08:** stay native and lean on server-driven switches. The App Store and Google Play don't let a compiled Swift or Kotlin app download new code between releases. What we can have:
    - While developing: SwiftUI previews in Xcode, InjectionIII for hot reload in the simulator, and Compose previews and Live Edit on Android.
    - After release, without a new build: features switched on or off from the server (`/api/v1/config`, `NATIVE_FEATURES_OFF`), an update screen forced by `minSupported`, and anything the server builds (text, lists, counts) changing as the server changes.
    - The alternative is React Native with Expo, which can push JavaScript updates to installed apps (EAS Update). That's one codebase for both platforms, but it isn't the native stack decided above.
-   - Recommendation: stay native and lean on server-driven switches.
 
-3. **One app with both sides.** **Decide** (recommended): as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side.
+3. **One app with both sides.** **Decided 2026-12-08:** as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side. Built in the iOS app's `AppModel.side(for:)`; the switch shows once the family schedule is on.
 
-4. **Which side ships first.** **Decide.** Recommendation: build the family side first. Families are phone-first and already live in the installed web app (the UX flows call the phone build "the product for them"); coaches work on a laptop and can keep using the web while their side is built. The other order also works, because Phase 0 serves both.
+4. **Which side ships first.** **Decided 2026-12-08:** the family side first. Families are phone-first and already live in the installed web app (the UX flows call the phone build "the product for them"); coaches work on a laptop and can keep using the web while their side is built. The other order also works, because Phase 0 serves both.
 
 5. **Coach navigation.** **Decide.** The web has 9 coach tabs; an iPhone tab bar holds 5. Proposal: **Home · Schedule · Messages · Finances · Team**.
    - Home is the Overview with Needs you.
@@ -40,11 +39,11 @@ Sources:
    - The team name at the top opens the team switcher (Slack's workspace sheet).
    - The alternative puts Tasks or Feed in the tab bar and Finances under Team. That suits a team that doesn't handle money.
 
-6. **Family navigation.** **Decide** (recommended): **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
+6. **Family navigation.** **Decided 2026-12-08:** **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
 
-7. **Minimum iOS version.** **Decide**, from Apple's current adoption numbers. Supporting the current release and the one before it (iOS 27 and 26 in December 2026) is the usual choice. The Phase 0 build uses iOS 18.0 as a placeholder (`ios/project.yml`): the oldest with the APIs the UI drafts use (`MeshGradient`, `Tab`).
+7. **Minimum iOS version.** **Decided 2026-12-08:** iOS 26, the current release and the one before it (iOS 27 and 26 in December 2026). Set in `ios/project.yml`; the app can use Liquid Glass and the iOS 26 APIs without availability checks.
 
-8. **Push.** **Decide.** Recommendation: APNs directly for iOS (a token key, sent from the server), and FCM for Android later. A new `device_push_tokens` table sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged.
+8. **Push.** **Decided 2026-12-08** (not built yet): APNs directly for iOS (a token key, sent from the server), and FCM for Android later. A new `device_push_tokens` table sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged.
 
 9. **Realtime.** **Decide.** The web uses Ably, billed per monthly active user, with `@ably/pubsub-device` required (the old `ably` package is refused). Check which Ably native SDKs are billed the same way before adding them. Until then, native can reload on push and on returning to the foreground, the way pages poll today without `ABLY_API_KEY`.
 
@@ -62,7 +61,7 @@ Each phase lists its screens (UX flow ids), feature ids, and the v1 endpoints it
 - **Features:** `auth.password`, `auth.email-code` (iOS beta from 0.1.0).
 - **Server, done:** `GET /config`, `POST /auth/password`, `POST /auth/email-code`, `POST /auth/email-code/verify`, `POST /auth/logout`, `GET /me`. Bearer tokens per device (`api_sessions`) and a limit on password guessing (`login_failures`), in migration 0041.
 - **iOS, built (2026-12-08):** the app shell, the Keychain token, the client header on every call, lenient decoding, the `/config` gate with the update screen, sign-in, and a home screen that shows `/me` and opens each team on the web until its side is built. How to build and test it: `ios/README.md`.
-- **iOS, still placeholders:** the bundle id (`app.benchtalk.ios`), the signing team (none, so simulator builds only) and the minimum iOS version (Decision 7).
+- **iOS, still placeholders:** the bundle id (`app.benchtalk.ios`) and the signing team (none, so simulator builds only).
 
 ### Phase 1: family core
 
@@ -71,11 +70,13 @@ The loops families are part of, end to end on the phone.
 | Loop | Native steps | Features | API to add |
 |---|---|---|---|
 | Invite → join | Invite email opens the app (Universal Link on `/join/:code`), confirm, kids linked | `auth.join-invite` | `GET /invites/:code`, `POST /invites/:code/accept` |
-| Schedule → RSVP | Schedule cards with RSVP per kid, Arrive by, changes marked, jobs | `schedule.family`, `schedule.rsvp`, `schedule.jobs` | `GET /family/schedule`, `PUT /rsvps`, `POST /jobs/:id/spots` |
+| Schedule → RSVP | Schedule cards with RSVP per kid, Arrive by, changes marked, jobs | `schedule.family`, `schedule.rsvp`, `schedule.jobs` | **Built 2026-12-08** (iOS beta from 0.2.0): `GET /family/schedule`, `PUT /rsvps`, `POST /jobs/:id/spots`, `DELETE /jobs/:id/spots/:signupId` |
 | Announcement → Got it | Team chat with the announcement card and Got it | `announcements.got-it`, `messages.*` | `GET /conversations`, `GET /conversations/:id/messages`, `POST …/messages`, `POST /announcements/:id/ack` |
 | Task → check off | To do list, check off | `tasks.family` | `GET /family/tasks`, `POST /tasks/:id/done` |
 | Invoice → pay | Amount due, Pay with Venmo (opens Venmo) or Zelle (copy), I sent a payment | `finances.family` | `GET /family/finances`, `POST /claims` |
 | Feed | View, like, comment, post photos and video | `feed.view`, `feed.post` | `GET /feed`, `POST /feed/uploads`, `POST /feed/posts` |
+
+The family app's other tabs (Messages, Feed, To do, Finances) open the web until their loop is built.
 
 Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content).
 
@@ -178,6 +179,6 @@ Keeping it current (rule in `CLAUDE.md`, 22g): a new web feature gets an entry i
 ## Next steps
 
 1. iOS: Phase 0 is built (`ios/README.md`). Before a phone or TestFlight build, Jake picks the bundle id and adds the Apple Developer team to `ios/project.yml`.
-2. Settle Decisions 2, 4, 5, 7 and 8 before Phase 1 screens start.
-3. Server, Phase 1: Universal Links, device push tokens, then the Phase 1 endpoints in the table above. Account deletion, report and block are done (`docs/store-requirements.md`).
+2. Settle Decision 5 (coach navigation) before Phase 2.
+3. Phase 1, next: device push tokens and APNs (Decision 8), Universal Links, then the remaining loops in the table above. Account deletion, report and block are done (`docs/store-requirements.md`).
 4. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.

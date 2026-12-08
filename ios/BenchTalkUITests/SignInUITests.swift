@@ -73,12 +73,20 @@ final class SignInUITests: XCTestCase {
         snapshot("04 Home, coach")
 
         team.tap()
+        // iOS's save-password sheet can arrive late and swallow the tap
+        if !app.staticTexts["On its way"].waitForExistence(timeout: 5) {
+            dismissSavePassword()
+            team.tap()
+        }
         XCTAssertTrue(app.staticTexts["On its way"].waitForExistence(timeout: 5))
         snapshot("05 Team placeholder")
+        dismissSavePassword()
         app.navigationBars.buttons.firstMatch.tap()
 
+        let signOut = app.buttons["signOut"]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         app.swipeUp()
-        app.buttons["signOut"].tap()
+        signOut.tap()
         XCTAssertTrue(app.staticTexts["Sign in"].waitForExistence(timeout: 10))
     }
 
@@ -102,8 +110,59 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(dev.exists, "No devCode: start the dev server with RESEND_API_KEY empty")
         dev.tap()
 
-        XCTAssertTrue(app.staticTexts["Hi, Jordan"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mia Kim'")).firstMatch.exists)
-        snapshot("08 Home, family")
+        // A parent lands on the family side's Schedule tab
+        XCTAssertTrue(app.staticTexts["Next game"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.tabBars.buttons["Schedule"].isSelected)
+        snapshot("08 Schedule, family")
+    }
+
+    /// Maria Lopez answers for both kids on the next game, then takes the open
+    /// snack job and gives it back, so the demo data ends as it started.
+    @MainActor func testFamilyAnswersAndTakesAJob() {
+        passWelcome()
+        app.buttons["Use a password"].tap()
+        let email = app.textFields["email"]
+        email.tap()
+        email.typeText("maria.lopez@example.com")
+        let password = app.secureTextFields["password"]
+        password.tap()
+        password.typeText("Testing123")
+        app.buttons["submit"].tap()
+
+        XCTAssertTrue(app.staticTexts["Next game"].waitForExistence(timeout: 15))
+        dismissSavePassword()
+        snapshot("09 Schedule")
+
+        // Answered on an earlier run: open the answers again
+        let change = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Change the answer for Ava'")).firstMatch
+        if change.exists { change.tap() }
+        let avaGoing = app.buttons["Ava: Going"].firstMatch
+        XCTAssertTrue(avaGoing.waitForExistence(timeout: 5))
+        avaGoing.tap()
+        app.buttons["Ruby: Maybe"].firstMatch.tap()
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+        XCTAssertTrue(app.staticTexts["Ava is going"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Ruby: maybe"].firstMatch.exists)
+        snapshot("10 Answered")
+
+        let take = app.buttons["I'll do halftime snacks"].firstMatch
+        XCTAssertTrue(take.waitForExistence(timeout: 5), "The snack job should be open (reseed the demo team)")
+        take.tap()
+        let giveBack = app.buttons["Can't do it"].firstMatch
+        XCTAssertTrue(giveBack.waitForExistence(timeout: 10))
+        snapshot("11 Job taken")
+
+        // Two holders now (check-in and snacks): give back the snacks
+        let snackRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Halftime snacks'")).firstMatch
+        let buttons = app.buttons.matching(identifier: "Can't do it")
+        let nearest = (0..<buttons.count).map { buttons.element(boundBy: $0) }
+            .min { abs($0.frame.midY - snackRow.frame.midY) < abs($1.frame.midY - snackRow.frame.midY) }
+        nearest?.tap()
+        // The confirming dialog's own button
+        let confirm = app.sheets.buttons["Can't do it"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        snapshot("12 Give back")
+        confirm.tap()
+        XCTAssertTrue(app.buttons["I'll do halftime snacks"].firstMatch.waitForExistence(timeout: 10))
     }
 }

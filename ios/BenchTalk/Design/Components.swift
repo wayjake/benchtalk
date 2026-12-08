@@ -157,7 +157,7 @@ struct ErrorBanner: View {
 
 /// A small word on a tint: "Owner", "Up to date". Always a word, never colour alone.
 struct Chip: View {
-    enum Tone { case neutral, primary, success, warning }
+    enum Tone { case neutral, primary, success, warning, danger }
     let text: String
     var tone: Tone = .neutral
     var systemImage: String?
@@ -168,6 +168,7 @@ struct Chip: View {
         case .primary: (Palette.primaryInk, Palette.primarySoft)
         case .success: (Palette.success, Palette.successSoft)
         case .warning: (Palette.warning, Palette.warningSoft)
+        case .danger: (Palette.danger, Palette.dangerSoft)
         }
         HStack(spacing: 4) {
             if let systemImage { Image(systemName: systemImage).imageScale(.small) }
