@@ -194,8 +194,11 @@ final class AppModel {
     func side(for me: Me) -> Side {
         if me.family.isEmpty { return .staff }
         if me.staff.isEmpty { return .family }
-        return lastSide ?? .family
+        return canSwitchSides ? lastSide ?? .family : .family
     }
+
+    /// Someone on both sides can switch only while the family side and the switch are both on.
+    var canSwitchSides: Bool { isOn(.scheduleFamily) && isOn(.accountSides) }
 
     /// Switches sides; RootView shows the other one.
     func show(_ side: Side) {

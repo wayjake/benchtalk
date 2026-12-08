@@ -27,7 +27,7 @@ Sources:
    - After release, without a new build: features switched on or off from the server (`/api/v1/config`, `NATIVE_FEATURES_OFF`), an update screen forced by `minSupported`, and anything the server builds (text, lists, counts) changing as the server changes.
    - The alternative is React Native with Expo, which can push JavaScript updates to installed apps (EAS Update). That's one codebase for both platforms, but it isn't the native stack decided above.
 
-3. **One app with both sides.** **Decided 2026-12-08:** as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side. Built in the iOS app's `AppModel.side(for:)`; the switch shows once the family schedule is on.
+3. **One app with both sides.** **Decided 2026-12-08:** as on the web, one app for everyone. `/me` returns `staff` teams and `family` kids, and the side follows from those, never from `users.role`. Someone on both switches from the account menu (the avatar, top right), and the app remembers their last side. Built in the iOS app (`account.sides`, beta from 0.2.0): `AppModel.side(for:)`, and the switch shows while the family schedule is on too.
 
 4. **Which side ships first.** **Decided 2026-12-08:** the family side first. Families are phone-first and already live in the installed web app (the UX flows call the phone build "the product for them"); coaches work on a laptop and can keep using the web while their side is built. The other order also works, because Phase 0 serves both.
 
@@ -55,7 +55,7 @@ Sources:
 
 Each phase lists its screens (UX flow ids), feature ids, and the v1 endpoints it adds. An endpoint ships to production before the app build that calls it.
 
-### Phase 0: groundwork (this branch)
+### Phase 0: groundwork
 
 - **Screens:** sign-in (`entry-02-login`, `entry-05-magic-link`), the update screen, "nothing here yet", and side and team pick.
 - **Features:** `auth.password`, `auth.email-code` (iOS beta from 0.1.0).

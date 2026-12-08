@@ -38,7 +38,7 @@ struct HomeView: View {
                     if !me.family.isEmpty {
                         Section(title: "Your family") {
                             ForEach(me.family) { kid in
-                                if model.isOn(.scheduleFamily) {
+                                if model.canSwitchSides {
                                     Button { model.show(.family) } label: {
                                         PickRow(title: kid.title, detail: kid.detail, tile: InitialsTile(name: kid.name, round: true))
                                     }
@@ -162,7 +162,7 @@ struct AccountMenu: View {
 
     var body: some View {
         Menu {
-            if let me, !me.staff.isEmpty, !me.family.isEmpty, model.isOn(.scheduleFamily) {
+            if let me, !me.staff.isEmpty, !me.family.isEmpty, model.canSwitchSides {
                 Section {
                     if model.side(for: me) == .family {
                         Button { model.show(.staff) } label: { Label("Switch to coaching", systemImage: "arrow.left.arrow.right") }

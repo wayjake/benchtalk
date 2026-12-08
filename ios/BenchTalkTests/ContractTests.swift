@@ -113,6 +113,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(config.api?.version, 1)
         XCTAssertTrue(config.features.isOn(.authPassword))
         XCTAssertTrue(config.features.isOn(.authEmailCode))
+        XCTAssertTrue(config.features.isOn(.accountSides))
         XCTAssertTrue(config.features.isOn(.scheduleFamily))
         XCTAssertTrue(config.features.isOn(.scheduleRSVP))
         XCTAssertTrue(config.features.isOn(.scheduleJobs))

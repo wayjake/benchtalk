@@ -18,7 +18,7 @@
     "auth.email-code": true,
     "auth.signup": false,
     "auth.join-invite": false,
-    "account.sides": false,
+    "account.sides": true,
     "account.teams": false,
     "account.settings": false,
     "account.delete": false,

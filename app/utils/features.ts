@@ -71,7 +71,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "auth.email-code", name: "Sign in with an emailed 6-digit code (families)", area: "account", who: "both", screens: ["entry-05-magic-link"], web: "live", ios: { status: "beta", since: "0.1.0" }, android: planned },
   { id: "auth.signup", name: "Coach sign-up and first team", area: "account", who: "staff", screens: ["entry-03-signup"], web: "live", ios: planned, android: planned },
   { id: "auth.join-invite", name: "Join from a family invite (opens the app from the email)", area: "account", who: "family", screens: ["entry-04-join-invite"], web: "live", ios: planned, android: planned },
-  { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned },
+  { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: planned, android: planned },
   { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: planned, android: planned },
   { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned, storeRequired: true },
