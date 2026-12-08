@@ -9,6 +9,9 @@ options:
   # build notes need (MeshGradient, Tab); raise it here when it's decided.
   deploymentTarget:
     iOS: "18.0"
+  # Xcode's "Update to recommended settings" check compares against this.
+  # Bump it with Xcode, and put anything it recommends under settings below.
+  xcodeVersion: "27.2"
   createIntermediateGroups: true
   generateEmptyDirectories: true
   groupSortPosition: top
@@ -34,6 +37,8 @@ settings:
     # Colours are named in Design/Palette.generated.swift; Xcode's own symbols
     # would clash with SwiftUI's Color.primary.
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    # Recommended by Xcode 27: Swift symbols for strings in String Catalogs.
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
 
 targets:
   BenchTalk:
