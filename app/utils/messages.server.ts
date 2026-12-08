@@ -935,6 +935,13 @@ export async function getThread(conversationId: string, viewerId: string, limit 
   return loadMessages(conversationId, viewerId, sql`${messages.parentId} is null`, limit);
 }
 
+// The newest `count` of them, and whether there are older ones to load (scrolling up)
+export async function getThreadPage(conversationId: string, viewerId: string, count: number) {
+  const rows = await getThread(conversationId, viewerId, count + 1);
+  const hasOlder = rows.length > count;
+  return { messages: hasOlder ? rows.slice(1) : rows, hasOlder };
+}
+
 // One thread: its root and every reply, oldest first. A reply's id finds its root.
 export async function getReplies(conversationId: string, messageId: string | null, viewerId: string) {
   if (!isId(messageId)) return null;

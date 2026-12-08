@@ -7,7 +7,7 @@ import { requireParent } from "~/utils/family.server";
 import {
   getConversationAccess,
   getReplies,
-  getThread,
+  getThreadPage,
   groupSubtitle,
   groupTitle,
   deleteMessage,
@@ -33,6 +33,7 @@ import type { StaffRole } from "~/utils/team-roles";
 import { ArrowLeft, Info, UsersThree } from "@phosphor-icons/react";
 import { navMotion } from "~/utils/nav-motion";
 import { parseId } from "~/utils/ids";
+import { shownCount } from "~/utils/message-pages";
 import { teamPath } from "~/utils/team-path";
 import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
@@ -60,8 +61,11 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
     emailError: null,
     fullEmail: conversation.kind !== "direct" ? null : m.fullEmail,
   });
-  const messages = (await getThread(conversation.id, user.id)).map(forFamilies);
-  const threadParam = new URL(request.url).searchParams.get("thread");
+  const query = new URL(request.url).searchParams;
+  const page = await getThreadPage(conversation.id, user.id, shownCount(query));
+  const messages = page.messages.map(forFamilies);
+  const hasOlder = page.hasOlder;
+  const threadParam = query.get("thread");
   const replies = threadParam ? await getReplies(conversation.id, parseId(threadParam), user.id) : null;
   const thread = replies ? { root: forFamilies(replies.root), replies: replies.replies.map(forFamilies) } : null;
   // Everything is on screen or summed up under its thread, so all of it counts as read
@@ -94,6 +98,7 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
     canReply,
     channel,
     messages,
+    hasOlder,
     thread,
     realtime: isRealtimeConfigured()
       ? { channel: conversationChannel(conversation), name: user.name || user.email.split("@")[0] }
@@ -159,7 +164,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function FamilyThread({ loaderData }: Route.ComponentProps) {
-  const { me, conversationId, kind, teamName, adult, staff, canPost, canReply, channel, messages, thread, realtime, acknowledged, group, groupTitle, groupSubtitle, receipts } =
+  const { me, conversationId, kind, teamName, adult, staff, canPost, canReply, channel, messages, hasOlder, thread, realtime, acknowledged, group, groupTitle, groupSubtitle, receipts } =
     loaderData;
   const direct = kind === "direct" && staff;
   const [showPeople, setShowPeople] = useState(false);
@@ -223,6 +228,7 @@ export default function FamilyThread({ loaderData }: Route.ComponentProps) {
       <MessageThread
         conversationId={conversationId}
         messages={messages}
+        hasOlder={hasOlder}
         thread={thread}
         realtime={realtime}
         meId={me}
