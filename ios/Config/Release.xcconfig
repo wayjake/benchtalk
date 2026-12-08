@@ -1,0 +1,2 @@
+// Release builds talk to production.
+BENCHTALK_API_BASE = https:/$()/benchtalk.app

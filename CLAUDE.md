@@ -75,6 +75,7 @@ app/
 docs/design-system/        # BenchTalk brand guide (start with ABOUT.md)
 docs/roadmap.md            # Onboarding roadmap: phases and open decisions
 drizzle/                   # Migrations and journal
+ios/                       # iOS app (SwiftUI, xcodegen): build, run and test in ios/README.md
 mcp/                       # Roster import and tasks MCP server (see Key Files)
 scripts/                   # trees.ts (worktree status), id-migration/, launch-images/
 ```
@@ -88,6 +89,7 @@ npm run build            # Production build
 npm run start            # Start production server
 npm run typecheck        # TypeScript + route type generation
 npm test                 # Unit tests (node --test app/**/*.test.ts), also run on every PR
+# iOS app: cd ios && xcodegen, then xcodebuild (ios/README.md). DerivedData outside ~/Work.
 
 # Database (Local)
 npm run db:generate      # Create migration files (then apply the SQL to data/dev.db with sqlite3; see Migrations below)

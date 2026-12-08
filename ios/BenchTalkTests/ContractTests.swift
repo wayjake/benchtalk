@@ -1,0 +1,191 @@
+import XCTest
+@testable import BenchTalk
+
+/// The app against docs/api/v1: every fixture there decodes, and the rules for
+/// leniency hold. The fixtures are the contract's own files (project.yml
+/// bundles ../docs/api/v1/fixtures), so a server change the app can't read
+/// fails here.
+final class ContractTests: XCTestCase {
+    private func fixture(_ name: String) throws -> Data {
+        let url = try XCTUnwrap(
+            Bundle(for: Self.self).url(forResource: name, withExtension: "json", subdirectory: "fixtures"),
+            "Missing fixture \(name).json"
+        )
+        return try Data(contentsOf: url)
+    }
+
+    /// Every fixture names the model it decodes into. A new fixture without one
+    /// fails, so the app is checked against it.
+    private let decoders: [String: (Data) throws -> Any] = [
+        "config": { try JSONDecoder.api.decode(AppConfig.self, from: $0) },
+        "auth-token": { try JSONDecoder.api.decode(AuthToken.self, from: $0) },
+        "email-code-sent": { try JSONDecoder.api.decode(EmailCodeSent.self, from: $0) },
+        "me-staff": { try JSONDecoder.api.decode(Me.self, from: $0) },
+        "me-family": { try JSONDecoder.api.decode(Me.self, from: $0) },
+        "account-delete-plan": { try JSONDecoder.api.decode(AccountDeletePlan.self, from: $0) },
+        "blocks": { try JSONDecoder.api.decode(BlockedPeople.self, from: $0) },
+        "report-created": { try JSONDecoder.api.decode(Created.self, from: $0) },
+        "error-invalid-credentials": { APIError.from(status: 401, body: $0) },
+        "error-upgrade-required": { APIError.from(status: 426, body: $0) },
+    ]
+
+    @MainActor func testEveryFixtureDecodes() throws {
+        let folder = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "fixtures", withExtension: nil))
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+        XCTAssertFalse(files.isEmpty)
+        for file in files {
+            let name = file.deletingPathExtension().lastPathComponent
+            let decode = try XCTUnwrap(decoders[name], "Fixture \(name).json has no decoder in ContractTests")
+            XCTAssertNoThrow(try decode(Data(contentsOf: file)), name)
+        }
+    }
+
+    @MainActor func testConfig() throws {
+        let config = try JSONDecoder.api.decode(AppConfig.self, from: fixture("config"))
+        XCTAssertEqual(config.client.status, .ok)
+        XCTAssertEqual(config.api?.version, 1)
+        XCTAssertTrue(config.features.isOn(.authPassword))
+        XCTAssertTrue(config.features.isOn(.authEmailCode))
+        XCTAssertEqual(config.links?.privacy?.absoluteString, "https://benchtalk.app/privacy")
+    }
+
+    @MainActor func testTokenExpiryWithMilliseconds() throws {
+        let token = try JSONDecoder.api.decode(AuthToken.self, from: fixture("auth-token"))
+        let expires = try XCTUnwrap(token.expiresAt)
+        XCTAssertEqual(expires.timeIntervalSince1970, 1_804_439_808.855, accuracy: 0.001)
+        XCTAssertEqual(token.user.firstName, "Sam")
+    }
+
+    @MainActor func testMe() throws {
+        let staff = try JSONDecoder.api.decode(Me.self, from: fixture("me-staff"))
+        XCTAssertEqual(staff.staff.first?.code, "c58z3dt")
+        XCTAssertEqual(staff.staff.first?.detail, "U12 · 9v9 · Fall 2026 · Owner")
+        XCTAssertTrue(staff.family.isEmpty)
+
+        let family = try JSONDecoder.api.decode(Me.self, from: fixture("me-family"))
+        XCTAssertEqual(family.family.first?.title, "Mia Kim · #7")
+        XCTAssertEqual(family.family.first?.teamKind, .youth)
+        XCTAssertEqual(family.terms?.accepted, false)
+    }
+
+    @MainActor func testSQLiteTimestamp() throws {
+        let blocks = try JSONDecoder.api.decode(BlockedPeople.self, from: fixture("blocks"))
+        XCTAssertEqual(blocks.blocked.first?.blockedAt?.timeIntervalSince1970, 1_796_678_605)
+    }
+
+    @MainActor func testErrors() throws {
+        let invalid = APIError.from(status: 401, body: try fixture("error-invalid-credentials"))
+        XCTAssertEqual(invalid.code, .invalidCredentials)
+        XCTAssertEqual(invalid.message, "That email and password don't match.")
+
+        let upgrade = APIError.from(status: 426, body: try fixture("error-upgrade-required"))
+        XCTAssertEqual(upgrade.code, .upgradeRequired)
+
+        // A proxy's HTML page still gets a code from its status.
+        let html = APIError.from(status: 502, body: Data("<html>Bad gateway</html>".utf8))
+        XCTAssertEqual(html.code, .serverError)
+        XCTAssertEqual(APIError.from(status: 401, body: Data()).code, .unauthorized)
+    }
+}
+
+/// What the server may add within v1 without breaking the app.
+final class LenientDecodingTests: XCTestCase {
+    @MainActor func testUnknownEnumValues() throws {
+        let json = #"""
+        { "api": { "version": 1 }, "client": { "status": "retired_forever" }, "features": {}, "links": null, "newField": [1, 2] }
+        """#
+        let config = try JSONDecoder.api.decode(AppConfig.self, from: Data(json.utf8))
+        XCTAssertEqual(config.client.status, .unknown)
+        let error = APIError.from(status: 418, body: Data(#"{"error":{"code":"teapot","message":"Short and stout."}}"#.utf8))
+        XCTAssertEqual(error.code, .unknown)
+        XCTAssertEqual(error.message, "Short and stout.")
+    }
+
+    @MainActor func testFeaturesAreOffUnlessTrue() throws {
+        let json = #"{ "auth.password": true, "auth.email-code": "yes", "something.new": true }"#
+        let features = try JSONDecoder.api.decode(Features.self, from: Data(json.utf8))
+        XCTAssertTrue(features.isOn(.authPassword))
+        XCTAssertFalse(features.isOn(.authEmailCode), "A value that isn't a boolean is off")
+        XCTAssertFalse(Features([:]).isOn(.authPassword), "A missing id is off")
+    }
+
+    @MainActor func testMeSkipsRowsItCantRead() throws {
+        let json = #"""
+        { "user": { "id": "u1", "email": "a@b.c", "name": null },
+          "staff": [ { "id": "t1", "code": "abc2345", "name": "Rockets", "kind": "futsal" }, { "broken": true } ],
+          "family": null }
+        """#
+        let me = try JSONDecoder.api.decode(Me.self, from: Data(json.utf8))
+        XCTAssertEqual(me.staff.map(\.code), ["abc2345"])
+        XCTAssertEqual(me.staff.first?.kind, .unknown)
+        XCTAssertTrue(me.family.isEmpty)
+        XCTAssertNil(me.terms)
+        XCTAssertNil(me.user.firstName)
+    }
+
+    @MainActor func testGuestDetail() {
+        let kid = FamilyKid(
+            playerId: "p", name: "Leo", jerseyNumber: nil, teamId: "t", teamCode: "c",
+            teamName: "Rockets", teamKind: .youth, guestUntil: "2026-12-31"
+        )
+        XCTAssertEqual(kid.title, "Leo")
+        XCTAssertEqual(kid.detail, "Rockets · Guest until Dec 31")
+    }
+}
+
+final class ClientTests: XCTestCase {
+    @MainActor func testHeader() {
+        let base = URL(string: "https://benchtalk.app")!
+        XCTAssertEqual(ClientInfo(version: "0.1.0", build: "1", apiBase: base).header, "ios/0.1.0 (1)")
+        XCTAssertEqual(ClientInfo(version: "1.4.0", build: "", apiBase: base).header, "ios/1.4.0")
+    }
+
+    /// The server's pattern from app/utils/api-client.ts: a header it refuses
+    /// would make every call a 400.
+    @MainActor func testThisBuildsHeaderMatchesTheServersPattern() throws {
+        let pattern = try Regex(#"^(ios|android)/(\d{1,4}(?:\.\d{1,4}){0,2})(?:\s+\((\d{1,9})\))?$"#)
+        XCTAssertNotNil(ClientInfo.current.header.wholeMatch(of: pattern), ClientInfo.current.header)
+    }
+
+    @MainActor func testRequestHeaders() {
+        let api = APIClient(
+            client: ClientInfo(version: "0.1.0", build: "7", apiBase: URL(string: "http://localhost:5174")!),
+            tokens: MemoryTokenStore("bt1_test")
+        )
+        let open = api.request("config")
+        XCTAssertEqual(open.url?.absoluteString, "http://localhost:5174/api/v1/config")
+        XCTAssertEqual(open.value(forHTTPHeaderField: "BenchTalk-Client"), "ios/0.1.0 (7)")
+        XCTAssertNil(open.value(forHTTPHeaderField: "Authorization"), "Only signed-in calls send the token")
+
+        let signedIn = api.request("me", signedIn: true)
+        XCTAssertEqual(signedIn.value(forHTTPHeaderField: "Authorization"), "Bearer bt1_test")
+
+        let post = api.request("auth/email-code", method: "POST", body: ["email": "a@b.c"])
+        XCTAssertEqual(post.value(forHTTPHeaderField: "Content-Type"), "application/json")
+        XCTAssertEqual(post.httpBody, Data(#"{"email":"a@b.c"}"#.utf8))
+    }
+
+    @MainActor func testReleaseBaseFallsBackToProduction() {
+        XCTAssertEqual(ClientInfo.apiBase(info: [:], environment: [:]).absoluteString, "https://benchtalk.app")
+        XCTAssertEqual(
+            ClientInfo.apiBase(info: ["BenchTalkAPIBase": "http://localhost:5173"], environment: [:]).absoluteString,
+            "http://localhost:5173"
+        )
+    }
+}
+
+final class DesignTests: XCTestCase {
+    /// A wrong PostScript name falls back to SF without a word.
+    @MainActor func testFontsAreRegistered() {
+        for name in FontName.all {
+            XCTAssertNotNil(UIFont(name: name, size: 17), name)
+        }
+    }
+
+    @MainActor func testEveryColourIsInTheCatalog() {
+        for name in Palette.all {
+            XCTAssertNotNil(UIColor(named: name, in: Bundle(for: AppModel.self), compatibleWith: nil), name)
+        }
+    }
+}

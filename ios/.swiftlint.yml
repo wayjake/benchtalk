@@ -1,0 +1,32 @@
+# SwiftLint for the iOS app. The build runs it when it's installed
+# (brew install swiftlint) and skips it with a warning when it isn't.
+included:
+  - BenchTalk
+  - BenchTalkTests
+  - BenchTalkUITests
+excluded:
+  - BenchTalk/Design/Palette.generated.swift
+
+disabled_rules:
+  - todo
+  - nesting
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - implicit_return
+  - modifier_order
+  - sorted_first_last
+  - unused_import
+
+line_length:
+  warning: 160
+  ignores_comments: true
+  ignores_urls: true
+file_length:
+  warning: 600
+type_body_length:
+  warning: 400
+identifier_name:
+  excluded: [id, ok, to]
+force_unwrapping: warning
