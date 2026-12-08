@@ -83,10 +83,10 @@ export const FEATURES: readonly Feature[] = [
   // Schedule, RSVPs, jobs
   { id: "schedule.overview", name: "Team overview: next game, two weeks ahead, Needs you", area: "schedule", who: "staff", screens: ["coach-01-overview"], web: "live", ios: planned, android: planned },
   { id: "schedule.staff", name: "Schedule: add and edit games, practices, tournaments", area: "schedule", who: "staff", screens: ["coach-02-schedule", "coach-06-tournament"], web: "live", ios: planned, android: planned },
-  { id: "schedule.family", name: "Family schedule with arrive-by times and changes marked", area: "schedule", who: "family", screens: ["family-01-schedule"], web: "live", ios: planned, android: planned },
-  { id: "schedule.rsvp", name: "RSVP per kid (Going, Maybe, Can't go)", area: "schedule", who: "both", screens: ["family-01-schedule", "coach-03-event"], web: "live", ios: planned, android: planned },
+  { id: "schedule.family", name: "Family schedule with arrive-by times and changes marked", area: "schedule", who: "family", screens: ["family-01-schedule"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
+  { id: "schedule.rsvp", name: "RSVP per kid (Going, Maybe, Can't go)", area: "schedule", who: "both", screens: ["family-01-schedule", "coach-03-event"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "schedule.event", name: "Event page: who's coming, remind the rest, answer for a family", area: "schedule", who: "staff", screens: ["coach-03-event"], web: "live", ios: planned, android: planned },
-  { id: "schedule.jobs", name: "Jobs on events: take a spot, assign, remind", area: "schedule", who: "both", screens: ["coach-03-event", "family-01-schedule"], web: "live", ios: planned, android: planned },
+  { id: "schedule.jobs", name: "Jobs on events: take a spot, assign, remind", area: "schedule", who: "both", screens: ["coach-03-event", "family-01-schedule"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "schedule.jobs-by-family", name: "Jobs by family", area: "schedule", who: "staff", screens: ["coach-17-jobs"], web: "live", ios: planned, android: planned },
   { id: "schedule.tournament-files", name: "Tournament files (rules, maps)", area: "schedule", who: "staff", screens: ["coach-06-tournament"], web: "live", ios: planned, android: planned },
   { id: "schedule.calendar-feed", name: "Calendar feed link", area: "schedule", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: planned, android: planned },

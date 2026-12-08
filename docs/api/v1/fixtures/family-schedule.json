@@ -1,0 +1,303 @@
+{
+  "today": "2026-12-08",
+  "kids": [
+    {
+      "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+      "name": "Ava Lopez",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "teamCode": "qm4jn5u",
+      "teamName": "Riverside Rockets",
+      "teamKind": "youth",
+      "guestUntil": null
+    },
+    {
+      "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+      "name": "Ruby Lopez",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "teamCode": "qm4jn5u",
+      "teamName": "Riverside Rockets",
+      "teamKind": "youth",
+      "guestUntil": null
+    }
+  ],
+  "guestTeams": [],
+  "tournaments": [
+    {
+      "id": "01a257fc-991a-7068-966b-3bb499ad3584",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "name": "Winter Kickoff Cup",
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-13",
+      "location": "Oak Valley Sports Complex",
+      "notes": "Check-in opens 7:30 AM Saturday at the tournament tent. Team photo after the first game.",
+      "games": 3
+    }
+  ],
+  "events": [
+    {
+      "key": "practice-01a257fc-992f-7018-949e-8d6ff42d1ffc",
+      "type": "practice",
+      "id": "01a257fc-992f-7018-949e-8d6ff42d1ffc",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-08",
+      "time": "17:30",
+      "endTime": "19:00",
+      "title": "Practice",
+      "location": "Lincoln Park Field 1",
+      "homeAway": null,
+      "notes": null,
+      "arriveBy": "17:20",
+      "cancelled": false,
+      "tournament": null,
+      "canAnswer": true,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": {
+            "status": "yes",
+            "byMe": true,
+            "byName": null
+          }
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": {
+            "status": "yes",
+            "byMe": true,
+            "byName": null
+          }
+        }
+      ],
+      "changes": [],
+      "jobs": []
+    },
+    {
+      "key": "practice-01a257fc-992f-7019-a39a-c96c09481e2a",
+      "type": "practice",
+      "id": "01a257fc-992f-7019-a39a-c96c09481e2a",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-10",
+      "time": "18:00",
+      "endTime": "19:30",
+      "title": "Practice",
+      "location": "Lincoln Park Field 3",
+      "homeAway": null,
+      "notes": "Lights are out, so we're done at 6:45.",
+      "arriveBy": "17:50",
+      "cancelled": false,
+      "tournament": null,
+      "canAnswer": true,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": null
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": null
+        }
+      ],
+      "changes": [
+        {
+          "field": "time",
+          "was": "17:30",
+          "wasEnd": "19:00"
+        },
+        {
+          "field": "location",
+          "was": "Lincoln Park Field 1"
+        },
+        {
+          "field": "arriveBy",
+          "was": "17:20"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "key": "game-01a257fc-991e-700c-bef7-d6e7624ec749",
+      "type": "game",
+      "id": "01a257fc-991e-700c-bef7-d6e7624ec749",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-12",
+      "time": "08:30",
+      "endTime": null,
+      "title": "vs Valley United",
+      "location": "Oak Valley Field 5",
+      "homeAway": "home",
+      "notes": null,
+      "arriveBy": "07:45",
+      "cancelled": false,
+      "tournament": {
+        "id": "01a257fc-991a-7068-966b-3bb499ad3584",
+        "name": "Winter Kickoff Cup"
+      },
+      "canAnswer": true,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": null
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": null
+        }
+      ],
+      "changes": [],
+      "jobs": [
+        {
+          "id": "01a257fc-9a6d-705c-8063-f6e9cf47f95d",
+          "title": "Tournament check-in",
+          "details": "Bring the player cards to the tent by 7:30.",
+          "timing": "before",
+          "mode": "assigned",
+          "spots": 1,
+          "openSpots": 0,
+          "holders": [
+            {
+              "signupId": "01a257fc-9a6f-7067-984f-961691e524b1",
+              "label": "Ava & Ruby's family",
+              "mine": true
+            }
+          ],
+          "canTake": false,
+          "canGiveBack": true
+        },
+        {
+          "id": "01a257fc-9a6f-7066-b9b5-932c91d8c885",
+          "title": "Halftime snacks",
+          "details": "Orange slices and water. Nut-free please.",
+          "timing": "during",
+          "mode": "volunteer",
+          "spots": 1,
+          "openSpots": 1,
+          "holders": [],
+          "canTake": true,
+          "canGiveBack": false
+        }
+      ]
+    },
+    {
+      "key": "game-01a257fc-9920-701f-b09e-46fd8fda3818",
+      "type": "game",
+      "id": "01a257fc-9920-701f-b09e-46fd8fda3818",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-12",
+      "time": "13:00",
+      "endTime": null,
+      "title": "vs North County FC",
+      "location": "Oak Valley Field 2",
+      "homeAway": "away",
+      "notes": null,
+      "arriveBy": "12:15",
+      "cancelled": false,
+      "tournament": {
+        "id": "01a257fc-991a-7068-966b-3bb499ad3584",
+        "name": "Winter Kickoff Cup"
+      },
+      "canAnswer": true,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": null
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": null
+        }
+      ],
+      "changes": [],
+      "jobs": []
+    },
+    {
+      "key": "game-01a257fc-9921-7010-bcde-5b026a1aa39e",
+      "type": "game",
+      "id": "01a257fc-9921-7010-bcde-5b026a1aa39e",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-13",
+      "time": "10:00",
+      "endTime": null,
+      "title": "vs Coastal Rays",
+      "location": "Oak Valley Field 5",
+      "homeAway": "home",
+      "notes": null,
+      "arriveBy": "09:15",
+      "cancelled": false,
+      "tournament": {
+        "id": "01a257fc-991a-7068-966b-3bb499ad3584",
+        "name": "Winter Kickoff Cup"
+      },
+      "canAnswer": true,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": null
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": null
+        }
+      ],
+      "changes": [],
+      "jobs": []
+    },
+    {
+      "key": "practice-01a257fc-9930-7030-9e5c-78f55e01bf49",
+      "type": "practice",
+      "id": "01a257fc-9930-7030-9e5c-78f55e01bf49",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-15",
+      "time": "17:30",
+      "endTime": "19:00",
+      "title": "Practice",
+      "location": "Lincoln Park Field 1",
+      "homeAway": null,
+      "notes": null,
+      "arriveBy": "17:20",
+      "cancelled": false,
+      "tournament": null,
+      "canAnswer": true,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": null
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": null
+        }
+      ],
+      "changes": [],
+      "jobs": []
+    },
+    {
+      "key": "practice-01a257fc-9931-7039-b07f-f22fb4f9578a",
+      "type": "practice",
+      "id": "01a257fc-9931-7039-b07f-f22fb4f9578a",
+      "teamId": "01a257fc-97c0-7023-aa7b-fe4a8d4dadea",
+      "date": "2026-12-17",
+      "time": "17:30",
+      "endTime": "19:00",
+      "title": "Practice",
+      "location": "Lincoln Park Field 1",
+      "homeAway": null,
+      "notes": null,
+      "arriveBy": "17:20",
+      "cancelled": true,
+      "tournament": null,
+      "canAnswer": false,
+      "players": [
+        {
+          "playerId": "01a257fc-97da-7010-9d2d-c95c5fb925f5",
+          "answer": null
+        },
+        {
+          "playerId": "01a257fc-98cc-707e-8f9f-bcaa5227359a",
+          "answer": null
+        }
+      ],
+      "changes": [],
+      "jobs": []
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "conflict",
+    "message": "Someone just took the last spot, or your family's already on it."
+  }
+}
