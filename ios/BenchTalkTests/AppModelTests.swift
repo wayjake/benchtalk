@@ -164,8 +164,8 @@ final class AppModelTests: XCTestCase {
 final class StubServer: URLProtocol {
     nonisolated(unsafe) static var routes: [String: (Int, String)] = [:]
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         guard let url = request.url, let (status, body) = Self.routes[url.path] else {

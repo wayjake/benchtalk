@@ -94,7 +94,8 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Check your email"].waitForExistence(timeout: 10))
         let code = app.textFields["code"]
         code.typeText("000000")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'tries left' OR label CONTAINS 'expired' OR label CONTAINS 'match'")).firstMatch.waitForExistence(timeout: 10))
+        let codeError = NSPredicate(format: "label CONTAINS 'tries left' OR label CONTAINS 'expired' OR label CONTAINS 'match'")
+        XCTAssertTrue(app.staticTexts.containing(codeError).firstMatch.waitForExistence(timeout: 10))
         snapshot("07 Wrong code")
 
         let dev = app.buttons["devCode"]
