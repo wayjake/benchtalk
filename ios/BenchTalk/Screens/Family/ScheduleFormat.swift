@@ -22,6 +22,13 @@ nonisolated enum ScheduleFormat {
         return formatter.string(from: date)
     }
 
+    /// "Due Dec 5", with the year only when it isn't `today`'s, and whether
+    /// it's past (app/utils/tasks.ts dueLabel).
+    static func due(_ iso: String, today: String) -> (text: String, overdue: Bool) {
+        let sameYear = iso.prefix(4) == today.prefix(4)
+        return ("Due \(format(iso, sameYear ? "MMMd" : "MMMdyyyy") ?? iso)", !today.isEmpty && iso < today)
+    }
+
     /// "9:00 AM" from "09:00"; nil for nil or anything else.
     static func time(_ hhmm: String?) -> String? {
         guard let hhmm else { return nil }

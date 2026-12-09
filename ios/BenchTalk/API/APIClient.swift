@@ -65,6 +65,17 @@ struct APIClient: Sendable {
         try await send("jobs/\(jobId)/spots/\(signupId)", method: "DELETE", signedIn: true)
     }
 
+    // MARK: To do
+
+    func familyTasks() async throws(APIFailure) -> FamilyTodoList {
+        try await send("family/tasks", signedIn: true)
+    }
+
+    /// Done (`done: true`), or Undo of the family's own check, for one row's kids. Returns the list again.
+    func setTaskDone(taskId: String, playerIds: [String], done: Bool) async throws(APIFailure) -> FamilyTodoList {
+        try await send("family/tasks", method: "PUT", body: TaskDoneBody(taskId: taskId, playerIds: playerIds, done: done), signedIn: true)
+    }
+
     // MARK: Messages
 
     func familyConversations() async throws(APIFailure) -> ConversationList {

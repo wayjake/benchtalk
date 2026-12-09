@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// The family side (Decision 6): Schedule · Messages · Feed · To do ·
-/// Finances, with Settings under the menu. Schedule and Messages are built;
+/// Finances, with Settings under the menu. Schedule, Messages and To do are built;
 /// the other tabs say they're coming and open the same page on the web until
 /// they are.
 struct FamilyHome: View {
     let me: Me
     @Environment(AppModel.self) private var app
-    /// Kept here so the tab's unread badge shows before the tab is opened.
+    /// Kept here so the tabs' badges (unread, still to do) show before the tab is opened.
     @State private var messages: MessagesModel?
+    @State private var todo: TodoModel?
 
     var body: some View {
         TabView {
@@ -29,18 +30,24 @@ struct FamilyHome: View {
                           message: "The team's photos and videos are coming to the app soon. Until then, they're on the web.")
             }
             Tab("To do", systemImage: "checklist") {
-                ComingTab(me: me, title: "To do", systemImage: "checklist", path: "family/todo",
-                          message: "What the coaches need from you is coming to the app soon. Until then, it's on the web.")
+                if app.isOn(.tasksFamily), let todo {
+                    TodoView(me: me, model: todo)
+                } else {
+                    ComingTab(me: me, title: "To do", systemImage: "checklist", path: "family/todo",
+                              message: "What the coaches need from you is coming to the app soon. Until then, it's on the web.")
+                }
             }
+            .badge(todo?.open ?? 0)
             Tab("Finances", systemImage: "creditcard") {
                 ComingTab(me: me, title: "Finances", systemImage: "creditcard", path: "family/finances",
                           message: "What you owe and paying with Venmo or Zelle are coming to the app soon. Until then, they're on the web.")
             }
         }
         .task {
-            guard app.isOn(.messagesInbox) else { return }
-            if messages == nil { messages = MessagesModel(app: app) }
+            if app.isOn(.tasksFamily), todo == nil { todo = TodoModel(app: app) }
+            if app.isOn(.messagesInbox), messages == nil { messages = MessagesModel(app: app) }
             await messages?.load()
+            await todo?.load()
         }
     }
 }

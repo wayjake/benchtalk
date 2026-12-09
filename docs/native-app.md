@@ -185,7 +185,7 @@ Asked 2026-12-09: keep going loop by loop until the iOS app does everything the 
 One loop is one group below, in its own worktree: the v1 API (pure JSON module with tests, the web sharing the server code, docs and fixtures), the iOS screens with unit and UI tests against the demo team, the catalog's `since` and `ios/project.yml` version bumped together, then the ship checklist in `CLAUDE.md`. Each loop ends by asking the user to merge its `preview` → `main` PR; their merge starts the next loop. A resumed session reads the catalog and this list, takes the first group not done, and checks `app/routes.ts` for the `api/v1` routes that already exist and `scripts/demo/seed.ts` for the tab's demo data before sizing it.
 
 1. ~~Settings and Delete account~~ (`account.settings`, `account.delete`, `schedule.calendar-feed`): iOS 0.4.0.
-2. To do (`tasks.family`).
+2. ~~To do~~ (`tasks.family`): iOS 0.5.0.
 3. Family Finances, with I sent a payment (`finances.family`).
 4. Feed: view, then post (`feed.view`, `feed.post`). Check first whether UploadThing has a native upload path; otherwise the server hands out upload URLs.
 5. Family odds and ends: household (`roster.household`), starting group chats (`messages.groups`), channels as the web shows them to families (`messages.channels`), read receipts and Mark unread, invite links (`auth.join-invite`, needs Universal Links).
