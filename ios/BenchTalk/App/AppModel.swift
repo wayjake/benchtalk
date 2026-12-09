@@ -43,6 +43,7 @@ final class AppModel {
             defaults.set(true, forKey: Keys.installed)
         }
         tokenExpires = defaults.object(forKey: Keys.tokenExpires) as? Date
+        lastSide = defaults.string(forKey: Keys.lastSide).flatMap(Side.init(rawValue:))
     }
 
     convenience init() {
@@ -123,15 +124,15 @@ final class AppModel {
     // MARK: Sign in and out
 
     func signIn(email: String, password: String) async throws(APIFailure) {
-        await finishSignIn(try await perform { () async throws(APIFailure) in try await api.signIn(email: email, password: password) })
+        await finishSignIn(try await call { () async throws(APIFailure) in try await api.signIn(email: email, password: password) })
     }
 
     func sendEmailCode(to email: String) async throws(APIFailure) -> EmailCodeSent {
-        try await perform { () async throws(APIFailure) in try await api.sendEmailCode(to: email) }
+        try await call { () async throws(APIFailure) in try await api.sendEmailCode(to: email) }
     }
 
     func verifyEmailCode(email: String, code: String) async throws(APIFailure) {
-        await finishSignIn(try await perform { () async throws(APIFailure) in try await api.verifyEmailCode(email: email, code: code) })
+        await finishSignIn(try await call { () async throws(APIFailure) in try await api.verifyEmailCode(email: email, code: code) })
     }
 
     private func finishSignIn(_ token: AuthToken) async {
@@ -161,13 +162,16 @@ final class AppModel {
         tokenExpires = nil
         defaults.removeObject(forKey: Keys.tokenExpires)
         defaults.removeObject(forKey: Keys.lastPick)
+        defaults.removeObject(forKey: Keys.lastSide)
+        lastSide = nil
     }
 
     /// Runs a call; hands sign-out and update failures to `handle` and passes
-    /// every failure on, so the screen can show its message too.
-    private func perform<T>(_ call: () async throws(APIFailure) -> T) async throws(APIFailure) -> T {
+    /// every failure on, so the screen can show its message too. Screens make
+    /// every API call through this.
+    func call<T>(_ work: () async throws(APIFailure) -> T) async throws(APIFailure) -> T {
         do {
-            return try await call()
+            return try await work()
         } catch {
             handle(error)
             throw error
@@ -185,6 +189,25 @@ final class AppModel {
         set { defaults.set(newValue, forKey: Keys.seenWelcome) }
     }
 
+    /// Which side shows for someone who is both staff and family (Decision 3:
+    /// the app remembers it). Someone on one side only always gets that side.
+    func side(for me: Me) -> Side {
+        if me.family.isEmpty { return .staff }
+        if me.staff.isEmpty { return .family }
+        return canSwitchSides ? lastSide ?? .family : .family
+    }
+
+    /// Someone on both sides can switch only while the family side and the switch are both on.
+    var canSwitchSides: Bool { isOn(.scheduleFamily) && isOn(.accountSides) }
+
+    /// Switches sides; RootView shows the other one.
+    func show(_ side: Side) {
+        lastSide = side
+        defaults.set(side.rawValue, forKey: Keys.lastSide)
+    }
+
+    private var lastSide: Side?
+
     /// The side and team picked last (Decision 3: the app remembers it).
     var lastPick: Pick? {
         get { defaults.string(forKey: Keys.lastPick).flatMap(Pick.init(rawValue:)) }
@@ -197,7 +220,12 @@ final class AppModel {
         static let lastEmail = "lastEmail"
         static let seenWelcome = "seenWelcome"
         static let lastPick = "lastPick"
+        static let lastSide = "lastSide"
     }
+}
+
+nonisolated enum Side: String, Sendable {
+    case staff, family
 }
 
 /// Coaching a team, or a family's kid on one. The side follows from /me's

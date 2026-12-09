@@ -33,6 +33,7 @@ Any status other than 2xx has this body:
 | 401 | `invalid_credentials` | Wrong email or password. |
 | 404 | `not_found` | No such endpoint or record. |
 | 405 | `method_not_allowed` | Wrong HTTP method. |
+| 409 | `conflict` | Someone else got there first (the last job spot just went). Show `message` and reload. |
 | 426 | `upgrade_required` | This app version is below `minSupported`. Show the update screen, linking `storeUrl` when it isn't null. |
 | 429 | `too_many_attempts` | Ten wrong passwords for that email in 15 minutes, on the web and in the apps together. Offer the emailed code. |
 | 500 | `server_error` | Show `message`, and offer to try again. |
@@ -71,6 +72,37 @@ Who is signed in and where they belong. Fixtures: `me-staff.json` (coach), `me-f
 - `staff`: teams they coach that aren't archived, each with `code` (the short code every team URL uses) and `isOwner`.
 - `family`: their current kids, one row per kid per team. Guests past their last day are already left out.
 - Someone can be in both. The app chooses its coach or family side from these two lists, never from a role field. If both are empty, the person has nothing to open yet: show a screen that says so.
+
+### Family schedule (signed in)
+
+The family side's Schedule tab: features `schedule.family`, `schedule.rsvp` and `schedule.jobs`. The rules are the web family schedule's, shared in `app/utils/family-schedule.server.ts`; the response shape is `app/utils/family-schedule.ts` (unit tested).
+
+#### `GET /family/schedule`
+
+Every game, practice and tournament from today on, on every team the person has kids on. Fixture: `family-schedule.json` (Maria Lopez, two kids on the Riverside Rockets). Someone with no kids gets empty lists, not an error.
+
+- `today`: the server's today (`YYYY-MM-DD`, Pacific). Use it, not the phone's clock, for "Today" and "Tomorrow".
+- `kids`: as in `/me`'s `family`, plus `teamCode`.
+- `guestTeams`: `{ teamId, teamName, lastDay }` for a team where the family is only a guest: nothing after `lastDay` is listed. Say so above the list.
+- `tournaments`: `{ id, teamId, name, startDate, endDate, location, notes, games }`, where `games` counts this list's games in it. Show it above its first day (or at the top once under way); its games follow as their own events, each naming it in `tournament`.
+- `events`, by date and time:
+  - `type` (`game` or `practice`, map others to unknown), `date`, `time` and `endTime` (`HH:MM`, 24-hour, wall clock at the field; null when not set), `title` ("vs Galaxy" or "Practice"), `location`, `homeAway`, `notes` (what families see), `arriveBy` (`HH:MM` or null), `cancelled`, `tournament` (`{ id, name }` or null).
+  - `canAnswer`: RSVPs and job spots can still change (not cancelled, not past). Hide the buttons when false.
+  - `players`: the family's kids on this event, each with `answer: { status, byMe, byName } | null`. `status` is `yes`, `maybe` or `no` (Going, Maybe, Can't go). `byName` is the first name of whoever answered when it wasn't this person (the other parent, or a coach). A guest drops out of events after their last day.
+  - `changes`: what changed since staff last told families, one entry per detail: `{ field: "date" | "time" | "location" | "arriveBy", was }`, and `wasEnd` for `time`. `was` is the old value, and null means there wasn't one. Show the old value crossed out beside the new one, with a Changed badge. Empty when nothing is marked, and always on cancelled events.
+  - `jobs`: `{ id, title, details, timing, mode, spots, openSpots, holders: [{ signupId, label, mine }], canTake, canGiveBack }`. `timing` is `before`, `during`, `after` or null; `mode` is `volunteer` or `assigned` ("Coaches will assign" while spots are open). Show I'll do it only when `canTake`, and Can't do it only when `canGiveBack` (on the holder that's `mine`).
+
+#### `PUT /rsvps`
+
+`{ "playerId", "eventType": "game" | "practice", "eventId", "status": "yes" | "maybe" | "no" }` → `200 { "rsvp": { playerId, eventType, eventId, status, byMe: true, byName: null } }`. Fixture: `rsvp-saved.json`. Only for their own kid on that kid's team, before the event, not cancelled. Answering Can't go pushes the team's staff. Error: `bad_request` with a message to show.
+
+#### `POST /jobs/:jobId/spots` and `DELETE /jobs/:jobId/spots/:signupId`
+
+`POST` with `{ "playerId"? }` → `201 { "job" }`: "I'll do it" on a volunteer job. The family's spot is kept under `playerId` (one of their kids on that team), or their first kid there when it's left out. Fixture: `job-spot-taken.json`. A full job, or one the family is already on, is `409 conflict` (fixture `error-conflict.json`): show the message and reload.
+
+`DELETE` → `200 { "job" }`: "Can't do it", giving back a spot the family holds. Staff get a push. `404 not_found` when the signup isn't on that job.
+
+Both answer with the job as it is now, in the same shape as in the schedule (`null` if it was deleted meanwhile), so the app can update the one card.
 
 ### What the stores require (signed in)
 

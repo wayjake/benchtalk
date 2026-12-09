@@ -1,0 +1,20 @@
+{
+  "job": {
+    "id": "01a257fc-9a6f-7066-b9b5-932c91d8c885",
+    "title": "Halftime snacks",
+    "details": "Orange slices and water. Nut-free please.",
+    "timing": "during",
+    "mode": "volunteer",
+    "spots": 1,
+    "openSpots": 0,
+    "holders": [
+      {
+        "signupId": "01a257fc-d563-7018-9d37-3679010e10cb",
+        "label": "Ava & Ruby's family",
+        "mine": true
+      }
+    ],
+    "canTake": false,
+    "canGiveBack": true
+  }
+}

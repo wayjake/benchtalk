@@ -46,7 +46,13 @@ struct RootView: View {
                 case .signedOut:
                     SignedOutFlow()
                 case .signedIn(let me):
-                    if me.isEmpty { NothingYetView(me: me) } else { HomeView(me: me) }
+                    if me.isEmpty {
+                        NothingYetView(me: me)
+                    } else if model.side(for: me) == .family, model.isOn(.scheduleFamily) {
+                        FamilyHome(me: me)
+                    } else {
+                        HomeView(me: me)
+                    }
                 }
             }
         }

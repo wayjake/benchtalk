@@ -18,6 +18,10 @@ extension Font {
     static let btDisplay = Font.custom(FontName.display, size: 38, relativeTo: .largeTitle)
     /// Running text.
     static let btBody = Font.custom(FontName.regular, size: 17, relativeTo: .body)
+    /// A card's title: "vs Valley United", "Thursday, December 10".
+    static let btTitle = Font.custom(FontName.semibold, size: 19, relativeTo: .title3)
+    /// The date in a date tile.
+    static let btTileDay = Font.custom(FontName.semibold, size: 22, relativeTo: .title2)
     /// Row titles, button labels.
     static let btBodyStrong = Font.custom(FontName.semibold, size: 17, relativeTo: .headline)
     /// Field labels, section headings.

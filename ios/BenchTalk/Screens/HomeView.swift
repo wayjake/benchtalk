@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Signed in, Phase 0: where to start, from /me. "Coaching" lists the teams
-/// in `staff`, "Your family" the kids in `family`; someone on both sees both.
-/// Each opens a placeholder until its side is built (Phases 1 and 2).
+/// Signed in, until the coach side is built: where to start, from /me.
+/// "Coaching" lists the teams in `staff` (each opens a placeholder until
+/// Phase 2), "Your family" the kids in `family`, which open the family side.
 struct HomeView: View {
     let me: Me
     @Environment(AppModel.self) private var model
@@ -38,8 +38,15 @@ struct HomeView: View {
                     if !me.family.isEmpty {
                         Section(title: "Your family") {
                             ForEach(me.family) { kid in
-                                NavigationLink(value: Pick.family(playerId: kid.playerId, teamCode: kid.teamCode)) {
-                                    PickRow(title: kid.title, detail: kid.detail, tile: InitialsTile(name: kid.name, round: true))
+                                if model.canSwitchSides {
+                                    Button { model.show(.family) } label: {
+                                        PickRow(title: kid.title, detail: kid.detail, tile: InitialsTile(name: kid.name, round: true))
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    NavigationLink(value: Pick.family(playerId: kid.playerId, teamCode: kid.teamCode)) {
+                                        PickRow(title: kid.title, detail: kid.detail, tile: InitialsTile(name: kid.name, round: true))
+                                    }
                                 }
                             }
                         }
@@ -67,13 +74,9 @@ struct HomeView: View {
             .refreshable { await model.refresh() }
             .toolbar {
                 // The lockup sits on the bar itself, not in a glass button.
-                if #available(iOS 26.0, *) {
-                    ToolbarItem(placement: .topBarLeading) { Lockup(tile: 32).fixedSize() }
-                        .sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .topBarLeading) { Lockup(tile: 32).fixedSize() }
-                }
-                ToolbarItem(placement: .topBarTrailing) { AccountMenu() }
+                ToolbarItem(placement: .topBarLeading) { Lockup(tile: 32).fixedSize() }
+                    .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarTrailing) { AccountMenu(me: me) }
             }
             .navigationDestination(for: Pick.self) { pick in
                 PickedView(pick: pick, me: me)
@@ -151,12 +154,23 @@ extension FamilyKid {
     }
 }
 
-/// The avatar menu, top right: account settings join it in Phase 1.
+/// The menu, top right: switching sides, the legal links, signing out.
+/// Account settings join it later in Phase 1.
 struct AccountMenu: View {
+    var me: Me?
     @Environment(AppModel.self) private var model
 
     var body: some View {
         Menu {
+            if let me, !me.staff.isEmpty, !me.family.isEmpty, model.canSwitchSides {
+                Section {
+                    if model.side(for: me) == .family {
+                        Button { model.show(.staff) } label: { Label("Switch to coaching", systemImage: "arrow.left.arrow.right") }
+                    } else {
+                        Button { model.show(.family) } label: { Label("Switch to your family", systemImage: "figure.2.and.child.holdinghands") }
+                    }
+                }
+            }
             if let links = model.config?.links {
                 Section {
                     if let url = links.privacy { Link(destination: url) { Label("Privacy policy", systemImage: "hand.raised") } }

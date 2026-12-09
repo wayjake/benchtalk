@@ -26,6 +26,10 @@ export default [
   route("api/v1/reports", "routes/api.v1.reports.ts"),
   route("api/v1/blocks", "routes/api.v1.blocks.ts"),
   route("api/v1/terms", "routes/api.v1.terms.ts"),
+  route("api/v1/family/schedule", "routes/api.v1.family.schedule.ts"),
+  route("api/v1/rsvps", "routes/api.v1.rsvps.ts"),
+  route("api/v1/jobs/:jobId/spots", "routes/api.v1.jobs.spots.ts"),
+  route("api/v1/jobs/:jobId/spots/:signupId", "routes/api.v1.jobs.spots.signup.ts"),
   route("api/v1/*", "routes/api.v1.not-found.ts"),
   // Public routes (no auth required)
   route("public/game/:id", "routes/public.game.tsx"),

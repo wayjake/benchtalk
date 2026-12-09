@@ -40,6 +40,8 @@ nonisolated struct APIError: Error, Equatable, Sendable {
         case invalidCredentials = "invalid_credentials"
         case notFound = "not_found"
         case methodNotAllowed = "method_not_allowed"
+        /// Someone else got there first (the last job spot): show the message and reload.
+        case conflict
         case upgradeRequired = "upgrade_required"
         case tooManyAttempts = "too_many_attempts"
         case serverError = "server_error"

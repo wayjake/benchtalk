@@ -6,11 +6,12 @@ import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@libsql/client";
 import bcrypt from "bcryptjs";
+import { eq } from "drizzle-orm";
 import {
   db, users, teams, teamMembers, players, contacts, guardians, parentInvites, games, assignments,
   practices, tournaments, rsvps, conversations, conversationMembers, messages, messageReactions,
   conversationReads, announcements, announcementRecipients, posts, postMedia, postLikes, postComments,
-  tasks, taskAssignments, eventJobs, eventJobSignups, ledgerItems, ledgerItemEvents, paymentAccounts,
+  tasks, taskAssignments, eventJobs, eventJobSignups, eventChanges, ledgerItems, ledgerItemEvents, paymentAccounts,
   ledgerClaims, ledgerReceivedPayments,
 } from "../../app/db";
 import { newId } from "../../app/utils/ids";
@@ -156,6 +157,17 @@ await db.insert(eventJobSignups).values([
   { jobId: snacks.id, teamId: team.id, playerId: P["Sofia Patel"].id, signedUpBy: P["Sofia Patel"].parentId, via: "app" },
   { jobId: goals.id, teamId: team.id, playerId: P["Zoe Rivera"].id, signedUpBy: dana.id, via: "coach" },
 ]);
+
+// Coming up (the app's family schedule): jobs on the cup's first game, one
+// held by the Lopez family and one open; Thursday's practice moved to Field 1
+// and 30 minutes later, with families told; the last practice cancelled
+const [checkIn] = await db.insert(eventJobs).values({ teamId: team.id, eventType: "game", eventId: cup1.id, title: "Tournament check-in", details: "Bring the player cards to the tent by 7:30.", timing: "before", mode: "assigned", spots: 1, createdBy: dana.id }).returning();
+await db.insert(eventJobs).values({ teamId: team.id, eventType: "game", eventId: cup1.id, title: "Halftime snacks", details: "Orange slices and water. Nut-free please.", timing: "during", mode: "volunteer", spots: 1, createdBy: dana.id });
+await db.insert(eventJobSignups).values({ jobId: checkIn.id, teamId: team.id, playerId: P["Ava Lopez"].id, signedUpBy: dana.id, via: "coach" });
+const prac10 = practiceRows.find((p) => p.practiceDate === "2026-12-10")!;
+await db.insert(eventChanges).values({ teamId: team.id, eventType: "practice", eventId: prac10.id, createdBy: sam.id, before: JSON.stringify({ date: "2026-12-10", start: "17:30", end: "19:00", location: "Lincoln Park Field 1", arriveBy: "17:20" }) });
+await db.update(practices).set({ startTime: "18:00", endTime: "19:30", location: "Lincoln Park Field 3" }).where(eq(practices.id, prac10.id));
+await db.update(practices).set({ status: "cancelled" }).where(eq(practices.id, practiceRows.find((p) => p.practiceDate === "2026-12-17")!.id));
 
 // Jobs already done on past games
 for (const [gm, who] of [[past1, ["Ava Lopez", "Harper Chen", "Grace Okafor"]], [past2, ["Zoe Rivera", "Nora Haddad", "Chloe Nguyen"]], [past3, ["Sofia Patel", "Mia Kim", "Lily Brooks"]]] as const) {

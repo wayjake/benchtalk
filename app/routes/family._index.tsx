@@ -1,30 +1,26 @@
 import { andNames, firstName, playerLabel, type TeamKind } from "~/utils/team-words";
-import { clipEvents, clipTournaments, cutoffsByTeam, shortDay, withinCutoff } from "~/utils/guests";
+import { shortDay, withinCutoff } from "~/utils/guests";
 import type { Route } from "./+types/family._index";
-import { teamPath } from "~/utils/team-path";
 import { useState } from "react";
 import { Link, data, useFetchers, useSearchParams } from "react-router";
-import { db, pushSubscriptions, users } from "~/db";
-import { eq, inArray } from "drizzle-orm";
-import { requireParent, getCoachUserIds } from "~/utils/family.server";
-import { getEvents, getRsvps, getTeamEvent, setRsvp } from "~/utils/schedule.server";
-import { RSVP_LABELS, eventDayPhrase, eventPhrase, isRsvpStatus, type RsvpStatus, type ScheduleEvent } from "~/utils/schedule";
+import { db, pushSubscriptions } from "~/db";
+import { eq } from "drizzle-orm";
+import { requireParent } from "~/utils/family.server";
+import { answerRsvp, giveBackJob, loadFamilySchedule, volunteerForJob } from "~/utils/family-schedule.server";
+import { RSVP_LABELS, isRsvpStatus, type RsvpStatus, type ScheduleEvent } from "~/utils/schedule";
 import type { JobView } from "~/utils/jobs";
-import { sendPush, isPushConfigured } from "~/utils/push.server";
-import { formatGameDate, formatGameTime, formatTimeRange, relativeGameDay, todayISO } from "~/utils/dates";
+import { isPushConfigured } from "~/utils/push.server";
+import { formatGameDate, formatGameTime, formatTimeRange, relativeGameDay } from "~/utils/dates";
 import { RsvpButtons, rsvpFetcherKey } from "~/components/RsvpButtons";
 import { getFamilyMoney, type FamilyTeamMoney } from "~/utils/ledger.server";
 import { familySharesByGame } from "~/utils/billing.server";
 import { formatCents } from "~/utils/money";
 import { MoneyCard } from "~/components/money";
 import { familyTasks } from "~/utils/tasks.server";
-import { alertJobGivenBack, getJob, getSignup, jobsByEvent, releaseSpot, takeSpot, teamFamilies } from "~/utils/jobs.server";
 import { FamilyEventJobs } from "~/components/EventJobs";
 import { eventAnchor } from "~/utils/rsvp-cta";
-import { changeMarksFor } from "~/utils/event-changes.server";
 import type { ChangeMarks } from "~/utils/event-changes";
 import { Now, Was } from "~/components/EventNoticeCard";
-import { getTournaments } from "~/utils/tournaments.server";
 import { tournamentDates } from "~/utils/tournaments";
 import { Alert, Badge, Card, DateTile, EmptyState, HomeAwayBadge, PlayerAvatar, buttonClass, cx } from "~/components/ui";
 import { Bell, CalendarBlank, CaretRight, Check, Clock, Coins, ListChecks, MapPin, Note, Question, Sneaker, SoccerBall, Timer, Trophy, X } from "@phosphor-icons/react";
@@ -32,30 +28,12 @@ import { navMotion } from "~/utils/nav-motion";
 import { parseId } from "~/utils/ids";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, kids, teamIds } = await requireParent(request);
-  const today = todayISO();
-  // A guest family sees nothing after their guest's last day (guests.ts)
-  const cutoffs = cutoffsByTeam(kids);
-  const events = clipEvents(await getEvents(teamIds, { from: today }), cutoffs);
-  const guestTeams = [...cutoffs].flatMap(([teamId, lastDay]) =>
-    lastDay ? [{ teamId, teamName: kids.find((k) => k.teamId === teamId)!.teamName, lastDay }] : []
-  );
-  const rows = await getRsvps(teamIds, kids.map((k) => k.playerId));
-  // Who answered, so a family can see it was the other parent (or a coach), not a default
-  const responderIds = [...new Set(rows.map((r) => r.respondedBy).filter((id) => id !== user.id))];
-  const responders = responderIds.length
-    ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, responderIds))
-    : [];
-  const firstNames = new Map(responders.map((r) => [r.id, r.name?.trim().split(" ")[0] || null]));
+  const { user, kids } = await requireParent(request);
+  const { today, events, answers: rows, responderNames, jobs, myPlayerIds, guestTeams, tournaments, changes } = await loadFamilySchedule(user.id, kids);
   const answers = rows.map(({ respondedBy, ...r }) => ({
     ...r,
-    by: respondedBy === user.id ? "You" : (firstNames.get(respondedBy) ?? null),
+    by: respondedBy === user.id ? "You" : (responderNames.get(respondedBy) ?? null),
   }));
-  const families = await teamFamilies(teamIds);
-  const allJobs = await jobsByEvent(teamIds, families);
-  const jobs = Object.fromEntries(events.filter((e) => allJobs[e.key]).map((e) => [e.key, allJobs[e.key]]));
-  // Their kids and the kids' siblings: a spot held under any of them is theirs
-  const myPlayerIds = [...new Set(kids.flatMap((k) => families.get(k.playerId)?.playerIds ?? [k.playerId]))];
   const [sub] = await db
     .select({ id: pushSubscriptions.id })
     .from(pushSubscriptions)
@@ -75,85 +53,34 @@ export async function loader({ request }: Route.LoaderArgs) {
     jobs,
     myPlayerIds,
     guestTeams,
-    changes: await changeMarksFor(events),
-    tournaments: clipTournaments(await getTournaments(teamIds, { from: today }), cutoffs).map((t) => ({ id: t.id, teamId: t.teamId, name: t.name, startDate: t.startDate, endDate: t.endDate, location: t.location, notes: t.notes })),
+    changes,
+    tournaments,
   });
 }
 
+// RSVPs and job spots: the rules live in family-schedule.server.ts, shared with the app's API
 export async function action({ request }: Route.ActionArgs) {
   const { user, kids } = await requireParent(request);
   const formData = await request.formData();
 
   const intent = formData.get("_action");
-  if (intent === "volunteer" || intent === "giveBack") return jobAction(intent, formData, user.id, kids);
-  if (intent !== "rsvp") return data({ error: "Unknown action" }, { status: 400 });
-
-  const playerId = parseId(formData.get("playerId"));
-  const eventType = formData.get("eventType");
-  const eventId = parseId(formData.get("eventId"));
-  const status = formData.get("status");
-
-  // Only your own kids, only their team's events, only upcoming ones
-  const kid = kids.find((k) => k.playerId === playerId);
-  if (!kid || !eventId || !isRsvpStatus(status) || (eventType !== "game" && eventType !== "practice")) {
-    return data({ error: "Can't RSVP for that" }, { status: 400 });
-  }
-  const event = await getTeamEvent(kid.teamId, eventType, eventId);
-  // A guest player answers only for events up to their last day
-  if (!event || event.cancelled || event.date < todayISO() || !withinCutoff(event.date, kid.guestUntil)) {
-    return data({ error: "That event can't take RSVPs" }, { status: 400 });
-  }
-
-  const previous = await setRsvp({ teamId: kid.teamId, playerId: kid.playerId, eventType, eventId, status, respondedBy: user.id });
-
-  // Coaches hear about it when someone drops out
-  if (status === "no" && previous !== "no") {
-    await sendPush(await getCoachUserIds(kid.teamId), "dropouts", {
-      title: `${kid.name.split(" ")[0]} can't make it`,
-      body: `${kid.name} is out for ${eventPhrase(event)} ${eventDayPhrase(event.date)}.`,
-      url: teamPath(kid.teamCode, `rsvps/${event.type}/${event.id}`),
-      tag: `rsvp-${event.key}`,
-    });
-  }
-
-  return data({ ok: true });
+  const result =
+    intent === "rsvp"
+      ? await answerRsvp(user.id, kids, {
+          playerId: parseId(formData.get("playerId")),
+          eventType: formData.get("eventType"),
+          eventId: parseId(formData.get("eventId")),
+          status: formData.get("status"),
+        })
+      : intent === "volunteer"
+        ? await volunteerForJob(user.id, kids, { jobId: parseId(formData.get("jobId")), playerId: parseId(formData.get("playerId")) })
+        : intent === "giveBack"
+          ? await giveBackJob(user.id, kids, { signupId: parseId(formData.get("signupId")) })
+          : { error: "Unknown action", status: 400 as const };
+  return "error" in result ? data({ error: result.error }, { status: result.status }) : data({ ok: true });
 }
 
 type LoaderData = Route.ComponentProps["loaderData"];
-
-// Taking an open spot on a volunteer job, or giving back your own. Only your
-// kids' teams, only upcoming events that aren't cancelled.
-async function jobAction(intent: "volunteer" | "giveBack", formData: FormData, userId: string, kids: { playerId: string; teamId: string; guestUntil: string | null; teamKind: TeamKind }[]) {
-  // Only events the family can see: a guest family's stop at the guest's last day
-  const upcoming = async (teamId: string, job: { eventType: "game" | "practice"; eventId: string }) => {
-    const event = await getTeamEvent(teamId, job.eventType, job.eventId);
-    const visible = event && clipEvents([event], cutoffsByTeam(kids)).length > 0;
-    return event && visible && !event.cancelled && event.date >= todayISO() ? event : null;
-  };
-
-  if (intent === "volunteer") {
-    const kid = kids.find((k) => k.playerId === parseId(formData.get("playerId")));
-    const job = kid ? await getJob(kid.teamId, parseId(formData.get("jobId"))) : null;
-    if (!kid || !job || job.mode !== "volunteer") return data({ error: "You can't sign up for that one." }, { status: 400 });
-    if (!(await upcoming(kid.teamId, job))) return data({ error: "That event is over or cancelled." }, { status: 400 });
-    const family = (await teamFamilies([kid.teamId])).get(kid.playerId);
-    if (!family) return data({ error: "You can't sign up for that one." }, { status: 400 });
-    const ok = await takeSpot(job, { family, playerId: kid.playerId }, userId, "app");
-    const taken = kid.teamKind === "adult" ? "you're already on it" : "your family's already on it";
-    return ok ? data({ ok: true }) : data({ error: `Someone just took the last spot, or ${taken}.` }, { status: 409 });
-  }
-
-  const found = await getSignup(parseId(formData.get("signupId")));
-  const teamKids = found ? kids.filter((k) => k.teamId === found.job.teamId) : [];
-  const families = found ? await teamFamilies([found.job.teamId]) : new Map();
-  const mine = found?.signup.playerId && teamKids.some((k) => families.get(k.playerId)?.playerIds.includes(found.signup.playerId!));
-  if (!found || !mine) return data({ error: "That isn't yours to give back." }, { status: 400 });
-  const event = await upcoming(found.job.teamId, found.job);
-  if (!event) return data({ error: "That event is over or cancelled." }, { status: 400 });
-  await releaseSpot(found.signup.id);
-  await alertJobGivenBack(found.job, event, families.get(found.signup.playerId!)?.label ?? (teamKids[0]?.teamKind === "adult" ? "A player" : "A family"), userId);
-  return data({ ok: true });
-}
 
 // One line for the Schedule page: shown only while the family owes something
 function summarizeMoney(teams: FamilyTeamMoney[]) {

@@ -43,6 +43,28 @@ struct APIClient: Sendable {
         try await send("me", signedIn: true)
     }
 
+    // MARK: Family schedule
+
+    func familySchedule() async throws(APIFailure) -> FamilySchedule {
+        try await send("family/schedule", signedIn: true)
+    }
+
+    func setRSVP(playerId: String, eventType: EventType, eventId: String, status: RSVPStatus) async throws(APIFailure) -> RSVPSaved {
+        try await send("rsvps", method: "PUT", body: [
+            "playerId": playerId, "eventType": eventType.rawValue, "eventId": eventId, "status": status.rawValue,
+        ], signedIn: true)
+    }
+
+    /// "I'll do it": the server keeps the spot under the family's first kid on that team.
+    func takeJobSpot(jobId: String) async throws(APIFailure) -> JobUpdated {
+        try await send("jobs/\(jobId)/spots", method: "POST", body: [:], signedIn: true)
+    }
+
+    /// "Can't do it".
+    func giveBackJobSpot(jobId: String, signupId: String) async throws(APIFailure) -> JobUpdated {
+        try await send("jobs/\(jobId)/spots/\(signupId)", method: "DELETE", signedIn: true)
+    }
+
     // MARK: Plumbing
 
     /// "iPhone": a name for the device in the server's session list. iOS only

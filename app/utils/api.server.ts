@@ -32,6 +32,7 @@ export type ApiErrorCode =
   | "too_many_attempts"
   | "not_found"
   | "method_not_allowed"
+  | "conflict"
   | "server_error";
 
 export function apiError(status: number, code: ApiErrorCode, message: string, extra: Record<string, unknown> = {}) {
