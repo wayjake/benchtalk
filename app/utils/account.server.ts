@@ -2,6 +2,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { db, users } from "~/db";
 import { isOnSendingDomain, sendingDomain } from "~/utils/email.server";
 import { resetCalendarToken } from "~/utils/calendar-feed.server";
+import { saveName } from "~/utils/account-api.server";
 
 // Settings that belong to the person, not a team: shared by the coach Account
 // page and the family Settings page.
@@ -17,9 +18,8 @@ export async function accountAction(
   const text = (key: string) => String(formData.get(key) ?? "").trim();
 
   if (intent === "updateName") {
-    const name = text("name");
-    if (!name) return { result: { intent, error: "Your name can't be empty" }, status: 400 };
-    await db.update(users).set({ name, updatedAt: sql`CURRENT_TIMESTAMP` }).where(eq(users.id, user.id));
+    const error = await saveName(user.id, text("name"));
+    if (error) return { result: { intent, error }, status: 400 };
     return { result: { intent, success: "Saved" }, status: 200 };
   }
 

@@ -1,0 +1,99 @@
+{
+  "name": "Sam Ortega",
+  "email": "coach@demo.benchtalk.app",
+  "notifications": [
+    {
+      "kind": "team",
+      "label": "Team announcements",
+      "detail": "Announcements, schedule changes and RSVP reminders. Always on.",
+      "locked": true,
+      "push": true,
+      "email": null
+    },
+    {
+      "kind": "chat",
+      "label": "Chat messages",
+      "detail": "Team chat and your private messages.",
+      "locked": false,
+      "push": true,
+      "email": null
+    },
+    {
+      "kind": "replies",
+      "label": "Replies to threads you're in",
+      "detail": "When someone replies to a thread you started or replied to.",
+      "locked": false,
+      "push": true,
+      "email": null
+    },
+    {
+      "kind": "reactions",
+      "label": "Reactions",
+      "detail": "When someone reacts to one of your messages.",
+      "locked": false,
+      "push": true,
+      "email": null
+    },
+    {
+      "kind": "posts",
+      "label": "New photos and videos",
+      "detail": "When someone posts to the team feed.",
+      "locked": false,
+      "push": false,
+      "email": null
+    },
+    {
+      "kind": "comments",
+      "label": "Comments on your posts",
+      "detail": "When someone comments on a photo or video you posted.",
+      "locked": false,
+      "push": true,
+      "email": null
+    },
+    {
+      "kind": "familiesJoined",
+      "label": "Families and players joining the app",
+      "detail": "When a family or player signs up for BenchTalk, and how many have joined so far.",
+      "locked": false,
+      "push": true,
+      "email": false
+    },
+    {
+      "kind": "dropouts",
+      "label": "Players dropping out",
+      "detail": "When a family or player says they can't make it, or gives back a job.",
+      "locked": false,
+      "push": true,
+      "email": null
+    },
+    {
+      "kind": "venmo",
+      "label": "Venmo and Zelle payments to record",
+      "detail": "When a forwarded Venmo or Zelle email shows someone paid.",
+      "locked": false,
+      "push": true,
+      "email": true
+    },
+    {
+      "kind": "payments",
+      "label": "Families and players saying they paid",
+      "detail": "When someone taps “I sent a payment”.",
+      "locked": false,
+      "push": true,
+      "email": true
+    },
+    {
+      "kind": "paymentsRecorded",
+      "label": "Payments recorded",
+      "detail": "When someone else on staff records a payment, and whether they got a receipt.",
+      "locked": false,
+      "push": true,
+      "email": false
+    }
+  ],
+  "calendar": {
+    "https": "http://localhost:5174/cal/DN5hg7i93d-H4u8t4YFg7XSdni7T-39B.ics",
+    "apple": "webcal://localhost:5174/cal/DN5hg7i93d-H4u8t4YFg7XSdni7T-39B.ics",
+    "google": "https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Flocalhost%3A5174%2Fcal%2FDN5hg7i93d-H4u8t4YFg7XSdni7T-39B.ics"
+  }
+}

@@ -164,6 +164,27 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 → `204`. Everything in the conversation, replies too, counts as read. Call it when the person is looking at the thread (on opening it, and when new messages arrive while it's on screen), never from a background refresh.
 
+### Settings (signed in)
+
+The person's own settings, the same as the web's Settings page. Team settings come with the coach side.
+
+#### `GET /account` and `PATCH /account`
+
+`GET` → `200 { "name", "email", "notifications": [...], "calendar": { "https", "apple", "google" } }`. Fixture: `account.json` (Sam Ortega, a coach).
+- `notifications`: each kind they can get, in the web's order, as `{ "kind", "label", "detail", "locked", "push", "email" }`. Show `label` and `detail` as they are. `locked` kinds (team announcements) can't be turned off. `email` is null when that kind never comes by email; otherwise it's their email switch. Families get six kinds; anyone on a team's staff also gets the coach-only ones.
+- The choices are per account, not per device: they decide what every phone and browser gets, so show them whether or not this device has push turned on.
+- `calendar`: their private calendar feed. `apple` is a `webcal://` link that opens the Subscribe sheet in Calendar; `google` opens Google Calendar's add-by-URL page; `https` is the link to copy.
+
+`PATCH { "name" }` → `200`, the same as `GET`. An empty name is `400 bad_request` with a message to show.
+
+#### `PUT /account/notifications`
+
+`{ "kind", "channel": "push" | "email", "on": true | false }` → `200`, the account as `GET /account` returns it. `channel` defaults to `push`. A `locked` kind, or `email` for a kind whose `email` is null, is `400 bad_request`.
+
+#### `POST /account/calendar/reset`
+
+→ `200`, the account with new `calendar` links. The old link stops working at once, so say that calendars subscribed to it must be added again.
+
 ### What the stores require (signed in)
 
 Apple and Google reject an app without account deletion, report and block, and terms agreed before posting. The full list is `docs/store-requirements.md`; `storeBlockers()` in the catalog lists what a platform still lacks.
