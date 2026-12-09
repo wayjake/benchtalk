@@ -36,6 +36,30 @@ final class SignInUITests: XCTestCase {
         }
     }
 
+    /// iOS's save-password prompt can arrive late, at any step, and swallow a tap: clear it first.
+    @MainActor private func clearPrompt() {
+        let notNow = app.buttons["Not Now"]
+        if notNow.exists {
+            notNow.tap()
+            _ = notNow.waitForNonExistence(timeout: 5)
+        }
+    }
+
+    @MainActor private func tap(_ element: XCUIElement) {
+        clearPrompt()
+        element.tap()
+    }
+
+    /// Waits for an element, clearing the save-password prompt if it turns up meanwhile.
+    @MainActor private func appears(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            clearPrompt()
+            if element.waitForExistence(timeout: 0.5) { return true }
+        }
+        return element.exists
+    }
+
     @MainActor private func passWelcome() {
         launch()
         let start = app.buttons["Get started"]
@@ -135,34 +159,37 @@ final class SignInUITests: XCTestCase {
 
         // Answered on an earlier run: open the answers again
         let change = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Change the answer for Ava'")).firstMatch
-        if change.exists { change.tap() }
+        if change.exists { tap(change) }
         let avaGoing = app.buttons["Ava: Going"].firstMatch
-        XCTAssertTrue(avaGoing.waitForExistence(timeout: 5))
-        avaGoing.tap()
-        app.buttons["Ruby: Maybe"].firstMatch.tap()
-        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
-        XCTAssertTrue(app.staticTexts["Ava is going"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(appears(avaGoing, timeout: 5))
+        tap(avaGoing)
+        snapshot("10a One answered")
+        tap(app.buttons["Ruby: Maybe"].firstMatch)
+        if app.buttons["Done"].exists { tap(app.buttons["Done"]) }
+        XCTAssertTrue(appears(app.staticTexts["Ava is going"].firstMatch, timeout: 5))
         XCTAssertTrue(app.staticTexts["Ruby: maybe"].firstMatch.exists)
         snapshot("10 Answered")
 
         let take = app.buttons["I'll do halftime snacks"].firstMatch
-        XCTAssertTrue(take.waitForExistence(timeout: 5), "The snack job should be open (reseed the demo team)")
-        take.tap()
-        let giveBack = app.buttons["Can't do it"].firstMatch
-        XCTAssertTrue(giveBack.waitForExistence(timeout: 10))
+        XCTAssertTrue(appears(take, timeout: 5), "The snack job should be open (reseed the demo team)")
+        tap(take)
+        let giveBack = app.buttons["Can't do halftime snacks"].firstMatch
+        XCTAssertTrue(appears(giveBack))
         snapshot("11 Job taken")
 
-        // Two holders now (check-in and snacks): give back the snacks
-        let snackRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Halftime snacks'")).firstMatch
-        let buttons = app.buttons.matching(identifier: "Can't do it")
-        let nearest = (0..<buttons.count).map { buttons.element(boundBy: $0) }
-            .min { abs($0.frame.midY - snackRow.frame.midY) < abs($1.frame.midY - snackRow.frame.midY) }
-        nearest?.tap()
-        // The confirming dialog's own button
-        let confirm = app.sheets.buttons["Can't do it"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        tap(giveBack)
+        // The confirming dialog's own button: the rows' buttons are named after their job
+        let confirm = app.buttons["Can't do it"].firstMatch
+        XCTAssertTrue(appears(confirm, timeout: 5))
         snapshot("12 Give back")
-        confirm.tap()
-        XCTAssertTrue(app.buttons["I'll do halftime snacks"].firstMatch.waitForExistence(timeout: 10))
+        tap(confirm)
+        XCTAssertTrue(appears(app.buttons["I'll do halftime snacks"].firstMatch))
+
+        // Later events, on white cards
+        clearPrompt()
+        app.swipeUp()
+        app.swipeUp()
+        dismissSavePassword()
+        snapshot("13 Later events")
     }
 }

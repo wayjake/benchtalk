@@ -113,35 +113,47 @@ struct RSVPControl: View {
     let pick: (RSVPStatus) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Namespace private var pill
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-        layout {
-            ForEach(RSVPStatus.choices, id: \.self) { status in
-                let picked = selection == status
-                Button { pick(status) } label: {
-                    Text(status.label)
-                        .font(.btLabel)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(picked ? (ink.hero ? Palette.game : Palette.surface) : ink.ink)
-                        .background {
-                            if picked {
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(ink.hero ? Palette.surface : Palette.ink)
-                                    .shadow(color: Palette.ink.opacity(0.25), radius: 5, y: 3)
+        GlassEffectContainer {
+            layout {
+                ForEach(RSVPStatus.choices, id: \.self) { status in
+                    let picked = selection == status
+                    Button { pick(status) } label: {
+                        Text(status.label)
+                            .font(.btLabel)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(picked ? Palette.surface : ink.ink)
+                            .background {
+                                // One glass pill, tinted by the answer, that slides to the picked choice
+                                if picked {
+                                    Color.clear
+                                        .glassEffect(.regular.tint(tint(status)).interactive(), in: .rect(cornerRadius: 10))
+                                        .matchedGeometryEffect(id: "picked", in: pill)
+                                }
                             }
-                        }
-                        .contentShape(.rect)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(who): \(status.label)")
+                    .accessibilityAddTraits(picked ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(who): \(status.label)")
-                .accessibilityAddTraits(picked ? .isSelected : [])
             }
+            .padding(4)
+            .glassEffect(.regular.tint(ink.hero ? Palette.ink.opacity(0.18) : Palette.surface2.opacity(0.5)), in: .rect(cornerRadius: 14))
         }
-        .padding(4)
-        .background(ink.hero ? Palette.ink.opacity(0.22) : Palette.surface2, in: .rect(cornerRadius: 14))
         .sensoryFeedback(.selection, trigger: selection)
-        .animation(.snappy(duration: 0.2), value: selection)
+        .animation(.snappy(duration: 0.25), value: selection)
+    }
+
+    private func tint(_ status: RSVPStatus) -> Color {
+        switch status {
+        case .yes: Palette.success
+        case .maybe: Palette.warning
+        default: Palette.danger
+        }
     }
 }
 
@@ -207,6 +219,7 @@ struct JobsSection: View {
                     .foregroundStyle(ink.hero ? ink.ink : Palette.primary)
                     .frame(minHeight: 44)
                     .disabled(busy)
+                    .accessibilityLabel("Can't do \(job.title.lowercased())")
                     // Anchored to the button, so on iOS 26 the dialog points at it
                     .confirmationDialog(
                         "Give back \(job.title.lowercased())?",

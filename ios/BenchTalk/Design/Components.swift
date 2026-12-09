@@ -176,9 +176,9 @@ struct Chip: View {
         }
         .font(.btCaption)
         .foregroundStyle(ink)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 2)
-        .background(fill, in: .rect(cornerRadius: 6))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .glassEffect(.regular.tint(fill.opacity(0.8)), in: .capsule)
     }
 }
 
