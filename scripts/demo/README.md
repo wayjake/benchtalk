@@ -22,8 +22,11 @@ npx tsx scripts/demo/paylink.ts       # prints one family's /pay link
   nothing.
 - Pay links in the invoices use `DEMO_APP_URL` (default `http://localhost:5173`),
   so set it to the dev server you'll screenshot.
-- The feed photos are the SVGs in `assets/`. The seed copies them to
-  `public/demo/` (gitignored) and the posts point at `/demo/<name>.svg`.
+- The feed photos are the JPEGs in `assets/` (JPEG, not SVG, so the iOS app can
+  show them), plus a three-second video and its poster made by
+  `swift scripts/demo/make-video.swift scripts/demo/assets` (no ffmpeg needed).
+  The seed copies them to `public/demo/` (gitignored) and the posts point at
+  `/demo/<name>`; the API makes those addresses absolute.
 - Dates are fixed around early December 2026, so "next game" and "past" are
   relative to that. Move them if the screens need to look current later.
 - The schema moves on: if the seed fails on a column, fix the seed to match.

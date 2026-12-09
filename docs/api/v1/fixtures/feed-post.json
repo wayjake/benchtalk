@@ -1,0 +1,63 @@
+{
+  "post": {
+    "id": "01a25cc3-ac70-707f-8624-607845aaa190",
+    "teamId": "01a25cc3-ab9b-7073-a5dd-6b4dd3a004b3",
+    "teamName": null,
+    "caption": "Zoe's goal in the second half! 🚀",
+    "createdAt": "2026-11-28 19:30:00",
+    "author": {
+      "id": "01a25cc3-aba6-705b-83dd-0a119f4de6ed",
+      "name": "Lin Chen",
+      "role": null
+    },
+    "mine": false,
+    "media": [
+      {
+        "id": "01a25cc3-ac71-7075-94ef-b49edfb1f71e",
+        "type": "image",
+        "url": "https://benchtalk.app/demo/feed-1.jpg",
+        "displayUrl": "https://benchtalk.app/demo/feed-1.jpg",
+        "width": 1200,
+        "height": 900
+      }
+    ],
+    "stats": {
+      "likes": 5,
+      "liked": true,
+      "comments": 2
+    },
+    "canDelete": false,
+    "canReport": true
+  },
+  "comments": [
+    {
+      "id": "01a25cc3-ac78-701e-baa1-29596a75fe5f",
+      "clientId": "01a25cc3-ac78-701f-9bc7-2568058165ee",
+      "body": "What a strike!",
+      "createdAt": "2026-11-28 19:45:00",
+      "author": {
+        "id": "01a25cc3-ab9f-7037-9852-2a11a3bb0027",
+        "name": "Jordan Kim",
+        "role": null
+      },
+      "mine": false,
+      "canDelete": false,
+      "canReport": true
+    },
+    {
+      "id": "01a25cc3-ac78-7020-94e5-8cf99b317253",
+      "clientId": "01a25cc3-ac78-7021-b0b0-24ebb50ca766",
+      "body": "Textbook finish. We worked on that all week.",
+      "createdAt": "2026-11-28 20:10:00",
+      "author": {
+        "id": "01a25cc3-ab97-7005-8b95-5089047fb5e7",
+        "name": "Sam Ortega",
+        "role": "coach"
+      },
+      "mine": false,
+      "canDelete": false,
+      "canReport": true
+    }
+  ],
+  "likedBy": "Dana, Priya and 3 others"
+}

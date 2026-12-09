@@ -93,9 +93,4 @@ export function postSummary(name: string, photos: number, videos: number) {
   return `${name} posted ${parts.join(" and ") || "something"}`;
 }
 
-export function likedByLabel(likers: Liker[]) {
-  const names = likers.map((l) => l.name.split(" ")[0]);
-  if (names.length <= 2) return names.join(" and ");
-  const others = names.length - 2;
-  return `${names.slice(0, 2).join(", ")} and ${others} ${others === 1 ? "other" : "others"}`;
-}
+export { likedByLabel } from "~/utils/feed-json";
