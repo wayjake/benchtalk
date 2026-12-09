@@ -38,6 +38,8 @@ nonisolated struct APIError: Error, Equatable, Sendable {
         case unauthorized
         /// Wrong email or password. Also a 401, but keep the token.
         case invalidCredentials = "invalid_credentials"
+        /// Signed in, but not allowed here (only staff post, a block): show the message.
+        case forbidden
         case notFound = "not_found"
         case methodNotAllowed = "method_not_allowed"
         /// Someone else got there first (the last job spot): show the message and reload.

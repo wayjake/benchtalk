@@ -71,6 +71,12 @@ nonisolated enum FeatureID: String, Sendable {
     case scheduleFamily = "schedule.family"
     case scheduleRSVP = "schedule.rsvp"
     case scheduleJobs = "schedule.jobs"
+    case messagesInbox = "messages.inbox"
+    case messagesThread = "messages.thread"
+    case messagesReactions = "messages.reactions"
+    case messagesReportBlock = "messages.report-block"
+    case announcementsGotIt = "announcements.got-it"
+    case accountTerms = "account.terms"
 }
 
 // MARK: Sign-in

@@ -26,9 +26,9 @@ settings:
     # after Universal Links and the store listing use it.
     PRODUCT_BUNDLE_IDENTIFIER: app.benchtalk.ios
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.3.0"
     # Digits only: the server reads it from "ios/0.1.0 (1)".
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES

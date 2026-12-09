@@ -159,6 +159,7 @@ extension FamilyKid {
 struct AccountMenu: View {
     var me: Me?
     @Environment(AppModel.self) private var model
+    @State private var showingBlocked = false
 
     var body: some View {
         Menu {
@@ -169,6 +170,11 @@ struct AccountMenu: View {
                     } else {
                         Button { model.show(.family) } label: { Label("Switch to your family", systemImage: "figure.2.and.child.holdinghands") }
                     }
+                }
+            }
+            if model.isOn(.messagesReportBlock), me != nil {
+                Section {
+                    Button { showingBlocked = true } label: { Label("Blocked people", systemImage: "hand.raised.slash") }
                 }
             }
             if let links = model.config?.links {
@@ -189,6 +195,7 @@ struct AccountMenu: View {
             Image(systemName: "line.3.horizontal")
                 .accessibilityLabel("Menu")
         }
+        .sheet(isPresented: $showingBlocked) { BlockedPeopleView() }
     }
 }
 
