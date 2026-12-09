@@ -157,6 +157,24 @@ final class AppModel {
         phase = .signedOut
     }
 
+    /// After Delete account: the server has signed every device out, this one
+    /// included, so forget the token here and say what happened.
+    func accountDeleted() {
+        forgetToken()
+        defaults.removeObject(forKey: Keys.lastEmail)
+        notice = "Your account is deleted. Thanks for using BenchTalk."
+        phase = .signedOut
+    }
+
+    /// A one-time message shown over whatever comes next (after Delete account).
+    var notice: String?
+
+    /// Reloads /me in place, after a change it shows (a new name).
+    func reloadMe() async {
+        guard case .signedIn = phase else { return }
+        if let me = try? await call({ () async throws(APIFailure) in try await api.me() }) { phase = .signedIn(me) }
+    }
+
     private func forgetToken() {
         tokens.clear()
         tokenExpires = nil

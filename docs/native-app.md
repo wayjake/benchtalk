@@ -78,7 +78,7 @@ The loops families are part of, end to end on the phone.
 
 The family app's other tabs (Feed, To do, Finances) open the web until their loop is built. Group chats can be read and answered in the app but not started there yet (New message is web only).
 
-Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content).
+Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content). **Built 2026-12-09** (iOS beta from 0.4.0): Settings from the account menu with name, notification switches, the calendar feed, Blocked people and Delete account: `GET`/`PATCH /account`, `PUT /account/notifications`, `POST /account/calendar/reset`. Household is still to come.
 
 ### Phase 2: coach core
 
@@ -178,7 +178,23 @@ Keeping it current (rule in `CLAUDE.md`, 22g): a new web feature gets an entry i
 
 ## Next steps
 
-1. iOS: Phase 0 is built (`ios/README.md`). Before a phone or TestFlight build, Jake picks the bundle id and adds the Apple Developer team to `ios/project.yml`.
+### Parity queue (iOS)
+
+Asked 2026-12-09: keep going loop by loop until the iOS app does everything the web does. Parity means every feature the catalog (`app/utils/features.ts`) has live on the web is `beta` or `live` on iOS, or `never` with a reason the user agreed to (Claude proposes `never`, never sets it alone). Android follows the same queue afterwards.
+
+One loop is one group below, in its own worktree: the v1 API (pure JSON module with tests, the web sharing the server code, docs and fixtures), the iOS screens with unit and UI tests against the demo team, the catalog's `since` and `ios/project.yml` version bumped together, then the ship checklist in `CLAUDE.md`. Each loop ends by asking the user to merge its `preview` → `main` PR; their merge starts the next loop. A resumed session reads the catalog and this list, takes the first group not done, and checks `app/routes.ts` for the `api/v1` routes that already exist and `scripts/demo/seed.ts` for the tab's demo data before sizing it.
+
+1. ~~Settings and Delete account~~ (`account.settings`, `account.delete`, `schedule.calendar-feed`): iOS 0.4.0.
+2. To do (`tasks.family`).
+3. Family Finances, with I sent a payment (`finances.family`).
+4. Feed: view, then post (`feed.view`, `feed.post`). Check first whether UploadThing has a native upload path; otherwise the server hands out upload URLs.
+5. Family odds and ends: household (`roster.household`), starting group chats (`messages.groups`), channels as the web shows them to families (`messages.channels`), read receipts and Mark unread, invite links (`auth.join-invite`, needs Universal Links).
+6. The coach side, Phases 2 and 3 below, once Decision 5 is settled.
+
+**Waiting on the user, not blocking loops 2 to 5:** Decision 5 (coach navigation) for loop 6; the bundle id, Apple Developer team ID and an APNs key for push (`account.push`) and Universal Links; publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.
+
+### Also
+
+1. iOS: Before a phone or TestFlight build, Jake picks the bundle id and adds the Apple Developer team to `ios/project.yml`.
 2. Settle Decision 5 (coach navigation) before Phase 2.
-3. Phase 1, next: device push tokens and APNs (Decision 8), Universal Links, then the remaining loops in the table above (To do, Finances, Feed). Messages and Got it are built in iOS 0.3.0. On the server, account deletion, report and block are done (`docs/store-requirements.md`); in the iOS app, report and block on messages are, and Delete account and the legal links aren't yet.
-4. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.
+3. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.

@@ -79,7 +79,26 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
+/// An action that can't be undone (Delete account): danger fill, white label.
+struct DangerButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.btBodyStrong)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Palette.onPrimary)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.horizontal, 16)
+            .background(Palette.danger, in: .rect(cornerRadius: 14))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.55)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
 extension ButtonStyle where Self == PrimaryButtonStyle { static var btPrimary: Self { .init() } }
+extension ButtonStyle where Self == DangerButtonStyle { static var btDanger: Self { .init() } }
 extension ButtonStyle where Self == RaisedButtonStyle { static var btRaised: Self { .init() } }
 extension ButtonStyle where Self == QuietButtonStyle { static var btQuiet: Self { .init() } }
 

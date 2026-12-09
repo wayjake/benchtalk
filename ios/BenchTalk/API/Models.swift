@@ -77,6 +77,9 @@ nonisolated enum FeatureID: String, Sendable {
     case messagesReportBlock = "messages.report-block"
     case announcementsGotIt = "announcements.got-it"
     case accountTerms = "account.terms"
+    case accountSettings = "account.settings"
+    case accountDelete = "account.delete"
+    case calendarFeed = "schedule.calendar-feed"
 }
 
 // MARK: Sign-in

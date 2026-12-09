@@ -131,6 +131,38 @@ struct APIClient: Sendable {
         let _: Empty = try await send("terms", method: "POST", body: ["version": version], signedIn: true)
     }
 
+    // MARK: Settings (account.settings, schedule.calendar-feed, account.delete)
+
+    func account() async throws(APIFailure) -> Account {
+        try await send("account", signedIn: true)
+    }
+
+    func updateName(_ name: String) async throws(APIFailure) -> Account {
+        try await send("account", method: "PATCH", body: ["name": name], signedIn: true)
+    }
+
+    func setNotification(_ kind: String, channel: NotificationChannel, on: Bool) async throws(APIFailure) -> Account {
+        try await send("account/notifications", method: "PUT", body: NotificationBody(kind: kind, channel: channel.rawValue, on: on), signedIn: true)
+    }
+
+    func resetCalendar() async throws(APIFailure) -> Account {
+        try await send("account/calendar/reset", method: "POST", body: [String: String](), signedIn: true)
+    }
+
+    func deletePlan() async throws(APIFailure) -> AccountDeletePlan {
+        try await send("account/delete", signedIn: true)
+    }
+
+    func deleteAccount() async throws(APIFailure) {
+        let _: Empty = try await send("account/delete", method: "POST", body: ["confirm": true], signedIn: true)
+    }
+
+    private nonisolated struct NotificationBody: Encodable, Sendable {
+        let kind: String
+        let channel: String
+        let on: Bool
+    }
+
     private nonisolated struct BlockBody: Encodable, Sendable {
         let userId: String
         let blocked: Bool
