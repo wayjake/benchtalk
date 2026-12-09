@@ -149,6 +149,63 @@ final class MessagesUITests: XCTestCase {
         XCTAssertTrue(appears(app.staticTexts["Reported"].firstMatch))
         XCTAssertTrue(app.buttons["Block Carlos"].exists)
         snapshot("29 Reported, offer to block")
-        app.buttons["Not now"].tap()
+
+        // Blocking hides their messages
+        app.buttons["Block Carlos"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 10), "A blocked person's messages are hidden")
+        snapshot("30 Blocked")
+
+        // Unblock from the account menu, and they come back
+        app.navigationBars.buttons.firstMatch.tap()
+        let menu = app.buttons["Menu"]
+        XCTAssertTrue(appears(menu))
+        menu.tap()
+        let blockedPeople = app.buttons["Blocked people"]
+        XCTAssertTrue(appears(blockedPeople, timeout: 5))
+        blockedPeople.tap()
+        let unblock = app.buttons["Unblock"].firstMatch
+        XCTAssertTrue(appears(unblock))
+        XCTAssertTrue(app.staticTexts["Carlos Rivera"].exists)
+        snapshot("31 Blocked people")
+        unblock.tap()
+        XCTAssertTrue(unblock.waitForNonExistence(timeout: 10))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(appears(teamChat))
+        teamChat.tap()
+        XCTAssertTrue(appears(question), "Unblocked, their messages show again")
+
+        // A reaction from the menu shows as a chip
+        question.press(forDuration: 1.0)
+        let thumbs = app.buttons["👍"].firstMatch
+        XCTAssertTrue(appears(thumbs, timeout: 5))
+        thumbs.tap()
+        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '👍 1'")).firstMatch
+        XCTAssertTrue(appears(chip), "The reaction shows under the message")
+        snapshot("32 Reacted")
+
+        // Your own message can be deleted in a private thread (not in the team chat, as on the web)
+        app.navigationBars.buttons.firstMatch.tap()
+        let coach = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortega'")).firstMatch
+        XCTAssertTrue(appears(coach))
+        coach.tap()
+        let composer = app.textViews["composer"].exists ? app.textViews["composer"] : app.textFields["composer"]
+        composer.tap()
+        composer.typeText("Wrong thread, sorry")
+        app.buttons["sendMessage"].tap()
+        let agree = app.buttons["agreeTerms"]
+        if agree.waitForExistence(timeout: 5) { agree.tap() }
+        let mine = app.staticTexts["Wrong thread, sorry"].firstMatch
+        XCTAssertTrue(appears(mine))
+        XCTAssertTrue(app.staticTexts["Sending…"].waitForNonExistence(timeout: 10))
+        mine.press(forDuration: 1.0)
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(appears(delete, timeout: 5))
+        delete.tap()
+        let confirm = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(appears(confirm, timeout: 5))
+        confirm.tap()
+        // With no replies under it, it's gone (a placeholder stays only for replies)
+        XCTAssertTrue(mine.waitForNonExistence(timeout: 10))
+        snapshot("33 Deleted")
     }
 }

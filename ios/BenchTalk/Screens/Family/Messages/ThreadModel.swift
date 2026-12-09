@@ -192,6 +192,8 @@ final class ThreadModel {
         guard let userId = sender.id else { return }
         do {
             try await app.call { () async throws(APIFailure) in try await app.api.setBlocked(userId, true) }
+            // The server leaves them out from now on; older pages already loaded too
+            messages.removeAll { $0.sender.id == userId }
             await load()
         } catch {
             actionError = error.message
