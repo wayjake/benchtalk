@@ -69,6 +69,7 @@ The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture 
 | `BenchTalk/Design/` | Colours (`Palette`, generated), type, and the shared views: buttons, cards, fields, chips, grounds, the lockup |
 | `BenchTalk/Screens/` | Launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet |
 | `BenchTalk/Screens/Family/` | The family side: the tab bar (`FamilyHome`), the Schedule tab with RSVPs and jobs (`ScheduleView`, `ScheduleModel`, `EventCard`, `EventActions`). Tabs not built yet open the web |
+| `BenchTalk/Screens/Family/Finances/` | The Finances tab: what the family owes, Pay on Venmo, Zelle details to copy, I sent a payment (`ClaimSheet`), invoices, shares and history. Money is whole cents, formatted and read in `API/Money.swift` |
 | `BenchTalk/Screens/Family/Todo/` | The To do tab: open and waiting tasks, Done and Undo, Show done (`TodoView`, `TodoModel`, kept by `FamilyHome` for the badge) |
 | `BenchTalk/Screens/Settings/` | Settings from the account menu, on both sides: name, notification switches, the calendar feed, Blocked people, Delete account (`SettingsView`, `SettingsModel`, `DeleteAccountView`) |
 | `BenchTalk/Screens/Family/Messages/` | The Messages tab: the list (`MessagesView`, `MessagesModel`), a conversation or a thread of replies (`ThreadView`, `ThreadModel`, with the outbox and polling), one message with its cards and menu (`MessageRow`), the terms sheet and Blocked people (`SafetyViews`) |

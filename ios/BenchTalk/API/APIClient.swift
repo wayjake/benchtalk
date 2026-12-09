@@ -76,6 +76,22 @@ struct APIClient: Sendable {
         try await send("family/tasks", method: "PUT", body: TaskDoneBody(taskId: taskId, playerIds: playerIds, done: done), signedIn: true)
     }
 
+    // MARK: Finances
+
+    func familyFinances() async throws(APIFailure) -> FamilyFinances {
+        try await send("family/finances", signedIn: true)
+    }
+
+    /// "I sent a payment". `clientKey` stays the same across retries, so a retry makes one claim.
+    func sendClaim(_ body: ClaimBody) async throws(APIFailure) -> FamilyFinances {
+        try await send("family/finances/claims", method: "POST", body: body, signedIn: true)
+    }
+
+    /// Cancel, while staff haven't confirmed it.
+    func cancelClaim(_ claimId: String) async throws(APIFailure) -> FamilyFinances {
+        try await send("family/finances/claims/\(claimId)", method: "DELETE", signedIn: true)
+    }
+
     // MARK: Messages
 
     func familyConversations() async throws(APIFailure) -> ConversationList {
