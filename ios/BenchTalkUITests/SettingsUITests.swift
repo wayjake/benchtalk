@@ -47,6 +47,50 @@ final class SettingsUITests: BenchTalkUITestCase {
         XCTAssertEqual(app.textFields["nameField"].value as? String, "Lin C. Chen")
     }
 
+    /// The coach home has Settings too, with the staff-only kinds, email
+    /// switches, a new calendar link, and who takes over their team.
+    @MainActor func testCoachSettings() {
+        signIn("coach@demo.benchtalk.app", family: false)
+        openSettings()
+        let name = app.textFields["nameField"]
+        XCTAssertTrue(appears(name))
+        name.tap()
+        name.typeText(" Jr")
+        app.buttons["saveName"].tap()
+        XCTAssertTrue(appears(app.staticTexts["Saved"].firstMatch))
+        XCTAssertTrue(app.navigationBars["Settings"].exists, "Settings stays open after /me reloads")
+
+        XCTAssertTrue(appears(app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Players dropping out'")).firstMatch))
+        let byEmail = app.switches["Venmo and Zelle payments to record by email"]
+        for _ in 0..<4 where !byEmail.isHittable { app.swipeUp() }
+        XCTAssertEqual(byEmail.value as? String, "1")
+        byEmail.switches.firstMatch.exists ? byEmail.switches.firstMatch.tap() : byEmail.tap()
+        XCTAssertTrue(appears(app.switches.matching(NSPredicate(format: "label == 'Venmo and Zelle payments to record by email' AND value == '0'")).firstMatch))
+        snapshot("48 Coach notifications")
+
+        for _ in 0..<4 where !app.buttons["Reset link"].isHittable { app.swipeUp() }
+        app.buttons["Reset link"].tap()
+        let makeNew = app.buttons["Make a new link"].firstMatch
+        XCTAssertTrue(appears(makeNew, timeout: 5))
+        makeNew.tap()
+        XCTAssertTrue(appears(app.buttons["Reset link"].firstMatch))
+        XCTAssertFalse(app.images["exclamationmark.circle"].exists, "No error banner")
+
+        app.swipeUp()
+        app.buttons["deleteAccount"].firstMatch.tap()
+        XCTAssertTrue(appears(app.staticTexts["Riverside Rockets passes to Priya Nair."].firstMatch))
+        snapshot("49 Coach delete account")
+        app.navigationBars["Delete account"].buttons.firstMatch.tap()
+
+        // Saved on the server: the email switch is still off after reopening
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        openSettings()
+        let again = app.switches["Venmo and Zelle payments to record by email"]
+        for _ in 0..<4 where !again.isHittable { app.swipeUp() }
+        XCTAssertEqual(again.value as? String, "0")
+        XCTAssertEqual(app.textFields["nameField"].value as? String, "Sam Ortega Jr")
+    }
+
     @MainActor func testFamilyDeletesTheirAccount() {
         signIn("erin.brooks@example.com")
         openSettings()

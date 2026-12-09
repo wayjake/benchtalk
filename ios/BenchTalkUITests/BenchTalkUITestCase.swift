@@ -36,7 +36,9 @@ class BenchTalkUITestCase: XCTestCase {
         return element.exists
     }
 
-    @MainActor func signIn(_ email: String) {
+    /// Signs in with a password and waits for the family tab bar, or for the
+    /// coach home (`family: false`), which has no Messages tab yet.
+    @MainActor func signIn(_ email: String, family: Bool = true) {
         app = XCUIApplication()
         app.launchArguments = ["-resetState"]
         if let base = ProcessInfo.processInfo.environment["BENCHTALK_API_BASE"] {
@@ -57,7 +59,7 @@ class BenchTalkUITestCase: XCTestCase {
         password.tap()
         password.typeText("Testing123")
         app.buttons["submit"].tap()
-        XCTAssertTrue(appears(app.tabBars.buttons["Messages"], timeout: 15))
+        XCTAssertTrue(appears(family ? app.tabBars.buttons["Messages"] : app.buttons["Menu"].firstMatch, timeout: 15))
     }
 
     /// The account menu's Settings. The prompt can swallow the first tap.

@@ -139,7 +139,9 @@ private struct SettingsContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Notifications").font(.btBodyStrong).foregroundStyle(Palette.ink)
-                    Text("Your choices apply everywhere you use BenchTalk. This app gets notifications in a later update; until then they come to the web app and by email.")
+                    Text(app.isOn(.accountPush)
+                         ? "Your choices apply everywhere you use BenchTalk."
+                         : "Your choices apply everywhere you use BenchTalk. Notifications on this phone come in a later update.")
                         .font(.btSmall).foregroundStyle(Palette.muted)
                 }
                 .padding(16)
@@ -212,7 +214,7 @@ private struct NotificationRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle(isOn: binding(.push, setting.push)) {
+            Toggle(isOn: binding(.push)) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(setting.label).font(.btBody).foregroundStyle(Palette.ink)
@@ -223,12 +225,12 @@ private struct NotificationRow: View {
                     }
                 }
             }
-            .disabled(setting.locked || model.pending.contains(model.key(setting.kind, .push)))
-            if let email = setting.email {
-                Toggle(isOn: binding(.email, email)) {
+            .disabled(setting.locked || model.isPending(setting, .push))
+            if setting.email != nil {
+                Toggle(isOn: binding(.email)) {
                     Text("Also by email").font(.btSmall).foregroundStyle(Palette.ink)
                 }
-                .disabled(model.pending.contains(model.key(setting.kind, .email)))
+                .disabled(model.isPending(setting, .email))
                 .accessibilityLabel("\(setting.label) by email")
             }
         }
@@ -237,8 +239,8 @@ private struct NotificationRow: View {
         .padding(.vertical, 12)
     }
 
-    private func binding(_ channel: NotificationChannel, _ value: Bool) -> Binding<Bool> {
-        Binding(get: { value }, set: { on in Task { await model.set(setting, channel, on: on) } })
+    private func binding(_ channel: NotificationChannel) -> Binding<Bool> {
+        Binding(get: { model.value(setting, channel) }, set: { on in Task { await model.set(setting, channel, on: on) } })
     }
 }
 
