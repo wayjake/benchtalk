@@ -23,7 +23,9 @@ struct ClaimSheet: View {
         _method = State(initialValue: team.claim?.method ?? methods.first?.id ?? "venmo")
     }
 
-    private var cents: Int? { Money.parse(amount).flatMap { $0 > 0 ? $0 : nil } }
+    /// The amount with this phone's decimal separator read as a point
+    private var typed: String { Money.normalized(amount, decimalSeparator: Locale.current.decimalSeparator ?? ".") }
+    private var cents: Int? { Money.parse(typed).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
         NavigationStack {
@@ -78,21 +80,26 @@ struct ClaimSheet: View {
                             .lineLimit(1...4)
                             .fieldFrame()
                             .accessibilityIdentifier("claimNote")
-                            .onChange(of: note) { _, new in if new.count > 300 { note = String(new.prefix(300)) } }
                     }
 
                     if let error { ErrorBanner(message: error) }
-
-                    Button {
-                        Task { await send() }
-                    } label: {
-                        BusyLabel(title: "Tell the coach", busy: sending)
-                    }
-                    .buttonStyle(.btPrimary)
-                    .disabled(cents == nil || sending)
-                    .accessibilityIdentifier("tellCoach")
                 }
                 .padding(20)
+            }
+            // Above the keyboard, so it's never hidden behind it
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    Task { await send() }
+                } label: {
+                    // The amount as understood, so a mistyped one shows before it's sent
+                    BusyLabel(title: cents.map { "Tell the coach: \(Money.format($0))" } ?? "Tell the coach", busy: sending)
+                }
+                .buttonStyle(.btPrimary)
+                .disabled(cents == nil || sending)
+                .accessibilityIdentifier("tellCoach")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.bar)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(ScreenGround())
@@ -110,7 +117,7 @@ struct ClaimSheet: View {
         sending = true
         defer { sending = false }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        error = await model.sendClaim(ClaimBody(teamId: team.teamId, amount: amount, method: method, note: trimmed.isEmpty ? nil : trimmed, clientKey: clientKey))
+        error = await model.sendClaim(ClaimBody(teamId: team.teamId, amount: typed, method: method, note: trimmed.isEmpty ? nil : trimmed, clientKey: clientKey))
         if error == nil { dismiss() }
     }
 }

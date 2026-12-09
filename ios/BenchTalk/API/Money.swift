@@ -32,6 +32,13 @@ nonisolated enum Money {
 
     private static func isDigit(_ char: Character) -> Bool { char.isASCII && char.isNumber }
 
+    /// What was typed, with the phone's decimal separator read as a point:
+    /// where it's a comma the decimal pad has no point, and "85,50" would
+    /// otherwise read as $8,550.00 (commas are thousands to the server).
+    static func normalized(_ typed: String, decimalSeparator: String) -> String {
+        decimalSeparator == "," ? typed.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".") : typed
+    }
+
     /// Dollars as typed ("85", "85.5", "$1,234.56", ".50") in cents, or nil
     /// for anything else (three decimals, a sign, letters); as parseCents.
     static func parse(_ input: String) -> Int? {

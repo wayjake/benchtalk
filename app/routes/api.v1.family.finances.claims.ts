@@ -18,7 +18,8 @@ const Body = z.object({
   // Dollars as typed ("85" or "85.50"), read without floats like the web form
   amount: z.string().max(20),
   method: z.enum(PAYMENT_METHODS),
-  note: z.string().max(300).nullish(),
+  // Kept to 300 characters by createClaim, so a long one is cut, not refused
+  note: z.string().max(2000).nullish(),
   clientKey: z.string().trim().min(8).max(100),
 });
 

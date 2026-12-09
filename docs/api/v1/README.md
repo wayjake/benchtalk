@@ -202,7 +202,7 @@ What the family owes the team, how to pay it, and what they've paid, the same as
 
 #### `POST /family/finances/claims`
 
-`{ "teamId", "amount", "method", "note", "clientKey" }` → `201`, the finances as `GET` returns them. "I sent a payment": nothing posts until staff confirm the money arrived; staff get an alert. `amount` is dollars as typed (`"85"`, `"85.50"`, `"$1,234.56"`), read without floats; `method` is a `methods` id; `note` (up to 300) is for the coach. Make `clientKey` (8 to 100 characters) once when the form opens and send the same one on a retry, so a retry makes one claim. A bad amount is `400 bad_request` with a message to show; a team they have no kids on is `404`.
+`{ "teamId", "amount", "method", "note", "clientKey" }` → `201`, the finances as `GET` returns them. "I sent a payment": nothing posts until staff confirm the money arrived; staff get an alert. `amount` is dollars as typed (`"85"`, `"85.50"`, `"$1,234.56"`), read without floats; `method` is a `methods` id; `note` is for the coach; past 300 characters it's cut. Make `clientKey` (8 to 100 characters) once when the form opens and send the same one on a retry, so a retry makes one claim. A bad amount is `400 bad_request` with a message to show; a team they have no kids on is `404`.
 
 #### `DELETE /family/finances/claims/:claimId`
 

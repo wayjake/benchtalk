@@ -29,6 +29,13 @@ final class FinancesTests: XCTestCase {
         XCTAssertNil(Money.parse("99999999999999999999"))
     }
 
+    func testACommaForTheDecimalPoint() {
+        XCTAssertEqual(Money.parse(Money.normalized("85,50", decimalSeparator: ",")), 8550, "Not $8,550.00")
+        XCTAssertEqual(Money.parse(Money.normalized("1.234,56", decimalSeparator: ",")), 123_456)
+        XCTAssertEqual(Money.parse(Money.normalized("85.50", decimalSeparator: ".")), 8550)
+        XCTAssertEqual(Money.parse(Money.normalized("1,234.56", decimalSeparator: ".")), 123_456)
+    }
+
     func testFormatting() {
         XCTAssertEqual(Money.format(10235), "$102.35")
         XCTAssertEqual(Money.format(123_456_789), "$1,234,567.89")
@@ -53,7 +60,9 @@ final class FinancesTests: XCTestCase {
         let venmo = try XCTUnwrap(team.pay.accounts.first(where: \.isVenmo))
         XCTAssertEqual(venmo.payURL?.host(), "venmo.com")
         XCTAssertNil(team.pay.accounts.first(where: \.isZelle)?.payURL, "Zelle has nothing to open")
-        XCTAssertEqual(team.claim?.suggestedCents, team.owedCents)
+        let pending = try XCTUnwrap(team.pending.first, "The fixture has a payment waiting for the coach")
+        XCTAssertEqual(pending.methodLabel, "Zelle")
+        XCTAssertEqual(team.claim?.suggestedCents, team.owedCents - pending.amountCents, "What's owed beyond what they said they sent")
         XCTAssertEqual(Set(team.history.map(\.id)).count, team.history.count, "Rows have their own ids")
         XCTAssertTrue(team.history.contains { $0.amountCents < 0 && $0.text.hasPrefix("You paid") })
         XCTAssertTrue(team.invoices.contains { $0.status == "partPaid" && $0.isOpen })
