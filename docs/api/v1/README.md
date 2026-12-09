@@ -164,6 +164,23 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 → `204`. Everything in the conversation, replies too, counts as read. Call it when the person is looking at the thread (on opening it, and when new messages arrive while it's on screen), never from a background refresh.
 
+### To do (signed in)
+
+What the coaches asked the family to do (forms, fees, sign-ups), the same as the web's To do tab. Staff tasks come with the coach side.
+
+#### `GET /family/tasks`
+
+→ `200 { "today", "justMe", "multipleTeams", "open", "tasks": [...] }`. Fixture: `family-tasks.json` (Maria Lopez, two kids).
+- `tasks` are in due date order, tasks with no due date last, and include ones already done; show `open` and `waiting` first and keep `done` behind a "Show done". Someone with no kids gets an empty list.
+- Each task is `{ "id", "taskId", "teamId", "teamName", "title", "details", "link", "dueDate", "coachConfirms", "state", "confirmed", "playerIds", "kidNames" }`. A task for every family shows once per kid unless the coach made it once per family, so key rows on `id`, never `taskId`.
+- `state`: `open` (nothing yet), `waiting` (the family checked it and a coach has to confirm it; say "Waiting for the coach to confirm"), or `done`. `confirmed` means a coach checked it, and the family can't take that back: show no Undo.
+- `kidNames` are first names, empty when the task is for all of the family's kids on that team. Show `teamName` only when `multipleTeams`. `justMe` (only adult teams) means say "you" rather than "your family".
+- `dueDate` is `YYYY-MM-DD`, shown only while the task is open, and overdue when before `today` (the server's date, so the app agrees with the web). `details` and `link` are shown until it's done; `link` is always `http(s)`.
+
+#### `PUT /family/tasks`
+
+`{ "taskId", "playerIds", "done": true | false }` with a row's own `taskId` and `playerIds` → `200`, the list as `GET` returns it. `done: true` is the family's Done, `false` takes their check back (it leaves a coach's confirmation). Someone else's kids, kids on different teams or a task that's gone is `400 bad_request` with a message to show; reload the list then.
+
 ### Settings (signed in)
 
 The person's own settings, the same as the web's Settings page. Team settings come with the coach side.

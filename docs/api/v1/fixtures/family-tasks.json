@@ -1,0 +1,102 @@
+{
+  "today": "2026-12-09",
+  "justMe": false,
+  "multipleTeams": false,
+  "open": 3,
+  "tasks": [
+    {
+      "id": "01a25c7d-b4e6-702b-b206-def4791b8a3c:01a25c7d-b454-704b-8a0e-ec1a0fe94343,01a25c7d-b466-7046-9cd1-cac7376db6dc",
+      "taskId": "01a25c7d-b4e6-702b-b206-def4791b8a3c",
+      "teamId": "01a25c7d-b450-707d-9be5-c8bc54347551",
+      "teamName": "Riverside Rockets",
+      "title": "Sign the player code of conduct",
+      "details": null,
+      "link": "https://example.com/code-of-conduct",
+      "dueDate": "2026-11-20",
+      "coachConfirms": false,
+      "state": "open",
+      "confirmed": false,
+      "playerIds": [
+        "01a25c7d-b454-704b-8a0e-ec1a0fe94343",
+        "01a25c7d-b466-7046-9cd1-cac7376db6dc"
+      ],
+      "kidNames": []
+    },
+    {
+      "id": "01a25c7d-b4eb-7045-b62a-5a34147931e7:01a25c7d-b454-704b-8a0e-ec1a0fe94343",
+      "taskId": "01a25c7d-b4eb-7045-b62a-5a34147931e7",
+      "teamId": "01a25c7d-b450-707d-9be5-c8bc54347551",
+      "teamName": "Riverside Rockets",
+      "title": "Pay the $85 uniform fee",
+      "details": "Venmo @rockets-team or cash at practice.",
+      "link": null,
+      "dueDate": "2026-12-05",
+      "coachConfirms": true,
+      "state": "waiting",
+      "confirmed": false,
+      "playerIds": [
+        "01a25c7d-b454-704b-8a0e-ec1a0fe94343"
+      ],
+      "kidNames": [
+        "Ava"
+      ]
+    },
+    {
+      "id": "01a25c7d-b4eb-7045-b62a-5a34147931e7:01a25c7d-b466-7046-9cd1-cac7376db6dc",
+      "taskId": "01a25c7d-b4eb-7045-b62a-5a34147931e7",
+      "teamId": "01a25c7d-b450-707d-9be5-c8bc54347551",
+      "teamName": "Riverside Rockets",
+      "title": "Pay the $85 uniform fee",
+      "details": "Venmo @rockets-team or cash at practice.",
+      "link": null,
+      "dueDate": "2026-12-05",
+      "coachConfirms": true,
+      "state": "open",
+      "confirmed": false,
+      "playerIds": [
+        "01a25c7d-b466-7046-9cd1-cac7376db6dc"
+      ],
+      "kidNames": [
+        "Ruby"
+      ]
+    },
+    {
+      "id": "01a25c7d-b4ef-7080-8502-cdcf960a92f8:01a25c7d-b454-704b-8a0e-ec1a0fe94343",
+      "taskId": "01a25c7d-b4ef-7080-8502-cdcf960a92f8",
+      "teamId": "01a25c7d-b450-707d-9be5-c8bc54347551",
+      "teamName": "Riverside Rockets",
+      "title": "Upload a copy of your player's birth certificate",
+      "details": "Needed for tournament check-in.",
+      "link": null,
+      "dueDate": "2026-12-08",
+      "coachConfirms": false,
+      "state": "done",
+      "confirmed": false,
+      "playerIds": [
+        "01a25c7d-b454-704b-8a0e-ec1a0fe94343"
+      ],
+      "kidNames": [
+        "Ava"
+      ]
+    },
+    {
+      "id": "01a25c7d-b4ef-7080-8502-cdcf960a92f8:01a25c7d-b466-7046-9cd1-cac7376db6dc",
+      "taskId": "01a25c7d-b4ef-7080-8502-cdcf960a92f8",
+      "teamId": "01a25c7d-b450-707d-9be5-c8bc54347551",
+      "teamName": "Riverside Rockets",
+      "title": "Upload a copy of your player's birth certificate",
+      "details": "Needed for tournament check-in.",
+      "link": null,
+      "dueDate": "2026-12-08",
+      "coachConfirms": false,
+      "state": "open",
+      "confirmed": false,
+      "playerIds": [
+        "01a25c7d-b466-7046-9cd1-cac7376db6dc"
+      ],
+      "kidNames": [
+        "Ruby"
+      ]
+    }
+  ]
+}
