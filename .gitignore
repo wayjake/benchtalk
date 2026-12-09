@@ -23,3 +23,6 @@
 
 # Demo feed photos, copied in by scripts/demo/seed.ts
 /public/demo/
+
+# Local scratch files (rosters, letters, cards): never committed
+tmp/

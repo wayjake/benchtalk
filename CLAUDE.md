@@ -14,7 +14,8 @@ Planned work is in `docs/roadmap.md`: onboarding for clubs and leagues, coaches,
 - **React Router v7** - Full-stack React framework with server-side rendering
 - **TypeScript** - Full type safety with auto-generated route types
 - **Vite** - Build tool and dev server with HMR
-- **Node.js 20+** - Server runtime
+- **Node.js** - Server runtime. `npm test` and `npm run trees` run `.ts` files with Node's built-in type stripping, so they need Node 22.18+ (or 23.6+)
+- `README.md` is from the AYSO Game Day days (Node 18, `db:push`); trust this file over it
 
 ### Database Layer
 - **Drizzle ORM** - Type-safe database toolkit with schema inference
@@ -36,10 +37,10 @@ Planned work is in `docs/roadmap.md`: onboarding for clubs and leagues, coaches,
 - **Design system: `docs/design-system/`** (start with `ABOUT.md`), a local copy of the BenchTalk brand guide: voice, color, type, logo and components. Before picking a color for anything new, read `color-guide.md` ("Choosing a colour"): what a thing is decides its color (action `primary`, status `success`/`warning`/`danger`, type `game` (plum)/`practice` (teal), picture `pitch`, decoration `coral`), otherwise neutral.
 - Colors are tokens in `app/app.css` `@theme` (`bg-surface`, `text-muted`, `bg-game text-on-game`, ...), matching `docs/design-system/tokens.json`. Never a hex value or a stock Tailwind color in code; emails take hex from `app/utils/email-colors.ts`. `app/utils/colors.test.ts` enforces both.
 - One light theme: royal blue `primary` (#2251C4) for actions and the logo, coral for decoration only. The AYSO-era red and cyan are retired.
+- Event date tiles: `<DateTile kind="game" | "practice" | "other">`. The old `var(--primary)`-style aliases in `:root` still exist for legacy code; don't add new uses.
 
 ### File Uploads & AI
 - **UploadThing** - Image and video upload and CDN hosting (smaller copies are made in the browser before upload)
-- **OpenAI API** - AI-powered lineup generation and transcription
 - **OpenAI** - AI Assistant Coach: lineup suggestions (`api/ai-lineup/route-openai-hybrid.ts`) and voice transcription (Whisper). The Anthropic SDK clients in `api/ai-lineup/` belong to older approaches that are commented out
 - **OpenRouter** - Roster import calls Claude through OpenRouter's OpenAI-compatible API (the `openai` package with OpenRouter's base URL), with `OPENROUTER_API_KEY`
 
@@ -61,7 +62,7 @@ app/
 │   ├── index.ts           # Database client with Turso/SQLite fallback
 │   └── seed.ts            # Database seeding script
 ├── hooks/                 # Custom React hooks
-├── routes/                # Route modules (file-based routing)
+├── routes/                # Route modules (config-based: each one is listed in routes.ts)
 ├── server/                # Server-side utilities
 ├── utils/
 │   ├── auth.server.ts     # Authentication utilities
@@ -74,6 +75,8 @@ app/
 └── sessions.server.ts     # Session management
 docs/design-system/        # BenchTalk brand guide (start with ABOUT.md)
 docs/roadmap.md            # Onboarding roadmap: phases and open decisions
+docs/logging.md            # Server logs (logEvent, timedRoute) and browser reports (/api/client-log); how to search them on Vercel
+docs/api/v1/, native-app.md, store-requirements.md  # Native app API contract, plan, store checklist (see 22g, 22h)
 drizzle/                   # Migrations and journal
 ios/                       # iOS app (SwiftUI, xcodegen): build, run and test in ios/README.md
 mcp/                       # Roster import and tasks MCP server (see Key Files)
@@ -113,7 +116,7 @@ npm run db:prod:studio   # Open Drizzle Studio for production
 ### Tables, by feature
 1. **users** - Authentication and user profiles
    - Fields: id, email, password (bcrypt hashed), role, teamName, gameFormat, region, timestamps
-   - Roles: coach, admin, assistant-coach
+   - Roles: coach, admin, assistant-coach, parent. Signup writes `coach` or `parent`, but team access never comes from this column (see 11, 11b). `admin` is BenchTalk's own: it can set `sendingEmail`, gets `/clubs` leads and sees inbound email that matched no team
 
 2. **teams** - Team information and settings
    - Fields: id, name, coachId, format (7v7/9v9/11v11), ageGroup, season, region, timestamps
@@ -279,8 +282,13 @@ export default function Component({ loaderData }: Route.ComponentProps) {
 ```
 
 ### Current Route Structure
+The main pages; `app/routes.ts` is the full list (the JSON API under `/api/v1/*` is in 22g).
 ```
 / - Homepage
+/start - Get started: pick coach, parent or player, or league/club
+/clubs - Lead form for leagues and clubs (stored, emailed to admins)
+/invite/:code - Staff invite (coach, assistant coach, team manager)
+/guest-ended - Where a guest family lands once their guest access is over (11e)
 /user/signup - Registration
 /user/login - Login
 /user/logout - Logout
@@ -290,6 +298,9 @@ export default function Component({ loaderData }: Route.ComponentProps) {
 /user/magic-link/:token - Confirm and sign in (creates the parent account on first use)
 /api/uploadthing - File upload handler
 /api/ai-lineup - AI lineup generation
+/api/roster-import - AI roster import from a CSV, PDF or photo
+/api/realtime/token - Ably token for the channels this person can read
+/api/client-log - Browser error and slow-navigation reports (docs/logging.md)
 /public/game/:id - Public game view (no auth)
 /delete-account - Delete your account (Google Play's web link; sign in first)
 /changelog - What's new, linked from the home page footer. Entries live in `app/utils/changelog.ts`
@@ -327,10 +338,14 @@ export default function Component({ loaderData }: Route.ComponentProps) {
     /dashboard/team/:teamCode/roster/player/:playerId/edit - Edit player
     /dashboard/team/:teamCode/games - Games list
     /dashboard/team/:teamCode/games/new - Create game
+    /dashboard/team/:teamCode/games/:gameId/edit - Edit a game
     /dashboard/team/:teamCode/games/:gameId/lineup - Lineup planner ⭐
-    /dashboard/team/:teamCode/rotations - Rotation overview
+    /dashboard/team/:teamCode/games/:gameId/game-card - Printable game card
     /dashboard/team/:teamCode/player/remove - Remove player
+    /dashboard/team/:teamCode/contacts - Player and team contacts (new, :contactId/edit)
+    /dashboard/team/:teamCode/settings - Team details, arrival times, staff
     /dashboard/team/:teamCode/families - Invite parents, see who has joined
+    /dashboard/team/:teamCode/families/edit - Edit one household (11c)
     /dashboard/team/:teamCode/practices/new - One practice or a weekly series
     /dashboard/team/:teamCode/practices/:practiceId/edit - Edit, cancel, delete (one or rest of series)
     /dashboard/team/:teamCode/rsvps/:eventType/:eventId - The event page: its jobs (add, assign, remind) and who's coming; answer for a family; remind non-responders
@@ -481,38 +496,8 @@ export async function action({ request }: Route.ActionArgs) {
 }
 ```
 
-### 4. Type Safety
-- Route types auto-generated with `react-router typegen`
-- Drizzle infers types from schema: `User`, `Player`, `Game`, etc.
-- Import route types: `import type { Route } from "./+types/routename"`
-- Always run `npm run typecheck` after route or schema changes
-
-### 5. Data Loading Pattern
-```typescript
-// Server-side (loader)
-const players = await db.query.players.findMany({
-  where: eq(players.teamId, teamId),
-});
-return data({ players });
-
-// Client-side (component)
-export default function Component({ loaderData }: Route.ComponentProps) {
-  const { players } = loaderData;
-  // Use players...
-}
-```
-
-### 6. Image URL Helpers
-Always use `getImageUrl()` helper for player images:
-```typescript
-import { getImageUrl } from '~/utils/image';
-
-// In component
-const imageUrl = getImageUrl(player.profilePicture);
-```
-
-### 7. Colors
-Use the token utilities from `app/app.css` (`bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `bg-primary text-on-primary`, `bg-warning-soft text-warning`, ...), chosen by `docs/design-system/color-guide.md`. Event date tiles: `<DateTile kind="game" | "practice" | "other">`. The old `var(--primary)`-style aliases in `:root` still exist for legacy code; don't add new uses.
+### 4. Image URL Helpers
+Always use `getImageUrl()` from `~/utils/image` for player images (`getImageUrl(player.profilePicture)`).
 
 ## Environment Variables
 
@@ -547,9 +532,7 @@ REPORTS_EMAIL=safety@your-domain     # Where content reports are emailed (modera
 ## Testing & Quality Assurance
 
 ### Test User Account
-For testing authenticated features:
-- **Email**: jake@dubsado.com
-- **Password**: Testing123
+`jake@dubsado.com` / `Testing123` (the other local test logins are under Database environments).
 
 ### Unit tests
 - `npm test` runs `node --test 'app/**/*.test.ts'` with Node's own type stripping, no installs needed. A GitHub Action (`.github/workflows/test.yml`) runs it on every pull request and on pushes to `preview` and `main`.
@@ -567,15 +550,6 @@ For testing authenticated features:
    - Confirm responsive grid layouts adapt correctly
    - Validate navigation menu behavior
    - Test form field layouts and spacing
-
-## Common Issues & Solutions
-
-1. **Route not found**: Check route configuration in `/app/routes.ts` and ensure route file exists
-2. **TypeScript errors**: Run `react-router typegen` to generate route types
-3. **SSR hydration mismatch**: Check for browser-only code in components (use `useEffect` for client-only code)
-4. **Authentication errors**: Ensure `SESSION_SECRET` is set in environment
-5. **UploadThing errors**: Ensure `UPLOADTHING_TOKEN` is set in environment
-6. **Type errors after route changes**: Run `npm run typecheck` to regenerate types
 
 ## Deployment
 
@@ -606,36 +580,6 @@ build/
 1. Edit `/app/utils/formations.ts` and add the formation at the **end** of its format's set
 2. Each quarter's formation is saved in `game.notes` as an index into that set, so inserting or reordering shifts every saved lineup's formation
 3. To make it the default, set it in `defaultFormationKeys` (read via `getDefaultFormationIndex()`)
-
-### Creating protected routes
-```typescript
-export async function loader({ request }: Route.LoaderArgs) {
-  const user = await getUser(request); // Auto-redirects if not authenticated
-  // ... rest of loader
-}
-```
-
-### Handling form submissions with multiple actions
-```typescript
-export async function action({ request }: Route.ActionArgs) {
-  const formData = await request.formData();
-  const _action = formData.get('_action');
-
-  switch (_action) {
-    case 'create':
-      // Handle create
-      break;
-    case 'update':
-      // Handle update
-      break;
-    case 'delete':
-      // Handle delete
-      break;
-  }
-
-  return data({ success: true });
-}
-```
 
 ## Key Files Reference
 
