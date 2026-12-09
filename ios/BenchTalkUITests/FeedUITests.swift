@@ -89,7 +89,7 @@ final class FeedUITests: BenchTalkUITestCase {
     /// Two posts a page, so the demo's five take three pages; Raj's two photos
     /// swipe; blocking Raj from his post takes his posts away, and unblocking
     /// in Settings brings them back.
-    @MainActor func testPagingSwipingAndBlocking() {
+    @MainActor func testPagingSwipingAndBlocking() throws {
         signIn("maria.lopez@example.com", arguments: ["-feedPageSize", "2"])
         openFeed()
         let rajs = app.staticTexts["Raj Patel Season opener vibes ☀️"]
@@ -114,7 +114,13 @@ final class FeedUITests: BenchTalkUITestCase {
         snapshot("74 Two photos")
         XCTAssertEqual(swiped, .completed, "Still on \(photos.value ?? "nothing")")
 
-        // Report Raj's post, then block him from it
+        // Open Raj's post, report it there, then block him from it
+        // From his comment count: his is the last post
+        let counts = app.buttons.matching(identifier: "comments").allElementsBoundByIndex
+        let his = try XCTUnwrap(counts.last)
+        for _ in 0..<4 where !his.isHittable { app.swipeUp() }
+        his.tap()
+        XCTAssertTrue(appears(app.descendants(matching: .any)["commentBox"]), "On Raj's post")
         app.buttons["More for Raj's post"].tap()
         app.buttons["Report post"].tap()
         let reason = app.buttons["Something else"]
@@ -123,6 +129,9 @@ final class FeedUITests: BenchTalkUITestCase {
         let block = app.alerts.buttons["Block Raj"]
         XCTAssertTrue(appears(block))
         block.tap()
+        // Back on the feed (not "This post was deleted"), without his post
+        XCTAssertTrue(appears(app.staticTexts["Sam Ortega Team huddle before the Harbor Eagles game. Proud of this group."]), "Back on the feed")
+        XCTAssertFalse(app.staticTexts["This post was deleted"].exists)
         XCTAssertTrue(rajs.waitForNonExistence(timeout: 10), "Blocked: his post leaves the feed")
 
         // Unblock in Settings, and he's back

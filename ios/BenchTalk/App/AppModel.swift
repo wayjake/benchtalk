@@ -198,8 +198,8 @@ final class AppModel {
 
     // MARK: Blocks
 
-    /// Goes up whenever someone is unblocked in Settings, so lists already on
-    /// screen (the feed) reload and their posts come back.
+    /// Goes up whenever someone is blocked in a chat or unblocked in Settings,
+    /// so lists already loaded (the feed) reload without or with them.
     private(set) var blocksVersion = 0
 
     func blocksChanged() { blocksVersion += 1 }

@@ -56,8 +56,10 @@ final class FeedModel {
             let page = try await app.call { () async throws(APIFailure) in try await app.api.feed(before: oldest, limit: Self.pageSize) }
             // A refresh while this was on its way replaced the list: this page no longer follows it
             guard posts.last?.id == oldest else { return }
+            let before = posts.count
             posts = Self.appending(page.posts, to: posts)
-            hasMore = page.hasMore
+            // A page that adds nothing would have the spinner ask forever
+            hasMore = page.hasMore && posts.count > before
             pageFailed = false
         } catch {
             pageFailed = true
