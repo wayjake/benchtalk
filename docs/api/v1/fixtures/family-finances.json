@@ -1,0 +1,268 @@
+{
+  "multipleTeams": false,
+  "methods": [
+    {
+      "id": "venmo",
+      "label": "Venmo"
+    },
+    {
+      "id": "zelle",
+      "label": "Zelle"
+    },
+    {
+      "id": "card",
+      "label": "Credit card"
+    },
+    {
+      "id": "cash",
+      "label": "Cash"
+    },
+    {
+      "id": "check",
+      "label": "Check"
+    },
+    {
+      "id": "other",
+      "label": "Other"
+    }
+  ],
+  "teams": [
+    {
+      "teamId": "01a25cb8-4fdc-7076-88a7-37585d0740a6",
+      "teamName": "Riverside Rockets",
+      "owedCents": 16600,
+      "dueBackCents": 0,
+      "nothingYet": false,
+      "pay": {
+        "note": "Riverside Rockets · ref JYRUU",
+        "accounts": [
+          {
+            "id": "01a25cb8-5091-7036-9ba4-9476f8dc9630",
+            "provider": "venmo",
+            "handle": "rockets-team",
+            "name": "Dana Wells",
+            "label": "@rockets-team",
+            "payUrl": "https://venmo.com/rockets-team?txn=pay&amount=166.00&note=Riverside%20Rockets%20%C2%B7%20ref%20JYRUU&audience=private"
+          },
+          {
+            "id": "01a25cb8-5091-7037-a38c-a16a0ac6dc83",
+            "provider": "zelle",
+            "handle": "dana@demo.benchtalk.app",
+            "name": "Dana Wells",
+            "label": "dana@demo.benchtalk.app",
+            "payUrl": null
+          }
+        ]
+      },
+      "pending": [
+        {
+          "id": "01a25cb8-51c1-707b-9f8b-d0523d836539",
+          "amountCents": 5000,
+          "method": "zelle",
+          "methodLabel": "Zelle",
+          "createdAt": "2026-12-09 21:31:53"
+        }
+      ],
+      "claim": {
+        "suggestedCents": 11600,
+        "method": "venmo"
+      },
+      "invoices": [
+        {
+          "id": "01a25cb8-50ce-7026-9230-b4d83f087c45",
+          "number": 12,
+          "issuedOn": "2026-12-09",
+          "totalCents": 22600,
+          "paidCents": 6000,
+          "remainingCents": 16600,
+          "status": "partPaid",
+          "label": "$166.00 left",
+          "lines": [
+            {
+              "id": "01a25cb8-50ce-7026-9230-b4d83f087c45:0",
+              "label": "Share of Winter Kickoff Cup entry (Ava)",
+              "amountCents": 9200,
+              "refundableText": "$33.33 refundable*"
+            },
+            {
+              "id": "01a25cb8-50ce-7026-9230-b4d83f087c45:1",
+              "label": "Share of Winter Kickoff Cup entry (Ruby)",
+              "amountCents": 9200,
+              "refundableText": "$33.33 refundable*"
+            },
+            {
+              "id": "01a25cb8-50ce-7026-9230-b4d83f087c45:2",
+              "label": "Share of Team hoodies (Ava)",
+              "amountCents": 4200,
+              "refundableText": null
+            }
+          ],
+          "footnote": "*Up to $66.66 of this could come back to you later, like a deposit returned to the team. It isn't guaranteed."
+        },
+        {
+          "id": "01a25cb8-50a0-7031-bcbb-ed4a892c47b4",
+          "number": 1,
+          "issuedOn": "2026-12-09",
+          "totalCents": 12000,
+          "paidCents": 12000,
+          "remainingCents": 0,
+          "status": "paid",
+          "label": "Paid",
+          "lines": [
+            {
+              "id": "01a25cb8-50a0-7031-bcbb-ed4a892c47b4:0",
+              "label": "Share of Fall referee fees (Ava)",
+              "amountCents": 6000,
+              "refundableText": null
+            },
+            {
+              "id": "01a25cb8-50a0-7031-bcbb-ed4a892c47b4:1",
+              "label": "Share of Fall referee fees (Ruby)",
+              "amountCents": 6000,
+              "refundableText": null
+            }
+          ],
+          "footnote": null
+        }
+      ],
+      "shares": [
+        {
+          "id": "01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:01a25cb8-5092-7003-a909-bd06f0e06ff7",
+          "itemName": "Fall referee fees",
+          "details": "Referees for 8 regular season games.",
+          "kidName": "Ava",
+          "chargedCents": 6000,
+          "remainingCents": 0,
+          "coveredCents": 0,
+          "refundedCents": 0,
+          "status": "paid",
+          "label": "Paid",
+          "dueDate": null,
+          "refundableText": null
+        },
+        {
+          "id": "01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:01a25cb8-50c3-7044-ae3d-65c8c5994e52",
+          "itemName": "Winter Kickoff Cup entry",
+          "details": "Entry fee plus a $400 referee deposit that comes back after the cup.",
+          "kidName": "Ava",
+          "chargedCents": 9200,
+          "remainingCents": 3200,
+          "coveredCents": 0,
+          "refundedCents": 0,
+          "status": "owed",
+          "label": "$32.00 left",
+          "dueDate": "2026-12-10",
+          "refundableText": "$400.00 of the $1,100.00 total can come back. Whatever does is shared out when the coach settles up."
+        },
+        {
+          "id": "01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:01a25cb8-50c7-702c-8642-9fe0c38d494c",
+          "itemName": "Team hoodies",
+          "details": "Optional. Navy, name on the back.",
+          "kidName": "Ava",
+          "chargedCents": 4200,
+          "remainingCents": 4200,
+          "coveredCents": 0,
+          "refundedCents": 0,
+          "status": "owed",
+          "label": "$42.00 left",
+          "dueDate": null,
+          "refundableText": null
+        },
+        {
+          "id": "01a25cb8-4ff0-7010-9798-ff27552a0b0c:01a25cb8-5092-7003-a909-bd06f0e06ff7",
+          "itemName": "Fall referee fees",
+          "details": "Referees for 8 regular season games.",
+          "kidName": "Ruby",
+          "chargedCents": 6000,
+          "remainingCents": 0,
+          "coveredCents": 0,
+          "refundedCents": 0,
+          "status": "paid",
+          "label": "Paid",
+          "dueDate": null,
+          "refundableText": null
+        },
+        {
+          "id": "01a25cb8-4ff0-7010-9798-ff27552a0b0c:01a25cb8-50c3-7044-ae3d-65c8c5994e52",
+          "itemName": "Winter Kickoff Cup entry",
+          "details": "Entry fee plus a $400 referee deposit that comes back after the cup.",
+          "kidName": "Ruby",
+          "chargedCents": 9200,
+          "remainingCents": 9200,
+          "coveredCents": 0,
+          "refundedCents": 0,
+          "status": "owed",
+          "label": "$92.00 left",
+          "dueDate": "2026-12-10",
+          "refundableText": "$400.00 of the $1,100.00 total can come back. Whatever does is shared out when the coach settles up."
+        }
+      ],
+      "history": [
+        {
+          "id": "01a25cb8-50cc-7086-bd61-9c57caa2fc4e:01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:0",
+          "text": "Share of Team hoodies",
+          "memo": null,
+          "kidName": "Ava",
+          "occurredOn": "2026-12-09",
+          "amountCents": 4200
+        },
+        {
+          "id": "01a25cb8-50cb-7030-868a-7c52b17aee0b:01a25cb8-4ff0-7010-9798-ff27552a0b0c:1",
+          "text": "Share of Winter Kickoff Cup entry",
+          "memo": null,
+          "kidName": "Ruby",
+          "occurredOn": "2026-12-09",
+          "amountCents": 9200
+        },
+        {
+          "id": "01a25cb8-50cb-7030-868a-7c52b17aee0b:01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:2",
+          "text": "Share of Winter Kickoff Cup entry",
+          "memo": null,
+          "kidName": "Ava",
+          "occurredOn": "2026-12-09",
+          "amountCents": 9200
+        },
+        {
+          "id": "01a25cb8-50c2-7061-a70e-446a374c8717:01a25cb8-4ff0-7010-9798-ff27552a0b0c:3",
+          "text": "You paid · Venmo",
+          "memo": null,
+          "kidName": "Ruby",
+          "occurredOn": "2026-11-24",
+          "amountCents": -6000
+        },
+        {
+          "id": "01a25cb8-50c2-7061-a70e-446a374c8717:01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:4",
+          "text": "You paid · Venmo",
+          "memo": null,
+          "kidName": "Ava",
+          "occurredOn": "2026-11-24",
+          "amountCents": -6000
+        },
+        {
+          "id": "01a25cb8-50b4-700d-ab25-e9859620e04e:01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:5",
+          "text": "You paid · Venmo",
+          "memo": null,
+          "kidName": "Ava",
+          "occurredOn": "2026-11-21",
+          "amountCents": -6000
+        },
+        {
+          "id": "01a25cb8-509d-704d-b124-a180b92842e7:01a25cb8-4ff0-7010-9798-ff27552a0b0c:6",
+          "text": "Share of Fall referee fees",
+          "memo": null,
+          "kidName": "Ruby",
+          "occurredOn": "2026-12-09",
+          "amountCents": 6000
+        },
+        {
+          "id": "01a25cb8-509d-704d-b124-a180b92842e7:01a25cb8-4fe0-7023-9e0b-8db9143fb6eb:7",
+          "text": "Share of Fall referee fees",
+          "memo": null,
+          "kidName": "Ava",
+          "occurredOn": "2026-12-09",
+          "amountCents": 6000
+        }
+      ]
+    }
+  ]
+}

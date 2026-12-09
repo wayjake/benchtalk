@@ -476,3 +476,35 @@ export function maxReducible(s: ItemStatus | undefined): Cents {
   if (!s) return 0;
   return Math.max(0, s.charged - s.covered - s.credited);
 }
+
+// What a line on someone's account says: "Share of Fall referee fees",
+// "Payment · Venmo". The family side words payments as "You paid" or
+// "Payment received" (family-finances.ts).
+export function memberLineText(row: { kind: TxnKind; itemName: string | null; fundName: string | null; method: PaymentMethod | null }) {
+  const item = row.itemName ?? "Team costs";
+  switch (row.kind) {
+    case "charge":
+      return `Share of ${item}`;
+    case "adjust":
+      return `Change to share of ${item}`;
+    case "settle":
+      return `Settle-up for ${item}`;
+    case "payment":
+      return `Payment${row.method ? ` · ${METHOD_LABELS[row.method]}` : ""}`;
+    case "cover":
+      return `${item}: covered by ${row.fundName ?? "the team"}`;
+    case "credit":
+      return `Refund on ${item}`;
+    case "refund":
+    case "reimburse":
+      return `Paid back${row.method ? ` · ${METHOD_LABELS[row.method]}` : ""}`;
+    case "donation":
+      return row.itemName && !row.fundName ? `Covered part of ${row.itemName}` : `Credit donated to ${row.fundName ?? "the team"}`;
+    case "expense":
+      return `Paid out for ${item}`;
+    case "reversal":
+      return "Undone";
+    default:
+      return row.kind;
+  }
+}

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The family side (Decision 6): Schedule · Messages · Feed · To do ·
-/// Finances, with Settings under the menu. Schedule, Messages and To do are built;
+/// Finances, with Settings under the menu. Schedule, Messages, To do and Finances are built;
 /// the other tabs say they're coming and open the same page on the web until
 /// they are.
 struct FamilyHome: View {
@@ -40,8 +40,12 @@ struct FamilyHome: View {
             }
             .badge(todo?.open ?? 0)
             Tab("Finances", systemImage: "creditcard") {
-                ComingTab(me: me, title: "Finances", systemImage: "creditcard", path: "family/finances",
-                          message: "What you owe and paying with Venmo or Zelle are coming to the app soon. Until then, they're on the web.")
+                if app.isOn(.financesFamily) {
+                    FinancesView(me: me)
+                } else {
+                    ComingTab(me: me, title: "Finances", systemImage: "creditcard", path: "family/finances",
+                              message: "What you owe and paying with Venmo or Zelle are coming to the app soon. Until then, they're on the web.")
+                }
             }
         }
         .task {

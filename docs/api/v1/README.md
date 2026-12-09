@@ -182,6 +182,32 @@ What the coaches asked the family to do (forms, fees, sign-ups), the same as the
 
 `{ "taskId", "playerIds", "done": true | false }` with a row's own `taskId` and `playerIds` → `200`, the list as `GET` returns it. `done: true` is the family's Done, `false` takes their check back (it leaves a coach's confirmation). Someone else's kids, kids on different teams or a task that's gone is `400 bad_request` with a message to show; reload the list then.
 
+### Finances (signed in)
+
+What the family owes the team, how to pay it, and what they've paid, the same as the web's family Finances page. Staff finances come with the coach side.
+
+#### `GET /family/finances`
+
+→ `200 { "multipleTeams", "methods": [...], "teams": [...] }`, one entry per team the family has kids on (an empty list with no kids). Fixture: `family-finances.json` (Maria Lopez, two kids). Every amount is whole cents in a field named `...Cents`; never do money arithmetic in floating point. Show a team's `teamName` over its section only when `multipleTeams`.
+- `methods`: `{ "id", "label" }` for "I sent a payment", in order. Show `label`.
+- Each team: `{ "teamId", "teamName", "owedCents", "dueBackCents", "nothingYet", "pay", "pending", "claim", "invoices", "shares", "history" }`.
+  - The amount at the top: "You owe" `owedCents` when above 0; otherwise "The team owes you" `dueBackCents` when above 0 ("The coach pays it back, or it counts toward your next invoice."); otherwise "You're all paid up." `nothingYet` (no invoices, payments or history yet) says "Nothing to pay yet. When the coach sends an invoice, it shows up here." instead.
+  - `pay`: `{ "note", "accounts": [{ "id", "provider": "venmo" | "zelle", "handle", "name", "label", "payUrl" }] }`. While something is owed, each Venmo account's `payUrl` opens Venmo with the amount and `note` filled in; open it as a link. Zelle has no link: show `label` (and `name`), the amount and `note` to copy, to send from the bank's app. Ask for `note` in the Venmo note or Zelle memo every time: it's how the coach's forwarded emails match the payment to the family. No accounts: "Pay the coach the way they asked (cash, check, Venmo or Zelle), then tell them below."
+  - `pending`: payments they said they sent, waiting for staff: `{ "id", "amountCents", "method", "methodLabel", "createdAt" }`. "You sent $X on Zelle. Waiting for the coach to confirm it arrived.", with Cancel.
+  - `claim`: null, or `{ "suggestedCents", "method" }` when "I sent a payment" is offered (something is still owed beyond what's pending): prefill the amount and method from it.
+  - `invoices`, newest first: `{ "id", "number", "issuedOn", "totalCents", "paidCents", "remainingCents", "status", "label", "lines": [{ "id", "label", "amountCents", "refundableText" }], "footnote" }`. `status` is `due`, `partPaid`, `paid` or `moneyBack` (a total of 0 or less); show `label` ("Due", "$70.00 left", "Paid", "Money back"). Open ones start expanded. Show a line's `refundableText` under it and `footnote` under the lines when they're there.
+  - `shares`, what each kid's share of each expense comes to: `{ "id", "itemName", "details", "kidName", "chargedCents", "remainingCents", "coveredCents", "refundedCents", "status", "label", "dueDate", "refundableText" }`. `status` is `owed`, `paid` or `covered`; show `label`. `kidName` (a first name) is only there with several kids. `dueDate` only while something is left.
+  - `history`, newest first: `{ "id", "text", "memo", "kidName", "occurredOn", "amountCents" }`. `amountCents` is positive when it adds to what they owe and negative when it takes away (a payment, a refund): show those as "−$60.00" in the success colour. Reversed lines are left out. A payment never carries its memo or who paid beyond "You paid".
+- Key every row on its `id`: one payment over two kids is two history rows.
+
+#### `POST /family/finances/claims`
+
+`{ "teamId", "amount", "method", "note", "clientKey" }` → `201`, the finances as `GET` returns them. "I sent a payment": nothing posts until staff confirm the money arrived; staff get an alert. `amount` is dollars as typed (`"85"`, `"85.50"`, `"$1,234.56"`), read without floats; `method` is a `methods` id; `note` is for the coach; past 300 characters it's cut. Make `clientKey` (8 to 100 characters) once when the form opens and send the same one on a retry, so a retry makes one claim. A bad amount is `400 bad_request` with a message to show; a team they have no kids on is `404`.
+
+#### `DELETE /family/finances/claims/:claimId`
+
+→ `200`, the finances again. Takes back a pending claim of their own. Someone else's claim, or one staff already handled, changes nothing.
+
 ### Settings (signed in)
 
 The person's own settings, the same as the web's Settings page. Team settings come with the coach side.

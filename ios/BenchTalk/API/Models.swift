@@ -82,6 +82,7 @@ nonisolated enum FeatureID: String, Sendable {
     case accountDelete = "account.delete"
     case calendarFeed = "schedule.calendar-feed"
     case tasksFamily = "tasks.family"
+    case financesFamily = "finances.family"
 }
 
 // MARK: Sign-in

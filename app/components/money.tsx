@@ -440,34 +440,8 @@ export function UndoButton({ txnId, formKey, action }: { txnId: string; formKey:
 }
 
 // How a line on a member's account reads, from the member's side
-export function memberLineText(row: { kind: TxnKind; cents: Cents; itemName: string | null; fundName: string | null; method: PaymentMethod | null }) {
-  const item = row.itemName ?? "Team costs";
-  switch (row.kind) {
-    case "charge":
-      return `Share of ${item}`;
-    case "adjust":
-      return `Change to share of ${item}`;
-    case "settle":
-      return `Settle-up for ${item}`;
-    case "payment":
-      return `Payment${row.method ? ` · ${METHOD_LABELS[row.method]}` : ""}`;
-    case "cover":
-      return `${item}: covered by ${row.fundName ?? "the team"}`;
-    case "credit":
-      return `Refund on ${item}`;
-    case "refund":
-    case "reimburse":
-      return `Paid back${row.method ? ` · ${METHOD_LABELS[row.method]}` : ""}`;
-    case "donation":
-      return row.itemName && !row.fundName ? `Covered part of ${row.itemName}` : `Credit donated to ${row.fundName ?? "the team"}`;
-    case "expense":
-      return `Paid out for ${item}`;
-    case "reversal":
-      return "Undone";
-    default:
-      return row.kind;
-  }
-}
+// Moved to utils/ledger.ts so the native API words lines the same way
+export { memberLineText } from "~/utils/ledger";
 
 
 // > 0 owes, < 0 is owed
