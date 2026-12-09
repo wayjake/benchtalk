@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The family side (Decision 6): Schedule · Messages · Feed · To do ·
-/// Finances, with Settings under the menu. Schedule, Messages, To do and Finances are built;
-/// the other tabs say they're coming and open the same page on the web until
-/// they are.
+/// Finances, with Settings under the menu. Every tab is built; while one's
+/// feature is switched off (/config) it says it's coming and opens the same
+/// page on the web.
 struct FamilyHome: View {
     let me: Me
     @Environment(AppModel.self) private var app
@@ -27,8 +27,12 @@ struct FamilyHome: View {
             }
             .badge(messages?.unread ?? 0)
             Tab("Feed", systemImage: "photo.on.rectangle") {
-                ComingTab(me: me, title: "Feed", systemImage: "photo.on.rectangle", path: "family/feed",
-                          message: "The team's photos and videos are coming to the app soon. Until then, they're on the web.")
+                if app.isOn(.feedView) {
+                    FeedView(me: me)
+                } else {
+                    ComingTab(me: me, title: "Feed", systemImage: "photo.on.rectangle", path: "family/feed",
+                              message: "The team's photos and videos are coming to the app soon. Until then, they're on the web.")
+                }
             }
             Tab("To do", systemImage: "checklist") {
                 if app.isOn(.tasksFamily), let todo {
