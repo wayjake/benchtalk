@@ -631,9 +631,23 @@ Do feature development in a git worktree, never in the main checkout, so several
 - **Once the branch is merged and pushed, clean up straight away:**
   1. Stop every background task the session started for it: the worktree's dev server and anything else still running (stop the task, or kill whatever listens on its port).
   2. Remove the worktree with `git worktree remove .claude/worktrees/<name>`. That deletes its files, including its `node_modules`, `.env` and `data/dev.db` copies.
-  3. Delete the merged branch with `git branch -d <branch>`, and its remote copy with `git push origin --delete <branch>` if it was pushed.
+  3. Delete the merged branch with `git branch -d <branch>`, and its remote copy with `git push origin --delete <branch>` if it was pushed. `-d` checks the branch against its upstream, or HEAD when it has none, so a branch pushed straight to `preview` while the main checkout is behind is refused; run `git branch --set-upstream-to=origin/preview <branch>` first, then `-d`.
   4. Only clean up what this session created. Leave other sessions' worktrees and dev servers alone.
   5. If either one refuses (the worktree has uncommitted or untracked changes, or the branch isn't merged), stop and tell the user. Don't use `--force` or `-D`.
+
+### Ship checklist (in this order)
+
+Every finished change goes through all of these, without being asked; the details are in the bullets above and the sections below. Stopping early leaves stale trees, servers and branches behind.
+
+1. **Verify:** `npm run typecheck`, `npm test`, and the change checked in the app on the worktree's dev server.
+2. **Commit** on the worktree's branch (no Claude watermark), then `npm run trees -- --check`, merging `origin/preview` in first if it moved.
+3. **Push to `preview`:** merge the branch into `preview` in the main checkout and push. If the main checkout has uncommitted edits that block it, and the branch already contains `origin/preview` (`git merge-base --is-ancestor origin/preview <branch>`), push it as a fast-forward instead: `git push origin <branch>:preview`. Never force.
+4. **Open or join the `preview` → `main` PR**, with the changelog release covering `main..preview` ("Shipping preview to main"). Internal-only changes (docs, tooling, an unreleased native app) get no entry; say so in the PR body.
+5. **Run migrations** if the change has any ("Migrations and production data").
+6. **Update the main checkout and its dev server** ("After every push").
+7. **Clean up** the worktree, its dev server and the branch (above).
+8. **Wait for CI**, then, as the final step, **ask the user to merge into `main`**: name the PR and the checks that passed, and hand over `! gh pr merge <n> --merge`. Never merge it yourself.
+9. **After the user merges**, sync everything to `main`: fast-forward `preview` to `origin/main` and push it (`git merge --ff-only origin/main` in the main checkout, then `git push origin preview`), so `main`, `preview` and the local checkout are on the same commit and the next PR starts clean. Report the three commits.
 
 ### Shipping preview to main
 
@@ -651,10 +665,13 @@ Merge these PRs with a merge commit, never squash: hand the user `! gh pr merge 
 
 Any time Claude pushes (a merge to `preview` or `main`, or a feature branch), bring the main checkout up to date straight after. The user's dev server on 5173 runs from it.
 
-1. In the main checkout, run `git fetch origin`, then `git merge --ff-only origin/<branch>` for its current branch. Not `git pull`: sessions share `.git`, so another session's fetch (the SessionStart status runs one) can rewrite `FETCH_HEAD` mid-pull, and the pull fails with "Cannot fast-forward to multiple branches". If that branch is the one just pushed and it can't fast-forward, stop and tell the user. Don't reset or force anything.
+1. In the main checkout, run `git fetch origin`, then `git merge --ff-only origin/<branch>` for its current branch. Not `git pull`: sessions share `.git`, so another session's fetch (the SessionStart status runs one) can rewrite `FETCH_HEAD` mid-pull, and the pull fails with "Cannot fast-forward to multiple branches". If that branch is the one just pushed and it can't fast-forward because history diverged, stop and tell the user. Don't reset or force anything.
+   - If it refuses only because of the user's uncommitted edits, keep them without stashing (the stash is shared by every session): `git diff -- <files> > <scratchpad>/local.patch`, `git checkout -- <files>`, fast-forward, `git apply --3way <scratchpad>/local.patch`, then `git restore --staged <files>` so they stay uncommitted. If the patch doesn't apply cleanly, stop and tell the user (the patch file still has their edits).
+   - Never commit, discard or delete the user's own uncommitted work or untracked files without asking. Personal files (rosters, letters, photos) go in `tmp/`, which is ignored; never commit them.
 2. If the pushed changes touch `package.json`, run `npm install` there. If they add migrations, check they're applied to `data/dev.db` (see below).
-3. For worktrees still in use, tell the user if their branches are now behind. Only rebase or merge them when asked.
-4. Report the result: the branch, and the old and new commit.
+3. **Keep the dev server on 5173 current.** Claude manages it (this overrides the general "don't run `npm run dev`" rule): if nothing listens on 5173 (`lsof -nP -iTCP:5173 -sTCP:LISTEN`), start it from the main checkout in the background with `npm run dev -- --port 5173 --strictPort`. Restart it (stop the process, start again) when the changes touch `package.json`, `package-lock.json`, `vite.config.ts`, `react-router.config.ts` or `.env`; for anything else Vite reloads by itself. Then check it answers (`curl -s -o /dev/null -w "%{http_code}" http://localhost:5173/`) and tell the user the URL.
+4. For worktrees still in use, tell the user if their branches are now behind. Only rebase or merge them when asked.
+5. Report the result: the branch, the old and new commit, and the dev server's state.
 
 ### Migrations and production data
 
