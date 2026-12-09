@@ -22,6 +22,7 @@ final class ContractTests: XCTestCase {
         "email-code-sent": { try JSONDecoder.api.decode(EmailCodeSent.self, from: $0) },
         "me-staff": { try JSONDecoder.api.decode(Me.self, from: $0) },
         "me-family": { try JSONDecoder.api.decode(Me.self, from: $0) },
+        "account": { try JSONDecoder.api.decode(Account.self, from: $0) },
         "account-delete-plan": { try JSONDecoder.api.decode(AccountDeletePlan.self, from: $0) },
         "blocks": { try JSONDecoder.api.decode(BlockedPeople.self, from: $0) },
         "report-created": { try JSONDecoder.api.decode(Created.self, from: $0) },

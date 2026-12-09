@@ -154,12 +154,12 @@ extension FamilyKid {
     }
 }
 
-/// The menu, top right: switching sides, the legal links, signing out.
-/// Account settings join it later in Phase 1.
+/// The menu, top right: switching sides, Settings, the legal links, signing out.
 struct AccountMenu: View {
     var me: Me?
     @Environment(AppModel.self) private var model
     @State private var showingBlocked = false
+    @State private var showingSettings = false
 
     var body: some View {
         Menu {
@@ -172,7 +172,11 @@ struct AccountMenu: View {
                     }
                 }
             }
-            if model.isOn(.messagesReportBlock), me != nil {
+            if model.isOn(.accountSettings), me != nil {
+                Section {
+                    Button { showingSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                }
+            } else if model.isOn(.messagesReportBlock), me != nil {
                 Section {
                     Button { showingBlocked = true } label: { Label("Blocked people", systemImage: "hand.raised.slash") }
                 }
@@ -196,6 +200,7 @@ struct AccountMenu: View {
                 .accessibilityLabel("Menu")
         }
         .sheet(isPresented: $showingBlocked) { BlockedPeopleView() }
+        .sheet(isPresented: $showingSettings) { SettingsView() }
     }
 }
 

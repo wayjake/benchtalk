@@ -5,62 +5,7 @@ import XCTest
 /// team chat, says Got it to the coach's announcement, agrees to the terms
 /// and sends a message, then opens a thread of replies. Point it at the
 /// server with TEST_RUNNER_BENCHTALK_API_BASE (ios/README.md).
-final class MessagesUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
-    @MainActor private func snapshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    /// iOS's save-password prompt can arrive late, at any step, and swallow a tap: clear it first.
-    @MainActor private func clearPrompt() {
-        let notNow = app.buttons["Not Now"]
-        if notNow.exists {
-            notNow.tap()
-            _ = notNow.waitForNonExistence(timeout: 5)
-        }
-    }
-
-    @MainActor private func appears(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
-        let end = Date().addingTimeInterval(timeout)
-        while Date() < end {
-            clearPrompt()
-            if element.waitForExistence(timeout: 0.5) { return true }
-        }
-        return element.exists
-    }
-
-    @MainActor private func signIn(_ email: String) {
-        app = XCUIApplication()
-        app.launchArguments = ["-resetState"]
-        if let base = ProcessInfo.processInfo.environment["BENCHTALK_API_BASE"] {
-            app.launchEnvironment["BENCHTALK_API_BASE"] = base
-        }
-        app.launch()
-        let start = app.buttons["Get started"]
-        XCTAssertTrue(start.waitForExistence(timeout: 15), "No welcome: is the dev server running?")
-        start.tap()
-        let usePassword = app.buttons["Use a password"]
-        XCTAssertTrue(usePassword.waitForExistence(timeout: 5))
-        usePassword.tap()
-        let password = app.secureTextFields["password"]
-        XCTAssertTrue(password.waitForExistence(timeout: 5))
-        let field = app.textFields["email"]
-        field.tap()
-        field.typeText(email)
-        password.tap()
-        password.typeText("Testing123")
-        app.buttons["submit"].tap()
-        XCTAssertTrue(appears(app.tabBars.buttons["Messages"], timeout: 15))
-    }
-
+final class MessagesUITests: BenchTalkUITestCase {
     /// The Messages tab. iOS's save-password prompt can arrive late and swallow the tap.
     @MainActor private func openMessages() {
         let tab = app.tabBars.buttons["Messages"]
@@ -100,10 +45,8 @@ final class MessagesUITests: XCTestCase {
 
         // First post: the terms come first
         let agree = app.buttons["agreeTerms"]
-        if agree.waitForExistence(timeout: 5) {
-            snapshot("23 Terms")
-            agree.tap()
-        }
+        // Already agreed when testChannelAndReport ran first
+        if agree.waitForExistence(timeout: 5) { agree.tap() }
         XCTAssertTrue(appears(app.staticTexts["See you Saturday!"].firstMatch))
         XCTAssertFalse(app.staticTexts["Sending…"].exists)
         snapshot("24 Sent")
@@ -155,12 +98,12 @@ final class MessagesUITests: XCTestCase {
         XCTAssertTrue(question.waitForNonExistence(timeout: 10), "A blocked person's messages are hidden")
         snapshot("30 Blocked")
 
-        // Unblock from the account menu, and they come back
+        // Unblock from Settings, and they come back
         app.navigationBars.buttons.firstMatch.tap()
-        let menu = app.buttons["Menu"]
-        XCTAssertTrue(appears(menu))
-        menu.tap()
-        let blockedPeople = app.buttons["Blocked people"]
+        XCTAssertTrue(appears(app.buttons["Menu"]))
+        openSettings()
+        app.swipeUp()
+        let blockedPeople = app.buttons["Blocked people"].firstMatch
         XCTAssertTrue(appears(blockedPeople, timeout: 5))
         blockedPeople.tap()
         let unblock = app.buttons["Unblock"].firstMatch
@@ -169,7 +112,8 @@ final class MessagesUITests: XCTestCase {
         snapshot("31 Blocked people")
         unblock.tap()
         XCTAssertTrue(unblock.waitForNonExistence(timeout: 10))
-        app.buttons["Done"].tap()
+        app.navigationBars["Blocked people"].buttons.firstMatch.tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
         XCTAssertTrue(appears(teamChat))
         teamChat.tap()
         XCTAssertTrue(appears(question), "Unblocked, their messages show again")
@@ -192,8 +136,11 @@ final class MessagesUITests: XCTestCase {
         composer.tap()
         composer.typeText("Wrong thread, sorry")
         app.buttons["sendMessage"].tap()
+        // Jordan's first post since the reseed: the terms come first
         let agree = app.buttons["agreeTerms"]
-        if agree.waitForExistence(timeout: 5) { agree.tap() }
+        XCTAssertTrue(appears(agree, timeout: 5), "The terms show before a first post (reseed the demo team)")
+        snapshot("23 Terms")
+        agree.tap()
         let mine = app.staticTexts["Wrong thread, sorry"].firstMatch
         XCTAssertTrue(appears(mine))
         XCTAssertTrue(app.staticTexts["Sending…"].waitForNonExistence(timeout: 10))

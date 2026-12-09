@@ -48,7 +48,7 @@ test("the store requirements are listed, and block a platform until built", () =
   const required = FEATURES.filter((f) => f.storeRequired).map((f) => f.id).sort();
   assert.deepEqual(required, ["account.delete", "account.legal", "account.terms", "messages.report-block"]);
   // iOS has terms and report/block (0.3.0); account deletion and the legal links are still to build
-  assert.deepEqual(storeBlockers("ios").sort(), ["account.delete", "account.legal"]);
+  assert.deepEqual(storeBlockers("ios").sort(), ["account.legal"]);
   assert.deepEqual(storeBlockers("android").sort(), required);
   const built = FEATURES.map((f) => (f.storeRequired ? { ...f, ios: { status: "beta" as const, since: "0.2.0" } } : f));
   assert.deepEqual(storeBlockers("ios", built), []);

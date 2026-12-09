@@ -52,9 +52,10 @@ struct TermsSheet: View {
     }
 }
 
-/// The people this person has blocked, with Unblock. From the account menu
-/// until Settings is built.
+/// The people this person has blocked, with Unblock. In Settings (`embedded`,
+/// pushed on its stack), or from the account menu as a sheet when Settings is off.
 struct BlockedPeopleView: View {
+    var embedded = false
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var people: [BlockedPeople.Person]?
@@ -62,7 +63,18 @@ struct BlockedPeopleView: View {
     @State private var busy: String?
 
     var body: some View {
-        NavigationStack {
+        if embedded {
+            list
+        } else {
+            NavigationStack {
+                list.toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                }
+            }
+        }
+    }
+
+    private var list: some View {
             Group {
                 if let people {
                     if people.isEmpty {
@@ -93,11 +105,7 @@ struct BlockedPeopleView: View {
             }
             .navigationTitle("Blocked people")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-        .task { await load() }
+            .task { await load() }
     }
 
     private func load() async {

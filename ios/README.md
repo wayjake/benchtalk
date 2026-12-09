@@ -48,11 +48,13 @@ xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DE
 
 # UI tests sign in for real: they need a dev server with the demo team (scripts/demo/README.md)
 # and Resend blanked, as above. They change the demo data (RSVPs, a job, Got it, a sent message,
-# a report), so reseed the demo team (npx tsx scripts/demo/seed.ts, on a worktree's own database)
+# a report, a deleted account), so reseed the demo team (npx tsx scripts/demo/seed.ts, on a worktree's own database)
 # before running them again.
 TEST_RUNNER_BENCHTALK_API_BASE=http://localhost:5174 xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk \
   -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkUITests
 ```
+
+Shared steps (signing in, clearing iOS's save-password prompt, opening Settings, screenshots) are in `BenchTalkUITests/BenchTalkUITestCase.swift`; new UI tests subclass it.
 
 Screenshots of each step are attached to the UI tests' result: open the `.xcresult` in Xcode, or `xcrun xcresulttool export attachments --path <result> --output-path <folder>`.
 
@@ -67,6 +69,7 @@ The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture 
 | `BenchTalk/Design/` | Colours (`Palette`, generated), type, and the shared views: buttons, cards, fields, chips, grounds, the lockup |
 | `BenchTalk/Screens/` | Launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet |
 | `BenchTalk/Screens/Family/` | The family side: the tab bar (`FamilyHome`), the Schedule tab with RSVPs and jobs (`ScheduleView`, `ScheduleModel`, `EventCard`, `EventActions`). Tabs not built yet open the web |
+| `BenchTalk/Screens/Settings/` | Settings from the account menu, on both sides: name, notification switches, the calendar feed, Blocked people, Delete account (`SettingsView`, `SettingsModel`, `DeleteAccountView`) |
 | `BenchTalk/Screens/Family/Messages/` | The Messages tab: the list (`MessagesView`, `MessagesModel`), a conversation or a thread of replies (`ThreadView`, `ThreadModel`, with the outbox and polling), one message with its cards and menu (`MessageRow`), the terms sheet and Blocked people (`SafetyViews`) |
 | `BenchTalk/Resources/` | The asset catalog (colours, icon, brand images, all generated) and the fonts with their licences |
 | `scripts/assets.ts` | Builds the colours and brand images from the design system |

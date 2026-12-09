@@ -57,6 +57,9 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.35), value: model.launched)
+        .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
         .task { await model.start() }
         .onChange(of: scenePhase) { _, now in
             if now == .active, model.launched { Task { await model.refresh() } }

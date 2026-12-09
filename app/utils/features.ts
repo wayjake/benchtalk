@@ -73,8 +73,8 @@ export const FEATURES: readonly Feature[] = [
   { id: "auth.join-invite", name: "Join from a family invite (opens the app from the email)", area: "account", who: "family", screens: ["entry-04-join-invite"], web: "live", ios: planned, android: planned },
   { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: planned, android: planned },
-  { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: planned, android: planned },
-  { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned, storeRequired: true },
+  { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0", note: "The switches are account-wide; this phone gets pushes once account.push is built" }, android: planned },
+  { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned, storeRequired: true },
   { id: "account.legal", name: "Privacy policy, terms and support links", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
   { id: "account.terms", name: "Agree to the terms before posting", area: "account", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0" }, android: planned, storeRequired: true },
   { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned },
@@ -89,7 +89,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "schedule.jobs", name: "Jobs on events: take a spot, assign, remind", area: "schedule", who: "both", screens: ["coach-03-event", "family-01-schedule"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "schedule.jobs-by-family", name: "Jobs by family", area: "schedule", who: "staff", screens: ["coach-17-jobs"], web: "live", ios: planned, android: planned },
   { id: "schedule.tournament-files", name: "Tournament files (rules, maps)", area: "schedule", who: "staff", screens: ["coach-06-tournament"], web: "live", ios: planned, android: planned },
-  { id: "schedule.calendar-feed", name: "Calendar feed link", area: "schedule", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: planned, android: planned },
+  { id: "schedule.calendar-feed", name: "Calendar feed link", area: "schedule", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned },
 
   // Lineups
   { id: "lineups.planner", name: "Lineup planner, quarter by quarter", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
