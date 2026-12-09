@@ -1,0 +1,94 @@
+{
+  "conversations": [
+    {
+      "id": "01a25bd0-85d2-7048-a078-e82f3c8eecf5",
+      "kind": "team",
+      "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+      "teamName": "Riverside Rockets",
+      "title": "Team chat",
+      "subtitle": "Riverside Rockets · everyone",
+      "staffRole": null,
+      "audience": null,
+      "lastMessageAt": "2026-12-01 18:00:00",
+      "lastMessagePreview": "Winter Kickoff Cup: schedule and what to bring\n\nHi Rockets families,\n\nWe play three games at the Winter Kickoff Cup on D",
+      "unread": 4,
+      "start": null
+    },
+    {
+      "id": "01a25bd0-8601-7078-998d-9313f8096d65",
+      "kind": "channel",
+      "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+      "teamName": "Riverside Rockets",
+      "title": "tournament-weekend",
+      "subtitle": "Everyone on the team",
+      "staffRole": null,
+      "audience": "everyone",
+      "lastMessageAt": "2026-12-03 15:55:00",
+      "lastMessagePreview": "Field map: Fields 2 and 5 are by the north lot. Tent is next to Field 5.",
+      "unread": 1,
+      "start": null
+    },
+    {
+      "id": "01a25bd0-85e8-700a-825f-feb13597b80c",
+      "kind": "direct",
+      "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+      "teamName": "Riverside Rockets",
+      "title": "Sam Ortega",
+      "subtitle": "Riverside Rockets · private",
+      "staffRole": "coach",
+      "audience": null,
+      "lastMessageAt": "2026-12-03 16:05:00",
+      "lastMessagePreview": "Also, is she still in goal for a quarter on Saturday? She's been practicing in the backyard 😄",
+      "unread": 0,
+      "start": null
+    },
+    {
+      "id": "01a25bd0-85f6-7058-a0d8-34e09cb34228",
+      "kind": "group",
+      "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+      "teamName": "Riverside Rockets",
+      "title": "Saturday carpool",
+      "subtitle": "Riverside Rockets · group · 3 people",
+      "staffRole": null,
+      "audience": null,
+      "lastMessageAt": "2026-12-01 20:20:00",
+      "lastMessagePreview": "Yes please! Ava and Ruby 🙏",
+      "unread": 0,
+      "start": null
+    },
+    {
+      "id": null,
+      "kind": "direct",
+      "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+      "teamName": "Riverside Rockets",
+      "title": "Priya Nair",
+      "subtitle": "Riverside Rockets · private",
+      "staffRole": "assistant-coach",
+      "audience": null,
+      "lastMessageAt": null,
+      "lastMessagePreview": null,
+      "unread": 0,
+      "start": {
+        "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+        "staffId": "01a25bd0-8589-7005-8e4c-2ef0cf219dc0"
+      }
+    },
+    {
+      "id": null,
+      "kind": "direct",
+      "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+      "teamName": "Riverside Rockets",
+      "title": "Dana Wells",
+      "subtitle": "Riverside Rockets · private",
+      "staffRole": "team-manager",
+      "audience": null,
+      "lastMessageAt": null,
+      "lastMessagePreview": null,
+      "unread": 0,
+      "start": {
+        "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+        "staffId": "01a25bd0-858a-7067-9af0-904a7b578398"
+      }
+    }
+  ]
+}

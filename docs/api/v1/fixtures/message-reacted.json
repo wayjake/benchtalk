@@ -1,0 +1,50 @@
+{
+  "message": {
+    "id": "01a25bd0-85d2-7049-a0a7-42d687bc8c78",
+    "parentId": null,
+    "clientId": null,
+    "sender": {
+      "id": "01a25bd0-8586-703b-8ee4-b0f96bc1f65b",
+      "name": "Sam Ortega",
+      "role": "coach"
+    },
+    "mine": false,
+    "body": "Great effort Saturday, Rockets! 3-1 over the Strikers. So proud of how we kept our shape in the second half. ⚽️",
+    "createdAt": "2026-11-28 19:05:00",
+    "deleted": false,
+    "viaEmail": false,
+    "announcement": null,
+    "eventNotice": null,
+    "taskNotice": null,
+    "reactions": [
+      {
+        "emoji": "❤️",
+        "count": 2,
+        "mine": true,
+        "names": [
+          "You",
+          "Maria Lopez"
+        ]
+      },
+      {
+        "emoji": "🎉",
+        "count": 2,
+        "mine": true,
+        "names": [
+          "Ngozi Okafor",
+          "You"
+        ]
+      }
+    ],
+    "thread": {
+      "count": 2,
+      "lastAt": "2026-11-28 20:02:00",
+      "names": [
+        "Lin",
+        "Raj"
+      ]
+    },
+    "canDelete": false,
+    "canReport": true
+  }
+}

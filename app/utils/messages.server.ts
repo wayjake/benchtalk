@@ -523,6 +523,8 @@ export type ConversationSummary = {
   staffRole?: StaffRole | null;
   /** Family app: where the row opens, when that isn't the thread itself (no thread with them yet) */
   href?: string;
+  /** Family app: the staff member of a private thread (the apps open an unstarted one with it) */
+  staffUserId?: string;
   /** Sort key when it differs from lastMessageAt (an empty group sorts by when it was made) */
   sortAt?: string | null;
 };
@@ -711,6 +713,7 @@ export async function listParentConversations(
         needsReply: false,
         emailOnly: false,
         staffRole: member.role,
+        staffUserId: member.userId,
         href: thread ? undefined : `/family/messages/with/${teamCode}/${member.userId}`,
       });
     }
@@ -940,6 +943,21 @@ export async function getThreadPage(conversationId: string, viewerId: string, co
   const rows = await getThread(conversationId, viewerId, count + 1);
   const hasOlder = rows.length > count;
   return { messages: hasOlder ? rows.slice(1) : rows, hasOlder };
+}
+
+// The apps page by cursor (docs/api/v1/README.md): the newest `limit`
+// top-level messages older than `before` (all of them when it's null).
+export async function getThreadPageBefore(conversationId: string, viewerId: string, limit: number, before: string | null) {
+  const where = before ? sql`${messages.parentId} is null and ${messages.id} < ${before}` : sql`${messages.parentId} is null`;
+  const rows = await loadMessages(conversationId, viewerId, where, limit + 1);
+  const hasOlder = rows.length > limit;
+  return { messages: hasOlder ? rows.slice(1) : rows, hasOlder };
+}
+
+// One message as the viewer sees it, or null (not in this conversation, or from someone they blocked)
+export async function getMessageForViewer(conversationId: string, messageId: string, viewerId: string): Promise<ThreadMessage | null> {
+  const [row] = await loadMessages(conversationId, viewerId, sql`${messages.id} = ${messageId}`, 1);
+  return row ?? null;
 }
 
 // One thread: its root and every reply, oldest first. A reply's id finds its root.

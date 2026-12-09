@@ -30,6 +30,13 @@ export default [
   route("api/v1/rsvps", "routes/api.v1.rsvps.ts"),
   route("api/v1/jobs/:jobId/spots", "routes/api.v1.jobs.spots.ts"),
   route("api/v1/jobs/:jobId/spots/:signupId", "routes/api.v1.jobs.spots.signup.ts"),
+  route("api/v1/family/conversations", "routes/api.v1.family.conversations.ts"),
+  route("api/v1/conversations/:conversationId/messages", "routes/api.v1.conversations.messages.ts"),
+  route("api/v1/conversations/:conversationId/messages/:messageId", "routes/api.v1.conversations.message.ts"),
+  route("api/v1/conversations/:conversationId/messages/:messageId/replies", "routes/api.v1.conversations.replies.ts"),
+  route("api/v1/conversations/:conversationId/messages/:messageId/reactions", "routes/api.v1.conversations.reactions.ts"),
+  route("api/v1/conversations/:conversationId/messages/:messageId/ack", "routes/api.v1.conversations.ack.ts"),
+  route("api/v1/conversations/:conversationId/read", "routes/api.v1.conversations.read.ts"),
   route("api/v1/*", "routes/api.v1.not-found.ts"),
   // Public routes (no auth required)
   route("public/game/:id", "routes/public.game.tsx"),

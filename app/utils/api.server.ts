@@ -30,6 +30,7 @@ export type ApiErrorCode =
   | "invalid_credentials"
   | "code_invalid"
   | "too_many_attempts"
+  | "forbidden"
   | "not_found"
   | "method_not_allowed"
   | "conflict"

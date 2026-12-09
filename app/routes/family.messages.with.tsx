@@ -1,25 +1,20 @@
 import type { Route } from "./+types/family.messages.with";
 import { redirect } from "react-router";
 import { requireParent } from "~/utils/family.server";
-import { getOrCreateDirectConversation } from "~/utils/messages.server";
-import { getCoachUserIds } from "~/utils/family.server";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
-import { blockedEitherWay } from "~/utils/moderation.server";
+import { openStaffThread } from "~/utils/conversation-api.server";
 
 // Opens the family's private thread with one staff member, making it the
 // first time. Linked from the Messages list for staff they haven't written to.
+// The rules are shared with the apps' POST /api/v1/family/conversations.
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { user, teamIds } = await requireParent(request);
-  const teamId = (await teamIdFromCode(params.teamCode));
-  const staffId = parseId(params.staffId);
-  const staff = teamIds.includes(teamId) ? await getCoachUserIds(teamId) : [];
-  // Only someone on that team's staff, and never themselves (a parent who is also on the staff)
-  if (!staffId || !staff.includes(staffId) || staffId === user.id) {
+  const opened = await openStaffThread(user.id, teamIds, await teamIdFromCode(params.teamCode), parseId(params.staffId));
+  if ("error" in opened) {
+    // Across a block (either way), no new private thread: back to the list
+    if (opened.error === "blocked") return redirect("/family/messages");
     throw new Response("Not found", { status: 404 });
   }
-  // Across a block (either way), no new private thread: back to the list
-  if (await blockedEitherWay(user.id, staffId)) return redirect("/family/messages");
-  const conversation = await getOrCreateDirectConversation(teamId, user.id, staffId);
-  return redirect(`/family/messages/${conversation.id}`);
+  return redirect(`/family/messages/${opened.conversation.id}`);
 }

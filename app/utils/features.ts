@@ -76,7 +76,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: planned, android: planned },
   { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned, storeRequired: true },
   { id: "account.legal", name: "Privacy policy, terms and support links", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
-  { id: "account.terms", name: "Agree to the terms before posting", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
+  { id: "account.terms", name: "Agree to the terms before posting", area: "account", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0" }, android: planned, storeRequired: true },
   { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned },
   { id: "account.tours", name: "Guided tours and Help", area: "account", who: "staff", screens: [], web: "live", ios: webOnly("Native screens teach in place instead"), android: webOnly("Native screens teach in place instead") },
 
@@ -105,19 +105,19 @@ export const FEATURES: readonly Feature[] = [
   { id: "roster.household", name: "Your family: add or remove another parent", area: "roster", who: "family", screens: ["family-09-settings"], web: "live", ios: planned, android: planned },
 
   // Messages
-  { id: "messages.inbox", name: "Messages: team chat, channels, threads, unread", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: planned, android: planned },
-  { id: "messages.thread", name: "Conversation: send, read receipts, Mark unread", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread", "family-08-team-chat"], web: "live", ios: planned, android: planned },
-  { id: "messages.reactions", name: "Reactions and threaded replies", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread"], web: "live", ios: planned, android: planned },
+  { id: "messages.inbox", name: "Messages: team chat, channels, threads, unread", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: { status: "beta", since: "0.3.0", note: "Family side; the staff side comes in Phase 2" }, android: planned },
+  { id: "messages.thread", name: "Conversation: send, read receipts, Mark unread", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread", "family-08-team-chat"], web: "live", ios: { status: "beta", since: "0.3.0", note: "No read receipts or Mark unread in the app yet" }, android: planned },
+  { id: "messages.reactions", name: "Reactions and threaded replies", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread"], web: "live", ios: { status: "beta", since: "0.3.0" }, android: planned },
   { id: "messages.groups", name: "Group chats anyone can start", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: planned, android: planned },
   { id: "messages.channels", name: "Channels (staff make and manage them)", area: "messages", who: "both", screens: ["coach-09-messages"], web: "live", ios: planned, android: planned },
   { id: "messages.email-sorting", name: "Emails to sort, coach notes on a family", area: "messages", who: "staff", screens: ["coach-09-messages", "coach-10-thread"], web: "live", ios: planned, android: planned },
-  { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
+  { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0", note: "Messages and people so far; posts and comments come with the feed" }, android: planned, storeRequired: true },
   { id: "messages.reports", name: "Staff review reports: remove or dismiss", area: "messages", who: "staff", screens: [], web: "live", ios: planned, android: planned },
 
   // Announcements
   { id: "announcements.compose", name: "New announcement", area: "announcements", who: "staff", screens: ["coach-11-announcement-new"], web: "live", ios: planned, android: planned },
   { id: "announcements.tracker", name: "Announcement tracker", area: "announcements", who: "staff", screens: ["coach-12-announcement-tracker"], web: "live", ios: planned, android: planned },
-  { id: "announcements.got-it", name: "Got it on an announcement", area: "announcements", who: "family", screens: ["family-08-team-chat"], web: "live", ios: planned, android: planned },
+  { id: "announcements.got-it", name: "Got it on an announcement", area: "announcements", who: "family", screens: ["family-08-team-chat"], web: "live", ios: { status: "beta", since: "0.3.0" }, android: planned },
 
   // Tasks
   { id: "tasks.staff", name: "Tasks: create, the families grid, confirm", area: "tasks", who: "staff", screens: ["coach-13-tasks"], web: "live", ios: planned, android: planned },
