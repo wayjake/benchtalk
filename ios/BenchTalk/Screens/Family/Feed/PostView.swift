@@ -58,7 +58,7 @@ struct PostView: View {
             Card {
                 PostHeader(post: post, report: post.canReport ? { reportingPost = true } : nil,
                            delete: post.canDelete ? { confirmingDelete = true } : nil)
-                MediaCarousel(media: post.media, caption: post.caption)
+                MediaCarousel(media: post.media, caption: post.caption, whole: true)
                 PostActions(stats: post.stats, like: { Task { await model.toggleLike() } }, comments: { typing = true })
                 VStack(alignment: .leading, spacing: 12) {
                     if let caption = post.caption {
@@ -100,7 +100,7 @@ struct PostView: View {
         .reportDialog(isPresented: $reportingPost, what: "post") { reason in
             if await model.report("post", post.id, reason: reason) { reportedPost = true }
         }
-        .blockOffer(isPresented: $reportedPost, author: post.author) { await model.block(post.author) }
+        .blockOffer(isPresented: $reportedPost, author: post.author) { await block(post.author, model) }
         .confirmationDialog("Delete this post?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task { if await model.deletePost() { feed?.remove(post.id); dismiss() } }
@@ -114,7 +114,7 @@ struct PostView: View {
             if await model.report("comment", comment.id, reason: reason) { reportedComment = comment }
         }
         .alert("Reported", isPresented: Binding(get: { reportedComment != nil }, set: { if !$0 { reportedComment = nil } }), presenting: reportedComment) { comment in
-            Button("Block \(comment.author.firstName)", role: .destructive) { Task { await model.block(comment.author) } }
+            Button("Block \(comment.author.firstName)", role: .destructive) { Task { await block(comment.author, model) } }
             Button("Not now", role: .cancel) {}
         } message: { comment in
             Text("Thanks for telling us. Block \(comment.author.firstName) too? You won't see what they post, and they won't be told.")
@@ -131,10 +131,18 @@ struct PostView: View {
         }
     }
 
+    /// Their posts leave the feed too; blocking the post's own author goes back to it.
+    private func block(_ author: FeedAuthor, _ model: PostModel) async {
+        let wasAuthor = author.id == model.detail?.post.author.id
+        guard await model.block(author) else { return }
+        feed?.removePosts(by: author.id)
+        if wasAuthor { dismiss() }
+    }
+
     /// Above the keyboard: the comment box and send.
     private func composer(_ model: PostModel) -> some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("Add a comment…", text: Binding(get: { model.draft }, set: { model.draft = String($0.prefix(1000)) }), axis: .vertical)
+            TextField("Add a comment…", text: Binding(get: { model.draft }, set: { model.draft = Self.capped($0) }), axis: .vertical)
                 .font(.btBody)
                 .lineLimit(1...5)
                 .focused($typing)
@@ -164,6 +172,20 @@ struct PostView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(.bar)
+    }
+}
+
+extension PostView {
+    /// 1,000 as the server counts (UTF-16 units, as JavaScript does), so an
+    /// emoji-heavy comment is cut here rather than refused there.
+    nonisolated static func capped(_ text: String) -> String {
+        guard text.utf16.count > 1000 else { return text }
+        var out = ""
+        for character in text {
+            if out.utf16.count + String(character).utf16.count > 1000 { break }
+            out.append(character)
+        }
+        return out
     }
 }
 

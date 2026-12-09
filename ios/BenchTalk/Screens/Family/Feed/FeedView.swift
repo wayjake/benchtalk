@@ -30,9 +30,13 @@ struct FeedView: View {
             if model == nil { model = FeedModel(app: app) }
             await model?.load()
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await model?.load() } }
+        // Only back from the background: a system alert (a saved password, a
+        // permission) passes through inactive, and reloading then would drop
+        // every page scrolled to
+        .onChange(of: scenePhase) { old, phase in
+            if old == .background, phase != .background { Task { await model?.load() } }
         }
+        .onChange(of: app.blocksVersion) { Task { await model?.load() } }
     }
 
     @ViewBuilder
@@ -90,13 +94,26 @@ struct FeedView: View {
 
                 ForEach(model.posts) { post in
                     PostCard(post: post, feed: model, open: { path.append(post.id) })
-                        .onAppear {
-                            if post.id == model.posts.last?.id { Task { await model.loadMore() } }
-                        }
                 }
 
-                if model.loadingMore {
-                    ProgressView().frame(maxWidth: .infinity).padding()
+                // On screen, it asks for the next page, and asks again whenever the
+                // list changes or stops being busy: a request made mid-reload is
+                // dropped, and onAppear alone would never ask again.
+                if model.hasMore {
+                    if model.pageFailed {
+                        Button("Load more") { Task { await model.loadMore() } }
+                            .buttonStyle(.bordered)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .task(id: PageTrigger(last: model.posts.last?.id, busy: model.loading || model.loadingMore)) {
+                                // Its own Task: the id turns busy as the request starts, which cancels this one
+                                if !model.loading && !model.loadingMore { Task { await model.loadMore() } }
+                            }
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -274,6 +291,8 @@ private struct CountLabelStyle: LabelStyle {
 struct MediaCarousel: View {
     let media: [FeedMedia]
     let caption: String?
+    /// The post screen shows each picture whole; the feed fills its frame
+    var whole = false
     @State private var page = 0
     @State private var playing: FeedMedia?
 
@@ -282,11 +301,11 @@ struct MediaCarousel: View {
             let ratio = min(max(media.first?.aspectRatio ?? 4 / 3, 0.8), 1.9)
             Group {
                 if media.count == 1, let only = media.first {
-                    MediaTile(item: only, caption: caption, play: { playing = only })
+                    MediaTile(item: only, caption: caption, whole: whole, play: { playing = only })
                 } else {
                     TabView(selection: $page) {
                         ForEach(Array(media.enumerated()), id: \.element.id) { index, item in
-                            MediaTile(item: item, caption: caption, play: { playing = item }).tag(index)
+                            MediaTile(item: item, caption: caption, whole: whole, play: { playing = item }).tag(index)
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .always))
@@ -307,6 +326,7 @@ struct MediaCarousel: View {
 struct MediaTile: View {
     let item: FeedMedia
     let caption: String?
+    var whole = false
     let play: () -> Void
 
     var body: some View {
@@ -333,7 +353,8 @@ struct MediaTile: View {
             if let url = item.picture {
                 AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
                     switch phase {
-                    case .success(let image): image.resizable().scaledToFill()
+                    case .success(let image):
+                        if whole { image.resizable().scaledToFit() } else { image.resizable().scaledToFill() }
                     case .failure: Image(systemName: "photo").font(.system(size: 32)).foregroundStyle(Palette.subtle)
                     default: ProgressView()
                     }
@@ -403,4 +424,10 @@ extension View {
             Text("Thanks for telling us. Block \(author.firstName) too? You won't see what they post, and they won't be told.")
         }
     }
+}
+
+/// What the next-page spinner watches: the list's last post and whether the feed is busy.
+private struct PageTrigger: Equatable {
+    let last: String?
+    let busy: Bool
 }

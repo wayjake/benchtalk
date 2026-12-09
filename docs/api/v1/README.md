@@ -219,7 +219,7 @@ The team photo and video feed (`feed.view`). Posting from the apps comes later (
 Each post: `id`, `teamId`, `teamName` (only when they see more than one team, else null), `caption` (null when there's none), `createdAt`, `author: { id, name, role }` (`role` is their staff role or null), `mine`, `stats: { likes, liked, comments }`, `canDelete` (their own post, or staff), `canReport` (anyone else's), and `media`:
 - `{ id, type, url, displayUrl, width, height }`, in order. `type` is `image` or `video`.
 - Every address is absolute. For a photo, load `displayUrl` (a 1280px copy) and fall back to `url` (the original, which can be 32 MB) only when it's null. For a video, `displayUrl` is its poster; play `url` when tapped.
-- `width` and `height` are the original's, or null: use them to size the picture before it loads.
+- `width` and `height` give the shape (the 1280px copy's size), or null: use them to size the picture before it loads.
 
 #### `GET /feed/posts/:postId`
 

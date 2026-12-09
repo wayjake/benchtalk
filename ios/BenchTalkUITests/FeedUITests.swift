@@ -85,4 +85,59 @@ final class FeedUITests: BenchTalkUITestCase {
         snapshot("73 Reported")
         app.alerts.buttons["Not now"].tap()
     }
+
+    /// Two posts a page, so the demo's five take three pages; Raj's two photos
+    /// swipe; blocking Raj from his post takes his posts away, and unblocking
+    /// in Settings brings them back.
+    @MainActor func testPagingSwipingAndBlocking() {
+        signIn("maria.lopez@example.com", arguments: ["-feedPageSize", "2"])
+        openFeed()
+        let rajs = app.staticTexts["Raj Patel Season opener vibes ☀️"]
+        for _ in 0..<12 where !rajs.exists { app.swipeUp() }
+        XCTAssertTrue(appears(rajs), "The last post arrives on the third page")
+
+        // Raj's two photos: swipe to the second
+        let photos = app.collectionViews.matching(NSPredicate(format: "label == '2 photos and videos'")).firstMatch
+        XCTAssertTrue(appears(photos))
+        // Clear of the floating tab bar, which would take the drag
+        let bar = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<10 where photos.frame.maxY > bar - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        }
+        XCTAssertEqual(photos.value as? String, "1 of 2")
+        // A straight sideways drag: swipeLeft can drift and scroll the list instead
+        clearPrompt()
+        let from = photos.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: photos.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
+        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '2 of 2'"), object: photos)
+        let swiped = XCTWaiter().wait(for: [second], timeout: 10)
+        snapshot("74 Two photos")
+        XCTAssertEqual(swiped, .completed, "Still on \(photos.value ?? "nothing")")
+
+        // Report Raj's post, then block him from it
+        app.buttons["More for Raj's post"].tap()
+        app.buttons["Report post"].tap()
+        let reason = app.buttons["Something else"]
+        XCTAssertTrue(appears(reason))
+        reason.tap()
+        let block = app.alerts.buttons["Block Raj"]
+        XCTAssertTrue(appears(block))
+        block.tap()
+        XCTAssertTrue(rajs.waitForNonExistence(timeout: 10), "Blocked: his post leaves the feed")
+
+        // Unblock in Settings, and he's back
+        openSettings()
+        app.swipeUp()
+        let blockedPeople = app.buttons["Blocked people"].firstMatch
+        XCTAssertTrue(appears(blockedPeople, timeout: 5))
+        blockedPeople.tap()
+        XCTAssertTrue(appears(app.staticTexts["Raj Patel"]))
+        app.buttons["Unblock"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Unblock"].waitForNonExistence(timeout: 10))
+        app.navigationBars["Blocked people"].buttons.firstMatch.tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        // The feed reloads by itself; his post is on the third page again
+        for _ in 0..<12 where !rajs.exists { app.swipeUp() }
+        XCTAssertTrue(appears(rajs), "Unblocked: his post is back")
+    }
 }

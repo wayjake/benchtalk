@@ -12,11 +12,20 @@ final class FeedModel {
     private(set) var loadError: String?
     private(set) var loading = false
     private(set) var loadingMore = false
+    /// The last next-page request failed: the list shows Load more instead of asking again by itself
+    private(set) var pageFailed = false
     /// The last like, delete or report that didn't work, shown until dismissed.
     var actionError: String?
 
+    /// Posts whose like is on its way: another tap waits for the answer
+    private(set) var liking: Set<String> = []
+
     private let app: AppModel
-    static let pageSize = 15
+    /// 15 as on the web; UI tests pass `-feedPageSize 2` to see paging with the demo's five posts
+    static var pageSize: Int {
+        let asked = UserDefaults.standard.integer(forKey: "feedPageSize")
+        return asked > 0 ? min(asked, 50) : 15
+    }
 
     init(app: AppModel) { self.app = app }
 
@@ -30,6 +39,7 @@ final class FeedModel {
             let page = try await app.call { () async throws(APIFailure) in try await app.api.feed(limit: Self.pageSize) }
             posts = page.posts
             hasMore = page.hasMore
+            pageFailed = false
             loaded = true
             loadError = nil
         } catch {
@@ -44,10 +54,13 @@ final class FeedModel {
         defer { loadingMore = false }
         do {
             let page = try await app.call { () async throws(APIFailure) in try await app.api.feed(before: oldest, limit: Self.pageSize) }
+            // A refresh while this was on its way replaced the list: this page no longer follows it
+            guard posts.last?.id == oldest else { return }
             posts = Self.appending(page.posts, to: posts)
             hasMore = page.hasMore
+            pageFailed = false
         } catch {
-            actionError = error.message
+            pageFailed = true
         }
     }
 
@@ -60,6 +73,9 @@ final class FeedModel {
 
     /// The heart: shows the new count straight away, then the server's.
     func toggleLike(_ post: FeedPost) async {
+        guard !liking.contains(post.id) else { return }
+        liking.insert(post.id)
+        defer { liking.remove(post.id) }
         let liked = !post.stats.liked
         replace(post.id) { $0.stats = Self.liking($0.stats, liked) }
         do {
@@ -84,6 +100,11 @@ final class FeedModel {
 
     func remove(_ postId: String) {
         posts.removeAll { $0.id == postId }
+    }
+
+    /// Someone just blocked (from a post screen): their posts go from the list too.
+    func removePosts(by authorId: String) {
+        posts.removeAll { $0.author.id == authorId }
     }
 
     func delete(_ post: FeedPost) async {
@@ -157,8 +178,12 @@ final class PostModel {
 
     var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !sending }
 
+    private var liking = false
+
     func toggleLike() async {
-        guard let post = detail?.post else { return }
+        guard let post = detail?.post, !liking else { return }
+        liking = true
+        defer { liking = false }
         await act { () async throws(APIFailure) in try await app.api.setLiked(post.id, !post.stats.liked) }
     }
 
@@ -202,14 +227,17 @@ final class PostModel {
         }
     }
 
-    /// Blocks someone from this post or a comment; reloads, so their comments go
-    /// (and the post too when it was theirs).
-    func block(_ author: FeedAuthor) async {
+    /// Blocks someone from this post or a comment. True once blocked; the
+    /// screen then goes back to the feed if it was the post's author, or
+    /// reloads so their comments go.
+    func block(_ author: FeedAuthor) async -> Bool {
         do {
             try await app.call { () async throws(APIFailure) in try await app.api.setBlocked(author.id, true) }
-            await load()
+            if author.id != detail?.post.author.id { await load() }
+            return true
         } catch {
             actionError = error.message
+            return false
         }
     }
 

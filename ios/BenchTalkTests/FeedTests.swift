@@ -72,4 +72,14 @@ final class FeedTests: XCTestCase {
         XCTAssertEqual(FeedModel.liking(PostStats(likes: 0, liked: true, comments: 0), false).likes, 0)
         XCTAssertEqual(FeedModel.liking(none, false), none)
     }
+
+    func testCommentsAreCappedAsTheServerCounts() {
+        XCTAssertEqual(PostView.capped("Go Zoe!"), "Go Zoe!")
+        let emoji = String(repeating: "⚽️", count: 600) // 2 UTF-16 units each: the ball and a variation selector
+        let capped = PostView.capped(emoji)
+        XCTAssertLessThanOrEqual(capped.utf16.count, 1000)
+        XCTAssertTrue(emoji.hasPrefix(capped), "Cut between characters, never inside one")
+        XCTAssertGreaterThan(capped.utf16.count, 995)
+        XCTAssertEqual(PostView.capped(String(repeating: "a", count: 1200)).count, 1000)
+    }
 }
