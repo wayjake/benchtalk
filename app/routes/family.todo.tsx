@@ -1,9 +1,7 @@
 import type { Route } from "./+types/family.todo";
 import { data } from "react-router";
-import { db } from "~/db";
 import { requireParent } from "~/utils/family.server";
-import { familyTasks } from "~/utils/tasks.server";
-import { setFamilyDone } from "~/utils/tasks.core";
+import { checkFamilyTask, familyTasks } from "~/utils/tasks.server";
 import { todayISO } from "~/utils/dates";
 import { FamilyTodo } from "~/components/FamilyTodo";
 import { Card, EmptyState } from "~/components/ui";
@@ -29,23 +27,12 @@ export async function action({ request }: Route.ActionArgs) {
   if (formData.get("_action") !== "task") return data({ error: "Unknown action" }, { status: 400 });
 
   // Checking a task off (or taking it back), only for your own kids on that task's team
-  const given = formData.getAll("playerId").map((v) => parseId(v));
-  const playerIds = given.filter((id): id is string => id !== null);
-  const mine = kids.filter((k) => playerIds.includes(k.playerId));
-  const teamId = mine[0]?.teamId;
-  const taskId = parseId(formData.get("taskId"));
-  if (!taskId || mine.length === 0 || mine.length !== given.length || mine.some((k) => k.teamId !== teamId)) {
-    return data({ error: "Can't update that task" }, { status: 400 });
-  }
-  const result = await setFamilyDone(db, {
-    teamId,
-    taskId,
-    playerIds,
+  const result = await checkFamilyTask(user.id, kids, {
+    taskId: parseId(formData.get("taskId")),
+    playerIds: formData.getAll("playerId").map((v) => parseId(v)),
     done: formData.get("done") === "1",
-    by: user.id,
-    via: "app",
   });
-  if (!result.task || result.playerIds.length === 0) return data({ error: "That task isn't there anymore" }, { status: 400 });
+  if ("error" in result) return data({ error: result.error }, { status: 400 });
   return data({ ok: true });
 }
 

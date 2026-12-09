@@ -6,7 +6,7 @@ import { db, contacts, players, taskAssignments, tasks, teams, users, type Task 
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { listFamilies, type Family } from "~/utils/parent-invites.server";
 import { MAX_MESSAGE_LENGTH } from "~/utils/messages.server";
-import { ensureAssignments } from "~/utils/tasks.core";
+import { ensureAssignments, setFamilyDone } from "~/utils/tasks.core";
 import { dueLabel, taskState, type TaskState } from "~/utils/tasks";
 import { todayISO } from "~/utils/dates";
 import { isTeamCode } from "~/utils/ids";
@@ -304,6 +304,25 @@ export async function familyTasks(kids: { playerId: string; name: string; teamId
     if (item.playerIds.length === kidsOnTeam(item.teamId)) item.kidNames = [];
   }
   return items;
+}
+
+// A family checks a task off (or takes their check back) in the app or the
+// native apps: only for their own kids, all on the task's team. Unchecking
+// never undoes a coach's confirmation (setFamilyDone).
+export async function checkFamilyTask(
+  userId: string,
+  kids: { playerId: string; teamId: string }[],
+  input: { taskId: string | null; playerIds: (string | null)[]; done: boolean }
+): Promise<{ error: string } | { ok: true }> {
+  const playerIds = input.playerIds.filter((id): id is string => id !== null);
+  const mine = kids.filter((k) => playerIds.includes(k.playerId));
+  const teamId = mine[0]?.teamId;
+  if (!input.taskId || mine.length === 0 || mine.length !== input.playerIds.length || mine.some((k) => k.teamId !== teamId)) {
+    return { error: "Can't update that task" };
+  }
+  const result = await setFamilyDone(db, { teamId, taskId: input.taskId, playerIds, done: input.done, by: userId, via: "app" });
+  if (!result.task || result.playerIds.length === 0) return { error: "That task isn't there anymore" };
+  return { ok: true };
 }
 
 // Players on the team listed under this email

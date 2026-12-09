@@ -121,7 +121,7 @@ export const FEATURES: readonly Feature[] = [
 
   // Tasks
   { id: "tasks.staff", name: "Tasks: create, the families grid, confirm", area: "tasks", who: "staff", screens: ["coach-13-tasks"], web: "live", ios: planned, android: planned },
-  { id: "tasks.family", name: "To do: check tasks off", area: "tasks", who: "family", screens: ["family-02-todo"], web: "live", ios: planned, android: planned },
+  { id: "tasks.family", name: "To do: check tasks off", area: "tasks", who: "family", screens: ["family-02-todo"], web: "live", ios: { status: "beta", since: "0.5.0" }, android: planned },
 
   // Finances
   { id: "finances.overview", name: "Finances: balance, payments to confirm, people", area: "finances", who: "staff", screens: ["coach-14-finances"], web: "live", ios: planned, android: planned },
