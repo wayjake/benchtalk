@@ -7,7 +7,6 @@ struct TodoView: View {
     let me: Me
     let model: TodoModel
     @Environment(AppModel.self) private var app
-    @Environment(\.scenePhase) private var scenePhase
     @State private var showDone = false
 
     var body: some View {
@@ -20,10 +19,8 @@ struct TodoView: View {
                     ToolbarItem(placement: .topBarTrailing) { AccountMenu(me: me) }
                 }
         }
+        // FamilyHome reloads it when the app comes back to the foreground
         .task { await model.load() }
-        .onChange(of: scenePhase) { _, now in
-            if now == .active { Task { await model.load() } }
-        }
     }
 
     @ViewBuilder

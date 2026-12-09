@@ -28,7 +28,8 @@ final class TodoUITests: BenchTalkUITestCase {
     /// Done on a task the coach confirms waits for them; Undo takes it back.
     @MainActor func testFamilyChecksTasksOff() {
         signIn("maria.lopez@example.com")
-        XCTAssertEqual(app.tabBars.buttons["To do"].value as? String, "3 items", "The badge shows before the tab is opened")
+        let badge = app.tabBars.buttons.matching(NSPredicate(format: "label == 'To do' AND value == '3 items'")).firstMatch
+        XCTAssertTrue(appears(badge), "The badge shows before the tab is opened")
         openTodo()
         XCTAssertTrue(appears(app.staticTexts["3 open"]))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Pay the $85 uniform fee").count, 2, "Once per kid")

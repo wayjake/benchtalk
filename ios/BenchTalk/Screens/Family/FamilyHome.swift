@@ -7,6 +7,7 @@ import SwiftUI
 struct FamilyHome: View {
     let me: Me
     @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
     /// Kept here so the tabs' badges (unread, still to do) show before the tab is opened.
     @State private var messages: MessagesModel?
     @State private var todo: TodoModel?
@@ -48,6 +49,14 @@ struct FamilyHome: View {
             if app.isOn(.messagesInbox), messages == nil { messages = MessagesModel(app: app) }
             await messages?.load()
             await todo?.load()
+        }
+        // The badges stay current whichever tab is open (there's no push yet)
+        .onChange(of: scenePhase) { _, now in
+            guard now == .active else { return }
+            Task {
+                await messages?.load()
+                await todo?.load()
+            }
         }
     }
 }
