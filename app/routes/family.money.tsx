@@ -2,18 +2,18 @@ import type { Route } from "./+types/family.money";
 import { data } from "react-router";
 import { useState } from "react";
 import { requireParent, requireParentOnTeam } from "~/utils/family.server";
-import { createClaim, getFamilyMoney, teamCodeFor, withdrawClaim, type FamilyTeamMoney } from "~/utils/ledger.server";
-import { familyInvoices, type InvoiceView } from "~/utils/billing.server";
+import { withdrawClaim, type FamilyTeamMoney } from "~/utils/ledger.server";
+import type { InvoiceView } from "~/utils/billing.server";
 import { FormError, newFormKey, readCents, readClientKey, readId, readMethod, readText, runLedgerAction } from "~/utils/ledger-forms.server";
-import { alertStaff } from "~/utils/staff-alerts.server";
 import { METHOD_LABELS, type PaymentMethod } from "~/utils/ledger";
 import { formatCents } from "~/utils/money";
-import { Amount, InvoiceCard, LedgerForm, MethodField, MoneyField, TextField, memberLineText } from "~/components/money";
+import { Amount, InvoiceCard, LedgerForm, MethodField, MoneyField, TextField } from "~/components/money";
+import { familyLineText, payNote, shareRefundableText } from "~/utils/family-finances";
+import { familyMoneyWithInvoices, sendFamilyClaim } from "~/utils/family-money.server";
 import { Badge, Card, buttonClass, cx } from "~/components/ui";
 import { CheckCircle, HourglassMedium } from "@phosphor-icons/react";
 import { PayOptions } from "~/components/PayOptions";
 import { parseId } from "~/utils/ids";
-import { teamPath } from "~/utils/team-path";
 
 export function meta() {
   return [{ title: "Finances - BenchTalk" }];
@@ -21,10 +21,7 @@ export function meta() {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, kids } = await requireParent(request);
-  const money = await getFamilyMoney(user.id, kids);
-  const teams = await Promise.all(
-    money.map(async (t) => ({ ...t, invoices: await familyInvoices(t.teamId, kids.filter((k) => k.teamId === t.teamId).map((k) => k.playerId)) }))
-  );
+  const teams = await familyMoneyWithInvoices(user.id, kids);
   return data({ teams, formKey: newFormKey(), multipleTeams: teams.length > 1 });
 }
 
@@ -37,21 +34,11 @@ export async function action({ request }: Route.ActionArgs) {
     if (!teamId) throw new Response("Team not found", { status: 404 });
     const { user, kidsOnTeam } = await requireParentOnTeam(request, teamId);
     return runLedgerAction(async () => {
-      const cents = readCents(formData, "cents", "how much you sent");
-      // Who it's for: their kids on this team who owe something, or all of them
-      const [money] = await getFamilyMoney(user.id, kidsOnTeam);
-      const owing = money?.kids.filter((k) => k.statement.owed > 0).map((k) => k.playerId) ?? [];
-      const playerIds = owing.length ? owing : kidsOnTeam.map((k) => k.playerId);
-      const method = readMethod(formData);
-      const claimId = await createClaim({ teamId, userId: user.id, playerIds, cents, method, note: readText(formData, "note", 300), clientKey: readClientKey(formData) });
-      const who = user.name || user.email.split("@")[0];
-      await alertStaff(teamId, "payments", {
-        title: `${who} sent ${formatCents(cents)}`,
-        body: `On ${METHOD_LABELS[method]}. Confirm it once it arrives.`,
-        emailText: `${who} says they sent ${formatCents(cents)} on ${METHOD_LABELS[method]}. Once it's in your account, confirm it from Payments to confirm on the team's Finances page.`,
-        url: teamPath(await teamCodeFor(teamId), "finances"),
-        tag: `ledger-claim-${teamId}`,
-        emailKey: `claim-${claimId}`,
+      await sendFamilyClaim(user, teamId, kidsOnTeam, {
+        cents: readCents(formData, "cents", "how much you sent"),
+        method: readMethod(formData),
+        note: readText(formData, "note", 300),
+        clientKey: readClientKey(formData),
       });
     });
   }
@@ -87,7 +74,7 @@ export default function FamilyMoney({ loaderData }: Route.ComponentProps) {
 
 function TeamMoney({ money, formKey, showTeam }: { money: FamilyTeamMoney & { invoices: InvoiceView[] }; formKey: string; showTeam: boolean }) {
   const [telling, setTelling] = useState(false);
-  const note = `${money.teamName} · ref ${money.refCode}`;
+  const note = payNote(money.teamName, money.refCode);
   const nothingYet = money.history.length === 0 && money.pending.length === 0 && money.invoices.length === 0;
   // Only while something is still owed beyond what they've already said they sent
   const pendingCents = money.pending.reduce((sum, p) => sum + p.cents, 0);
@@ -177,16 +164,7 @@ function TeamMoney({ money, formKey, showTeam }: { money: FamilyTeamMoney & { in
                       <Amount cents={s.charged} className="shrink-0 font-semibold" />
                     </div>
                     {item?.details && <p className="mt-0.5 text-sm text-muted">{item.details}</p>}
-                    {item?.refundable && (
-                      <p className="mt-0.5 text-sm text-muted">
-                        {item.refundableCents && item.totalCents
-                          ? `${formatCents(item.refundableCents)} of the ${formatCents(item.totalCents)} total can come back.`
-                          : item.refundableCents
-                            ? `${formatCents(item.refundableCents)} of it can come back.`
-                            : "Some or all of it can come back."}{" "}
-                        Whatever does is shared out when the coach settles up.
-                      </p>
-                    )}
+                    {item && shareRefundableText(item) && <p className="mt-0.5 text-sm text-muted">{shareRefundableText(item)}</p>}
                     <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
                       {s.remaining === 0 ? (
                         <Badge tone="success">{s.covered >= s.charged ? "Covered by the team" : "Paid"}</Badge>
@@ -216,7 +194,7 @@ function TeamMoney({ money, formKey, showTeam }: { money: FamilyTeamMoney & { in
               {money.history.filter((h) => !h.reversed && h.kind !== "reversal").map((h, i) => (
                 <li key={`${h.txnId}-${h.playerId}-${i}`} className="flex items-baseline justify-between gap-3 px-5 py-3 text-sm">
                   <span className="min-w-0">
-                    {h.kind === "payment" ? (h.paidByYou ? "You paid" : "Payment received") + (h.method ? ` · ${METHOD_LABELS[h.method]}` : "") : memberLineText(h)}
+                    {familyLineText(h)}
                     {money.kids.length > 1 && <span className="text-muted"> · {money.kids.find((k) => k.playerId === h.playerId)?.name.split(" ")[0]}</span>}
                     {h.memo && h.kind !== "payment" && <span className="block text-muted">{h.memo}</span>}
                     <span className="block text-xs text-muted">{h.occurredOn}</span>

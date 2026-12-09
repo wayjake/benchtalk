@@ -7,7 +7,7 @@
   },
   "client": {
     "platform": "ios",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "status": "ok",
     "minSupported": "0.1.0",
     "latest": "0.1.0",
@@ -62,7 +62,7 @@
     "finances.invoices": false,
     "finances.record-payment": false,
     "finances.payment-accounts": false,
-    "finances.family": false,
+    "finances.family": true,
     "feed.view": false,
     "feed.post": false,
     "settings.team": false,

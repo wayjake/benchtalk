@@ -129,7 +129,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "finances.invoices", name: "Invoices: send, edit the email, see what's paid", area: "finances", who: "staff", screens: ["coach-16-invoices"], web: "live", ios: planned, android: planned },
   { id: "finances.record-payment", name: "Record it: confirm Venmo and Zelle payments and claims", area: "finances", who: "staff", screens: ["coach-14-finances"], web: "live", ios: planned, android: planned },
   { id: "finances.payment-accounts", name: "Payment accounts and Gmail forwarding setup", area: "finances", who: "staff", screens: [], web: "live", ios: webOnly("A one-time setup in Gmail on a computer; the app links to the web page"), android: webOnly("A one-time setup in Gmail on a computer; the app links to the web page") },
-  { id: "finances.family", name: "Family finances: amount due, pay with Venmo or Zelle, I sent a payment", area: "finances", who: "family", screens: ["family-03-finances"], web: "live", ios: planned, android: planned },
+  { id: "finances.family", name: "Family finances: amount due, pay with Venmo or Zelle, I sent a payment", area: "finances", who: "family", screens: ["family-03-finances"], web: "live", ios: { status: "beta", since: "0.6.0" }, android: planned },
 
   // Feed
   { id: "feed.view", name: "Feed: photos and videos, likes, comments", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed", "family-05-post"], web: "live", ios: planned, android: planned },
