@@ -178,6 +178,32 @@ final class AppModel {
         }
     }
 
+    // MARK: Terms (account.terms)
+
+    var me: Me? {
+        if case .signedIn(let me) = phase { me } else { nil }
+    }
+
+    /// Someone who hasn't agreed to the terms in force is asked before their
+    /// first post (docs/api/v1/README.md, POST /terms).
+    var needsTerms: Bool {
+        guard isOn(.accountTerms), let terms = me?.terms else { return false }
+        return !terms.accepted
+    }
+
+    /// Agrees to the terms /me named, then reloads /me. A stale version is a
+    /// 400: /me is reloaded so the next ask shows the new terms.
+    func acceptTerms() async throws(APIFailure) {
+        guard let version = me?.terms?.version else { return }
+        do {
+            try await call { () async throws(APIFailure) in try await api.acceptTerms(version: version) }
+        } catch {
+            if let fresh = try? await api.me() { phase = .signedIn(fresh) }
+            throw error
+        }
+        if let fresh = try? await api.me() { phase = .signedIn(fresh) }
+    }
+
     // MARK: Remembered between launches
 
     /// The email last signed in with, to fill in Sign in next time.

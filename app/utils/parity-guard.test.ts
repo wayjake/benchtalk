@@ -71,6 +71,13 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.rsvps.ts": ["schedule.rsvp"],
   "routes/api.v1.jobs.spots.ts": ["schedule.jobs"],
   "routes/api.v1.jobs.spots.signup.ts": ["schedule.jobs"],
+  "routes/api.v1.family.conversations.ts": ["messages.inbox"],
+  "routes/api.v1.conversations.messages.ts": ["messages.thread"],
+  "routes/api.v1.conversations.message.ts": ["messages.thread"],
+  "routes/api.v1.conversations.replies.ts": ["messages.reactions"],
+  "routes/api.v1.conversations.reactions.ts": ["messages.reactions"],
+  "routes/api.v1.conversations.ack.ts": ["announcements.got-it"],
+  "routes/api.v1.conversations.read.ts": ["messages.thread"],
   "routes/api.v1.not-found.ts": "plumbing: JSON 404",
 
   // Family app

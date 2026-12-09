@@ -1,10 +1,14 @@
 import SwiftUI
 
 /// The family side (Decision 6): Schedule · Messages · Feed · To do ·
-/// Finances, with Settings under the menu. Schedule is built; the other tabs
-/// say they're coming and open the same page on the web until they are.
+/// Finances, with Settings under the menu. Schedule and Messages are built;
+/// the other tabs say they're coming and open the same page on the web until
+/// they are.
 struct FamilyHome: View {
     let me: Me
+    @Environment(AppModel.self) private var app
+    /// Kept here so the tab's unread badge shows before the tab is opened.
+    @State private var messages: MessagesModel?
 
     var body: some View {
         TabView {
@@ -12,9 +16,14 @@ struct FamilyHome: View {
                 ScheduleView(me: me)
             }
             Tab("Messages", systemImage: "bubble.left") {
-                ComingTab(me: me, title: "Messages", systemImage: "bubble.left", path: "family/messages",
-                          message: "The team chat and your messages with the coaches are coming to the app next. Until then, they're on the web.")
+                if app.isOn(.messagesInbox), let messages {
+                    MessagesView(me: me, model: messages)
+                } else {
+                    ComingTab(me: me, title: "Messages", systemImage: "bubble.left", path: "family/messages",
+                              message: "The team chat and your messages with the coaches are coming to the app next. Until then, they're on the web.")
+                }
             }
+            .badge(messages?.unread ?? 0)
             Tab("Feed", systemImage: "photo.on.rectangle") {
                 ComingTab(me: me, title: "Feed", systemImage: "photo.on.rectangle", path: "family/feed",
                           message: "The team's photos and videos are coming to the app soon. Until then, they're on the web.")
@@ -27,6 +36,11 @@ struct FamilyHome: View {
                 ComingTab(me: me, title: "Finances", systemImage: "creditcard", path: "family/finances",
                           message: "What you owe and paying with Venmo or Zelle are coming to the app soon. Until then, they're on the web.")
             }
+        }
+        .task {
+            guard app.isOn(.messagesInbox) else { return }
+            if messages == nil { messages = MessagesModel(app: app) }
+            await messages?.load()
         }
     }
 }

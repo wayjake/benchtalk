@@ -1,0 +1,118 @@
+{
+  "conversation": {
+    "id": "01a25bd0-85d2-7048-a078-e82f3c8eecf5",
+    "kind": "team",
+    "teamId": "01a25bd0-858b-7036-924c-cdff67f924b1",
+    "teamName": "Riverside Rockets",
+    "title": "Team chat",
+    "subtitle": "Riverside Rockets · every family and coach can see this",
+    "emptyText": "No messages yet. Say hi to the team.",
+    "placeholder": "Message the team",
+    "readOnly": null,
+    "postNote": null,
+    "staffRole": null,
+    "canPost": true,
+    "canReply": true,
+    "reactions": [
+      "❤️",
+      "👍",
+      "😂",
+      "😮",
+      "🎉",
+      "😢"
+    ]
+  },
+  "root": {
+    "id": "01a25bd0-85d2-7049-a0a7-42d687bc8c78",
+    "parentId": null,
+    "clientId": null,
+    "sender": {
+      "id": "01a25bd0-8586-703b-8ee4-b0f96bc1f65b",
+      "name": "Sam Ortega",
+      "role": "coach"
+    },
+    "mine": false,
+    "body": "Great effort Saturday, Rockets! 3-1 over the Strikers. So proud of how we kept our shape in the second half. ⚽️",
+    "createdAt": "2026-11-28 19:05:00",
+    "deleted": false,
+    "viaEmail": false,
+    "announcement": null,
+    "eventNotice": null,
+    "taskNotice": null,
+    "reactions": [
+      {
+        "emoji": "❤️",
+        "count": 2,
+        "mine": true,
+        "names": [
+          "You",
+          "Maria Lopez"
+        ]
+      },
+      {
+        "emoji": "🎉",
+        "count": 1,
+        "mine": false,
+        "names": [
+          "Ngozi Okafor"
+        ]
+      }
+    ],
+    "thread": {
+      "count": 2,
+      "lastAt": "2026-11-28 20:02:00",
+      "names": [
+        "Lin",
+        "Raj"
+      ]
+    },
+    "canDelete": false,
+    "canReport": true
+  },
+  "replies": [
+    {
+      "id": "01a25bd0-85d2-704a-87ba-05f6be88af3d",
+      "parentId": "01a25bd0-85d2-7049-a0a7-42d687bc8c78",
+      "clientId": null,
+      "sender": {
+        "id": "01a25bd0-8593-7039-83f8-94d3df49e179",
+        "name": "Lin Chen",
+        "role": null
+      },
+      "mine": false,
+      "body": "That second goal from Zoe 🔥",
+      "createdAt": "2026-11-28 19:20:00",
+      "deleted": false,
+      "viaEmail": false,
+      "announcement": null,
+      "eventNotice": null,
+      "taskNotice": null,
+      "reactions": [],
+      "thread": null,
+      "canDelete": false,
+      "canReport": true
+    },
+    {
+      "id": "01a25bd0-85d2-704b-87c0-383b0b3ddb4c",
+      "parentId": "01a25bd0-85d2-7049-a0a7-42d687bc8c78",
+      "clientId": null,
+      "sender": {
+        "id": "01a25bd0-8591-7059-88c0-34ce0f015627",
+        "name": "Raj Patel",
+        "role": null
+      },
+      "mine": false,
+      "body": "Thanks coaches! Sofia hasn't stopped talking about the save.",
+      "createdAt": "2026-11-28 20:02:00",
+      "deleted": false,
+      "viaEmail": false,
+      "announcement": null,
+      "eventNotice": null,
+      "taskNotice": null,
+      "reactions": [],
+      "thread": null,
+      "canDelete": false,
+      "canReport": true
+    }
+  ]
+}

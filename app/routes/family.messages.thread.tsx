@@ -35,7 +35,8 @@ import { navMotion } from "~/utils/nav-motion";
 import { parseId } from "~/utils/ids";
 import { shownCount } from "~/utils/message-pages";
 import { teamPath } from "~/utils/team-path";
-import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
+import { OBJECTIONABLE_MESSAGE } from "~/utils/moderation";
+import { sendRefusal, threadWords } from "~/utils/conversation-json";
 
 async function access(request: Request, conversationId: string | null) {
   const { user } = await requireParent(request);
@@ -83,8 +84,22 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
   const group: GroupInfo | null = conversation.kind === "group" ? await groupView(conversation, user.id) : null;
   const channel: ChannelInfo | null = conversation.kind === "channel" ? await channelView(conversation, { id: user.id, side: "parent" }) : null;
 
+  const shownGroupTitle = group ? groupTitle(group.name, group.members, user.id) : null;
+  // The same words as the apps' conversation header (conversation-json.ts)
+  const words = threadWords({
+    kind: conversation.kind,
+    teamName: team?.name ?? "Team",
+    adult: team?.kind === "adult",
+    other: staff ? { name: staff.name, firstName: staff.firstName } : null,
+    group: group ? { title: shownGroupTitle!, subtitle: groupSubtitle(group.members) } : null,
+    channel: channel ? { name: channel.name, topic: channel.topic, summary: channel.summary } : null,
+    canPost,
+    canReply,
+  });
+
   return data({
     me: user.id,
+    words,
     receipts: await getReadReceipts(conversation),
     conversationId: conversation.id,
     kind: conversation.kind,
@@ -92,8 +107,7 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
     adult: team?.kind === "adult",
     staff,
     group,
-    groupTitle: group ? groupTitle(group.name, group.members, user.id) : null,
-    groupSubtitle: group ? groupSubtitle(group.members) : null,
+    groupTitle: shownGroupTitle,
     canPost,
     canReply,
     channel,
@@ -132,18 +146,17 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
   // Their staff member has left the team (or the channel is archived): the history stays, but nobody's there to read new messages
   if (!canReply) {
-    const why = conversation.kind === "channel" ? "This channel is archived" : "They're no longer on the team staff";
-    return data({ error: why }, { status: 403 });
+    return data({ error: sendRefusal({ kind: conversation.kind, canPost, canReply, replyTo: null, body: "" }) }, { status: 403 });
   }
   if (formData.get("_action") === "react") {
     await toggleReaction(conversation, user, parseId(formData.get("messageId")), String(formData.get("emoji") ?? ""));
     return data({ ok: true });
   }
   if (formData.get("_action") !== "send") return data({ error: "Unknown action" }, { status: 400 });
-  // "Only staff post": families reply in threads but don't start messages
+  // "Only staff post": families reply in threads but don't start messages. The apps share these rules.
   const replyTo = parseId(formData.get("replyTo"));
-  if (!replyTo && !canPost) return data({ error: "Only staff post in this channel" }, { status: 403 });
-  if (isObjectionable(String(formData.get("body") ?? ""))) return data({ error: OBJECTIONABLE_MESSAGE }, { status: 400 });
+  const refused = sendRefusal({ kind: conversation.kind, canPost, canReply, replyTo, body: String(formData.get("body") ?? "") });
+  if (refused) return data({ error: refused }, { status: refused === OBJECTIONABLE_MESSAGE ? 400 : 403 });
   const message = await postMessage(conversation, user, String(formData.get("body") ?? ""), {
     replyTo,
     clientId: clientIdFrom(formData.get("clientId")),
@@ -164,8 +177,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function FamilyThread({ loaderData }: Route.ComponentProps) {
-  const { me, conversationId, kind, teamName, adult, staff, canPost, canReply, channel, messages, hasOlder, thread, realtime, acknowledged, group, groupTitle, groupSubtitle, receipts } =
-    loaderData;
+  const { me, words, conversationId, kind, staff, channel, messages, hasOlder, thread, realtime, acknowledged, group, receipts } = loaderData;
   const direct = kind === "direct" && staff;
   const [showPeople, setShowPeople] = useState(false);
   return (
@@ -176,18 +188,10 @@ export default function FamilyThread({ loaderData }: Route.ComponentProps) {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="flex min-w-0 items-center gap-2 font-semibold leading-tight">
-            <span className="truncate">{group ? groupTitle : channel ? `# ${channel.name}` : direct ? staff.name : "Team chat"}</span>
+            <span className="truncate">{words.title}</span>
             {direct && staff.role && <StaffBadge role={staff.role} short />}
           </h1>
-          <p className="truncate text-xs text-muted">
-            {group
-              ? `${teamName} · ${groupSubtitle} · only they can see it`
-              : channel
-                ? `${teamName} · ${channel.topic ?? channel.summary}`
-                : direct
-                ? `${teamName} · private: only you and ${staff.firstName}`
-                : `${teamName} · ${adult ? "every player and coach" : "every family and coach"} can see this`}
-          </p>
+          <p className="truncate text-xs text-muted">{words.subtitle}</p>
         </div>
         {group && (
           <Button
@@ -236,25 +240,11 @@ export default function FamilyThread({ loaderData }: Route.ComponentProps) {
         canDelete={kind === "direct"}
         eventHref={() => "/family"}
         taskHref={(id) => `/family/todo#task-${id}`}
-        emptyText={
-          group
-            ? "No messages yet. Only the people in this group see what's written here."
-            : channel
-              ? `No messages yet in #${channel.name}.`
-              : direct
-              ? `Questions about practice, playing time, anything? Only ${staff.firstName} sees what you write here.`
-              : "No messages yet. Say hi to the team."
-        }
-        placeholder={group ? "Message the group" : channel ? `Message #${channel.name}` : direct ? `Message ${staff.firstName}` : "Message the team"}
+        emptyText={words.emptyText}
+        placeholder={words.placeholder}
         acknowledged={acknowledged ?? undefined}
-        readOnly={
-          canReply
-            ? null
-            : channel
-              ? "This channel is archived."
-              : `${staff?.firstName ?? "They"} is no longer on the team staff, so you can't send messages here.`
-        }
-        postNote={canPost ? null : "Only staff post here. You can react and reply in a thread."}
+        readOnly={words.readOnly}
+        postNote={words.postNote}
       />
     </div>
   );

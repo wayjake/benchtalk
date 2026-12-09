@@ -57,12 +57,83 @@ struct APIClient: Sendable {
 
     /// "I'll do it": the server keeps the spot under the family's first kid on that team.
     func takeJobSpot(jobId: String) async throws(APIFailure) -> JobUpdated {
-        try await send("jobs/\(jobId)/spots", method: "POST", body: [:], signedIn: true)
+        try await send("jobs/\(jobId)/spots", method: "POST", body: [String: String](), signedIn: true)
     }
 
     /// "Can't do it".
     func giveBackJobSpot(jobId: String, signupId: String) async throws(APIFailure) -> JobUpdated {
         try await send("jobs/\(jobId)/spots/\(signupId)", method: "DELETE", signedIn: true)
+    }
+
+    // MARK: Messages
+
+    func familyConversations() async throws(APIFailure) -> ConversationList {
+        try await send("family/conversations", signedIn: true)
+    }
+
+    /// The private thread with a staff member the family hasn't written to yet, made the first time.
+    func openConversation(teamId: String, staffId: String) async throws(APIFailure) -> ConversationOpened {
+        try await send("family/conversations", method: "POST", body: ["teamId": teamId, "staffId": staffId], signedIn: true)
+    }
+
+    /// The newest top-level messages, or the ones before `before` when paging back.
+    func messages(in conversationId: String, before: String? = nil, limit: Int = 30) async throws(APIFailure) -> ConversationPage {
+        var query = [URLQueryItem(name: "limit", value: String(limit))]
+        if let before { query.append(URLQueryItem(name: "before", value: before)) }
+        return try await send("conversations/\(conversationId)/messages", query: query, signedIn: true)
+    }
+
+    func replies(in conversationId: String, to messageId: String) async throws(APIFailure) -> ThreadReplies {
+        try await send("conversations/\(conversationId)/messages/\(messageId)/replies", signedIn: true)
+    }
+
+    /// `clientId` stays the same across retries, so a retried send posts once.
+    func sendMessage(in conversationId: String, body: String, clientId: String, replyTo: String?) async throws(APIFailure) -> MessageUpdated {
+        var fields = ["body": body, "clientId": clientId]
+        if let replyTo { fields["replyTo"] = replyTo }
+        return try await send("conversations/\(conversationId)/messages", method: "POST", body: fields, signedIn: true)
+    }
+
+    /// Adds the reaction, or takes it back.
+    func react(in conversationId: String, to messageId: String, emoji: String) async throws(APIFailure) -> MessageUpdated {
+        try await send("conversations/\(conversationId)/messages/\(messageId)/reactions", method: "POST", body: ["emoji": emoji], signedIn: true)
+    }
+
+    /// Got it on an announcement.
+    func acknowledge(in conversationId: String, messageId: String) async throws(APIFailure) -> MessageUpdated {
+        try await send("conversations/\(conversationId)/messages/\(messageId)/ack", method: "POST", signedIn: true)
+    }
+
+    func deleteMessage(in conversationId: String, messageId: String) async throws(APIFailure) -> MessageUpdated {
+        try await send("conversations/\(conversationId)/messages/\(messageId)", method: "DELETE", signedIn: true)
+    }
+
+    /// Everything in it counts as read. Only while the person is looking at it.
+    func markRead(_ conversationId: String) async throws(APIFailure) {
+        let _: Empty = try await send("conversations/\(conversationId)/read", method: "POST", signedIn: true)
+    }
+
+    // MARK: Report, block, terms
+
+    func reportMessage(_ messageId: String, reason: ReportReason) async throws(APIFailure) -> Created {
+        try await send("reports", method: "POST", body: ["kind": "message", "targetId": messageId, "reason": reason.rawValue], signedIn: true)
+    }
+
+    func blocked() async throws(APIFailure) -> BlockedPeople {
+        try await send("blocks", signedIn: true)
+    }
+
+    func setBlocked(_ userId: String, _ blocked: Bool) async throws(APIFailure) {
+        let _: Empty = try await send("blocks", method: "POST", body: BlockBody(userId: userId, blocked: blocked), signedIn: true)
+    }
+
+    func acceptTerms(version: String) async throws(APIFailure) {
+        let _: Empty = try await send("terms", method: "POST", body: ["version": version], signedIn: true)
+    }
+
+    private nonisolated struct BlockBody: Encodable, Sendable {
+        let userId: String
+        let blocked: Bool
     }
 
     // MARK: Plumbing
@@ -73,8 +144,11 @@ struct APIClient: Sendable {
 
     private struct Empty: Decodable {}
 
-    func request(_ path: String, method: String = "GET", body: [String: String]? = nil, signedIn: Bool = false) -> URLRequest {
-        let url = client.apiBase.appending(path: "api/v1").appending(path: path)
+    func request(
+        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false
+    ) -> URLRequest {
+        var url = client.apiBase.appending(path: "api/v1").appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = method
         request.setValue(client.header, forHTTPHeaderField: "BenchTalk-Client")
@@ -90,12 +164,12 @@ struct APIClient: Sendable {
     }
 
     private func send<T: Decodable>(
-        _ path: String, method: String = "GET", body: [String: String]? = nil, signedIn: Bool = false
+        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false
     ) async throws(APIFailure) -> T {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request(path, method: method, body: body, signedIn: signedIn))
+            (data, response) = try await session.data(for: request(path, method: method, query: query, body: body, signedIn: signedIn))
         } catch {
             throw .offline
         }

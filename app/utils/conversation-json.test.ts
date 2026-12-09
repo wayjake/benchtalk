@@ -1,0 +1,162 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { conversationJson, conversationRowJson, messageJson, sendRefusal, threadWords, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
+
+const base: ThreadWordsInput = {
+  kind: "team",
+  teamName: "Rockets",
+  adult: false,
+  other: null,
+  group: null,
+  channel: null,
+  canPost: true,
+  canReply: true,
+};
+
+const message = (over: Partial<MessageInput> = {}): MessageInput => ({
+  id: "m1",
+  senderId: "u-coach",
+  senderName: "Sam Ortega",
+  senderRole: "coach",
+  body: "Practice is on",
+  createdAt: "2026-12-02 22:10:00",
+  viaEmail: false,
+  clientId: null,
+  announcement: null,
+  eventNotice: null,
+  taskNotice: null,
+  parentId: null,
+  deleted: false,
+  reactions: [],
+  thread: null,
+  ...over,
+});
+
+test("thread words: team chat, youth and adult", () => {
+  assert.deepEqual(threadWords(base), {
+    title: "Team chat",
+    subtitle: "Rockets · every family and coach can see this",
+    emptyText: "No messages yet. Say hi to the team.",
+    placeholder: "Message the team",
+    readOnly: null,
+    postNote: null,
+  });
+  assert.equal(threadWords({ ...base, adult: true }).subtitle, "Rockets · every player and coach can see this");
+});
+
+test("thread words: a private thread names the staff member", () => {
+  const w = threadWords({ ...base, kind: "direct", other: { name: "Sam Ortega", firstName: "Sam" } });
+  assert.equal(w.title, "Sam Ortega");
+  assert.equal(w.subtitle, "Rockets · private: only you and Sam");
+  assert.equal(w.placeholder, "Message Sam");
+  const left = threadWords({ ...base, kind: "direct", other: { name: "Sam Ortega", firstName: "Sam" }, canPost: false, canReply: false });
+  assert.equal(left.readOnly, "Sam is no longer on the team staff, so you can't send messages here.");
+});
+
+test("thread words: groups and channels", () => {
+  const g = threadWords({ ...base, kind: "group", group: { title: "Saturday carpool", subtitle: "3 people" } });
+  assert.equal(g.title, "Saturday carpool");
+  assert.equal(g.subtitle, "Rockets · 3 people · only they can see it");
+  const c = threadWords({ ...base, kind: "channel", channel: { name: "tournament-weekend", topic: null, summary: "Everyone" }, canPost: false });
+  assert.equal(c.title, "# tournament-weekend");
+  assert.equal(c.subtitle, "Rockets · Everyone");
+  assert.equal(c.postNote, "Only staff post here. You can react and reply in a thread.");
+  assert.equal(c.readOnly, null);
+  const archived = threadWords({ ...base, kind: "channel", channel: { name: "x", topic: "t", summary: "s" }, canPost: false, canReply: false });
+  assert.equal(archived.readOnly, "This channel is archived.");
+});
+
+test("send refusal: read only, only staff post, words not allowed", () => {
+  const ok = { kind: "team" as const, canPost: true, canReply: true, replyTo: null, body: "See you Saturday" };
+  assert.equal(sendRefusal(ok), null);
+  assert.equal(sendRefusal({ ...ok, kind: "direct", canPost: false, canReply: false }), "They're no longer on the team staff");
+  assert.equal(sendRefusal({ ...ok, kind: "channel", canPost: false, canReply: false }), "This channel is archived");
+  assert.equal(sendRefusal({ ...ok, kind: "channel", canPost: false }), "Only staff post in this channel");
+  // A reply in a thread is fine in an "only staff post" channel
+  assert.equal(sendRefusal({ ...ok, kind: "channel", canPost: false, replyTo: "m1" }), null);
+});
+
+test("list rows: a staff member not written to yet has no id and says how to start", () => {
+  const row = conversationRowJson({
+    id: "",
+    kind: "direct",
+    teamId: "t1",
+    teamName: "Rockets",
+    title: "Priya Shah",
+    subtitle: "Rockets · private",
+    lastMessageAt: null,
+    lastMessagePreview: null,
+    unread: 0,
+    staffRole: "assistant-coach",
+    staffUserId: "u-priya",
+  });
+  assert.equal(row.id, null);
+  assert.deepEqual(row.start, { teamId: "t1", staffId: "u-priya" });
+  assert.equal(row.audience, null);
+  const started = conversationRowJson({ ...row, id: "c1", kind: "channel", audience: "everyone", staffUserId: "u-priya", unread: 2 } as never);
+  assert.equal(started.start, null);
+  assert.equal(started.audience, "everyone");
+});
+
+test("list rows carry nothing web-only", () => {
+  const row = conversationRowJson({
+    id: "c1", kind: "team", teamId: "t1", teamName: "Rockets", title: "Team chat", subtitle: "Rockets · everyone",
+    lastMessageAt: null, lastMessagePreview: null, unread: 0,
+    // What a ConversationSummary also has
+    ...({ needsReply: true, emailOnly: true, href: "/family/messages/with/x/y" } as object),
+  });
+  assert.deepEqual(Object.keys(row).sort(), ["audience", "id", "kind", "lastMessageAt", "lastMessagePreview", "staffRole", "start", "subtitle", "teamId", "teamName", "title", "unread"]);
+});
+
+test("conversation header: words, posting and the reaction choices", () => {
+  const c = conversationJson({ ...base, id: "c1", teamId: "t1", staffRole: "coach", reactions: ["❤️", "👍"] });
+  assert.equal(c.title, "Team chat");
+  assert.equal(c.staffRole, null); // Only a private thread has one
+  assert.deepEqual(c.reactions, ["❤️", "👍"]);
+  assert.equal(c.canPost, true);
+});
+
+test("messages: Got it on an announcement this family answered", () => {
+  const m = message({ announcement: { id: "a1", subject: "Cup", ask: "ack" } });
+  assert.deepEqual(messageJson(m, { viewerId: "u-me", kind: "team", acknowledged: new Set(["m1"]) }).announcement, {
+    id: "a1", subject: "Cup", ask: "ack", acknowledged: true,
+  });
+  assert.equal(messageJson(m, { viewerId: "u-me", kind: "team", acknowledged: new Set() }).announcement?.acknowledged, false);
+});
+
+test("messages: what can be deleted and reported", () => {
+  const ctx = { viewerId: "u-me", kind: "direct" as const, acknowledged: new Set<string>() };
+  const mine = messageJson(message({ senderId: "u-me" }), ctx);
+  assert.equal(mine.mine, true);
+  assert.equal(mine.canDelete, true);
+  assert.equal(mine.canReport, false);
+  const theirs = messageJson(message(), ctx);
+  assert.equal(theirs.canDelete, false);
+  assert.equal(theirs.canReport, true);
+  // Not in the team chat, and never an email reply
+  assert.equal(messageJson(message({ senderId: "u-me" }), { ...ctx, kind: "team" }).canDelete, false);
+  assert.equal(messageJson(message({ senderId: "u-me", viaEmail: true }), ctx).canDelete, false);
+  // An email reply from a family with no account has no sender id: reportable, not deletable
+  const email = messageJson(message({ senderId: null, viaEmail: true }), ctx);
+  assert.equal(email.mine, false);
+  assert.equal(email.canReport, true);
+});
+
+test("messages: a deleted one keeps its place and nothing else", () => {
+  const m = messageJson(
+    message({ deleted: true, body: "", reactions: [{ emoji: "❤️", count: 1, mine: true, names: ["You"] }], thread: { count: 2, lastAt: "x", names: ["Lin"] } }),
+    { viewerId: "u-me", kind: "team", acknowledged: new Set() }
+  );
+  assert.equal(m.body, "");
+  assert.deepEqual(m.reactions, []);
+  assert.equal(m.thread?.count, 2);
+  assert.equal(m.canReport, false);
+});
+
+test("messages carry nothing staff-only", () => {
+  const m = messageJson(
+    message({ ...({ emailError: "bounced", fullEmail: "whole email", emailedTo: "x@y" } as object) }),
+    { viewerId: "u-me", kind: "direct", acknowledged: new Set() }
+  );
+  for (const key of ["emailError", "fullEmail", "emailedTo", "senderIsCoach"]) assert.equal(key in m, false, key);
+});

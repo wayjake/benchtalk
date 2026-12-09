@@ -31,6 +31,13 @@ final class ContractTests: XCTestCase {
         "family-schedule": { try JSONDecoder.api.decode(FamilySchedule.self, from: $0) },
         "rsvp-saved": { try JSONDecoder.api.decode(RSVPSaved.self, from: $0) },
         "job-spot-taken": { try JSONDecoder.api.decode(JobUpdated.self, from: $0) },
+        "family-conversations": { try JSONDecoder.api.decode(ConversationList.self, from: $0) },
+        "conversation-opened": { try JSONDecoder.api.decode(ConversationOpened.self, from: $0) },
+        "conversation-messages": { try JSONDecoder.api.decode(ConversationPage.self, from: $0) },
+        "conversation-replies": { try JSONDecoder.api.decode(ThreadReplies.self, from: $0) },
+        "message-sent": { try JSONDecoder.api.decode(MessageUpdated.self, from: $0) },
+        "message-reacted": { try JSONDecoder.api.decode(MessageUpdated.self, from: $0) },
+        "message-acknowledged": { try JSONDecoder.api.decode(MessageUpdated.self, from: $0) },
     ]
 
     @MainActor func testEveryFixtureDecodes() throws {

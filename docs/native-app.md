@@ -71,12 +71,12 @@ The loops families are part of, end to end on the phone.
 |---|---|---|---|
 | Invite → join | Invite email opens the app (Universal Link on `/join/:code`), confirm, kids linked | `auth.join-invite` | `GET /invites/:code`, `POST /invites/:code/accept` |
 | Schedule → RSVP | Schedule cards with RSVP per kid, Arrive by, changes marked, jobs | `schedule.family`, `schedule.rsvp`, `schedule.jobs` | **Built 2026-12-08** (iOS beta from 0.2.0): `GET /family/schedule`, `PUT /rsvps`, `POST /jobs/:id/spots`, `DELETE /jobs/:id/spots/:signupId` |
-| Announcement → Got it | Team chat with the announcement card and Got it | `announcements.got-it`, `messages.*` | `GET /conversations`, `GET /conversations/:id/messages`, `POST …/messages`, `POST /announcements/:id/ack` |
+| Announcement → Got it | Messages list, team chat and channels with the announcement card and Got it, private threads with staff, replies, reactions, report and block | `announcements.got-it`, `messages.inbox`, `messages.thread`, `messages.reactions`, `messages.report-block`, `account.terms` | **Built 2026-12-09** (iOS beta from 0.3.0): `GET`/`POST /family/conversations`, `GET`/`POST /conversations/:id/messages`, `DELETE …/messages/:messageId`, `GET …/messages/:messageId/replies`, `POST …/reactions`, `POST …/ack` (Got it is keyed to the message), `POST /conversations/:id/read`. No realtime yet (Decision 9): an open thread reloads every 8 seconds |
 | Task → check off | To do list, check off | `tasks.family` | `GET /family/tasks`, `POST /tasks/:id/done` |
 | Invoice → pay | Amount due, Pay with Venmo (opens Venmo) or Zelle (copy), I sent a payment | `finances.family` | `GET /family/finances`, `POST /claims` |
 | Feed | View, like, comment, post photos and video | `feed.view`, `feed.post` | `GET /feed`, `POST /feed/uploads`, `POST /feed/posts` |
 
-The family app's other tabs (Messages, Feed, To do, Finances) open the web until their loop is built.
+The family app's other tabs (Feed, To do, Finances) open the web until their loop is built. Group chats can be read and answered in the app but not started there yet (New message is web only).
 
 Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content).
 
@@ -134,7 +134,7 @@ Each needs building, on the server, in the app, or both:
   - each link must keep working in a browser for people without the app.
 - **Photo and video sizes.** The browser makes the 320px player photo and the 1280px and 400px feed copies and video poster (`utils/media-derivatives.client.ts`). The apps must make the same sizes before uploading. UploadThing's client libraries are JavaScript; unless it has a native SDK by then (check first), the server should hand out upload URLs through its REST API.
 - **Realtime.** Ably on native is still open (Decision 9).
-- **Sending without losing messages.** The web keeps unsent messages in an outbox until the server has them. Native needs the same (stored on the device, retried).
+- **Sending without losing messages.** The web keeps unsent messages in an outbox until the server has them. iOS keeps them in memory with a `clientId`, so a retry posts once (Retry and Discard on the message); they're lost if the app is closed before they're sent.
 - **Phone details the web worked around.**
   - Dynamic Type, safe areas, haptics, pull to refresh and the launch screen all come with the platform. Drop the PWA install sheet and `?install=1`.
   - The calendar feed stays a subscribed link (`webcal://`).
@@ -180,5 +180,5 @@ Keeping it current (rule in `CLAUDE.md`, 22g): a new web feature gets an entry i
 
 1. iOS: Phase 0 is built (`ios/README.md`). Before a phone or TestFlight build, Jake picks the bundle id and adds the Apple Developer team to `ios/project.yml`.
 2. Settle Decision 5 (coach navigation) before Phase 2.
-3. Phase 1, next: device push tokens and APNs (Decision 8), Universal Links, then the remaining loops in the table above. Account deletion, report and block are done (`docs/store-requirements.md`).
+3. Phase 1, next: device push tokens and APNs (Decision 8), Universal Links, then the remaining loops in the table above (To do, Finances, Feed). Messages and Got it are built in iOS 0.3.0. On the server, account deletion, report and block are done (`docs/store-requirements.md`); in the iOS app, report and block on messages are, and Delete account and the legal links aren't yet.
 4. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.

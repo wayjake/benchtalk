@@ -31,6 +31,7 @@ Any status other than 2xx has this body:
 | 400 | `code_invalid` | Wrong or expired email code; show `message` (it counts tries left). |
 | 401 | `unauthorized` | The token is missing, expired or revoked. Clear it and go to sign-in. |
 | 401 | `invalid_credentials` | Wrong email or password. |
+| 403 | `forbidden` | Signed in, but this person can't do that here (only staff post in this channel, a block). Show `message`. |
 | 404 | `not_found` | No such endpoint or record. |
 | 405 | `method_not_allowed` | Wrong HTTP method. |
 | 409 | `conflict` | Someone else got there first (the last job spot just went). Show `message` and reload. |
@@ -104,6 +105,65 @@ Every game, practice and tournament from today on, on every team the person has 
 
 Both answer with the job as it is now, in the same shape as in the schedule (`null` if it was deleted meanwhile), so the app can update the one card.
 
+### Messages (signed in)
+
+The family side's Messages tab: features `messages.inbox`, `messages.thread`, `messages.reactions` and `announcements.got-it`. Access is the web's (`getConversationAccess` in `app/utils/messages.server.ts`); the JSON is built in `app/utils/conversation-json.ts` (unit tested), which the web family thread also uses for its words and send rules. There's no realtime in the apps yet: reload on pull, on coming back to the foreground and after sending, and poll while a thread is on screen.
+
+#### `GET /family/conversations`
+
+`200 { "conversations": [...] }`, in the web's order: per team, the team chat and its channels, then private threads and groups by latest message, then staff the family hasn't written to yet. Fixture: `family-conversations.json` (Jordan Kim).
+
+- `id`, `kind` (`team`, `direct`, `group` or `channel`; map others to unknown), `teamId`, `teamName`, `title`, `subtitle`, `lastMessageAt`, `lastMessagePreview`, `unread`.
+- `staffRole` (`coach`, `assistant-coach`, `team-manager` or null): a private thread's staff member, shown as a badge.
+- `audience` (channels only: `everyone`, `staff`, `families`, `private`). A channel's `title` is its bare name; put `#` in front.
+- `id` is null for a staff member they haven't written to yet, and `start` is `{ teamId, staffId }`: open it with `POST /family/conversations`. Otherwise `start` is null.
+
+#### `POST /family/conversations`
+
+`{ "teamId", "staffId" }` → `201 { "id" }`: the private thread with that staff member, made the first time. Fixture: `conversation-opened.json`. `404` when they aren't on that team's staff; `403 forbidden` across a block.
+
+#### `GET /conversations/:id/messages?before=<messageId>&limit=30`
+
+`200 { "conversation", "messages", "hasOlder" }`. Fixture: `conversation-messages.json` (the team chat, with an announcement, reactions and a thread).
+
+- `messages` are the newest top-level messages, oldest first; replies live under them (`thread`). Page back with `before` set to the oldest id you have. `limit` is 1 to 100.
+- `conversation`: `id`, `kind`, `teamId`, `teamName`, the words to show (`title` and `subtitle` for the top, `placeholder` for the box, `emptyText`), `staffRole` (private threads), `reactions` (the emoji people can pick), and:
+  - `canPost`: can start a message. False in a channel where only staff post: show `postNote` instead of the box, and still allow replies in threads.
+  - `canReply`: can reply in threads and react. When false, show `readOnly` (their staff member left the team, the channel is archived) instead of the box.
+- Each message: `id`, `parentId` (null at the top level), `clientId`, `sender: { id, name, role }` (`id` is null for an email reply from a family not on the app; `role` is their staff role or null), `mine`, `body`, `createdAt`, `deleted` (its sender deleted it: show a placeholder, kept while replies hang under it), `viaEmail`, `reactions: [{ emoji, count, mine, names }]`, `thread: { count, lastAt, names } | null`, and:
+  - `announcement: { id, subject, ask, acknowledged } | null`. Show Got it when `ask` is `ack` and `acknowledged` is false.
+  - `eventNotice`: a schedule change's card (the event before and after, or cancelled or back on), shaped as `EventNotice` in `app/utils/event-notice.ts`. `taskNotice`: a task reminder's card, `{ items: [{ taskId, title, dueDate, kidNames }], more }`. Both null on other messages.
+  - `canDelete` (your own message in a private thread) and `canReport` (anyone else's). Offer Block on a reported message when `sender.id` isn't null.
+- Loading doesn't mark anything read: see `/read`.
+
+#### `GET /conversations/:id/messages/:messageId/replies`
+
+`200 { "conversation", "root", "replies" }`: one thread, oldest first. A reply's id finds its root too. Fixture: `conversation-replies.json`.
+
+#### `POST /conversations/:id/messages`
+
+`{ "body", "clientId"?, "replyTo"? }` → `201 { "message" }`. Fixture: `message-sent.json` (a reply under the announcement).
+- `replyTo` puts it in the thread under that message.
+- `clientId` (8 to 64 letters, digits and dashes, new for each message, kept across retries) makes a retried send post once: the server answers with the message it already has.
+- Errors: `403 forbidden` when `canPost` (or for a reply, `canReply`) is false; `400 bad_request` for an empty message or words BenchTalk doesn't allow. Show `message`.
+- Before someone's first message, ask for the terms (`POST /terms`).
+
+#### `POST /conversations/:id/messages/:messageId/reactions`
+
+`{ "emoji" }` → `200 { "message" }`: adds the reaction, or takes it back if they already had it, and answers with the message as it is now. Fixture: `message-reacted.json`. `emoji` must be one of the conversation's `reactions`.
+
+#### `POST /conversations/:id/messages/:messageId/ack`
+
+→ `200 { "message" }`: Got it on an announcement, for the whole family. Answering again is fine. Fixture: `message-acknowledged.json`. `404` when it isn't an announcement sent to this family.
+
+#### `DELETE /conversations/:id/messages/:messageId`
+
+→ `200 { "message" }`: deletes your own message (`canDelete`). `message` is its placeholder while replies hang under it, or null once it's gone.
+
+#### `POST /conversations/:id/read`
+
+→ `204`. Everything in the conversation, replies too, counts as read. Call it when the person is looking at the thread (on opening it, and when new messages arrive while it's on screen), never from a background refresh.
+
 ### What the stores require (signed in)
 
 Apple and Google reject an app without account deletion, report and block, and terms agreed before posting. The full list is `docs/store-requirements.md`; `storeBlockers()` in the catalog lists what a platform still lacks.
@@ -140,7 +200,7 @@ The team's staff and BenchTalk are told. After a report, offer to block the pers
 
 #### Posting
 
-Every endpoint that posts text refuses slurs and sexually explicit words with `400`, with a `message` to show as is. That covers messages, captions and comments, today on the web and later in the API.
+Every endpoint that posts text refuses slurs and sexually explicit words with `400`, with a `message` to show as is. That covers messages (`POST /conversations/:id/messages`), and captions and comments when the feed comes to the API.
 
 ## Tokens
 

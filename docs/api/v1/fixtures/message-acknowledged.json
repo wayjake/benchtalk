@@ -1,0 +1,29 @@
+{
+  "message": {
+    "id": "01a25bd0-8609-704b-acea-2ed3ad859fac",
+    "parentId": null,
+    "clientId": null,
+    "sender": {
+      "id": "01a25bd0-8586-703b-8ee4-b0f96bc1f65b",
+      "name": "Sam Ortega",
+      "role": "coach"
+    },
+    "mine": false,
+    "body": "Winter Kickoff Cup: schedule and what to bring\n\nHi Rockets families,\n\nWe play three games at the Winter Kickoff Cup on Dec 12–13 at Oak Valley Sports Complex. Please arrive 45 minutes before each game.\n\nBring: both kits, shin guards, water, a chair and snacks for the day.\n\nTap Got it so I know you've seen this. Thanks!\n\nCoach Sam",
+    "createdAt": "2026-12-01 18:00:00",
+    "deleted": false,
+    "viaEmail": false,
+    "announcement": {
+      "id": "01a25bd0-8609-704a-ad4f-72b6f6503e0b",
+      "subject": "Winter Kickoff Cup: schedule and what to bring",
+      "ask": "ack",
+      "acknowledged": true
+    },
+    "eventNotice": null,
+    "taskNotice": null,
+    "reactions": [],
+    "thread": null,
+    "canDelete": false,
+    "canReport": true
+  }
+}
