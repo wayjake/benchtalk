@@ -123,6 +123,43 @@ struct APIClient: Sendable {
         let _: Empty = try await send("feed/posts/\(postId)", method: "DELETE", signedIn: true)
     }
 
+    /// Upload addresses for one picked file and its copies, in the order asked.
+    func uploadTargets(teamId: String, files: [UploadFile]) async throws(APIFailure) -> [UploadTarget] {
+        let answer: UploadTargets = try await send("feed/uploads", method: "POST", body: UploadsBody(teamId: teamId, files: files), signedIn: true)
+        return answer.uploads
+    }
+
+    /// Sends a file (already written as a multipart body, `MultipartFile`) to
+    /// its upload address. The answer comes once it's saved as a draft.
+    func upload(_ body: URL, to target: UploadTarget, boundary: String, progress: @escaping @Sendable (Double) -> Void) async throws(APIFailure) {
+        var request = URLRequest(url: target.url, timeoutInterval: 120)
+        request.httpMethod = target.method
+        for (name, value) in target.headers { request.setValue(value, forHTTPHeaderField: name) }
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        let response: URLResponse
+        let data: Data
+        do {
+            (data, response) = try await session.upload(for: request, fromFile: body, delegate: UploadProgress(progress))
+        } catch {
+            throw .offline
+        }
+        guard let http = response as? HTTPURLResponse else { throw .unreadable }
+        guard (200..<300).contains(http.statusCode) else {
+            // The file host's own errors aren't in BenchTalk's shape
+            throw .server(APIError(status: http.statusCode, code: .badRequest, message: "That file didn't upload. Try again.", storeURL: nil))
+        }
+    }
+
+    /// The person's drafts become one post; a retry returns the same post.
+    func publish(_ body: PublishBody) async throws(APIFailure) -> PostDetail {
+        try await send("feed/posts", method: "POST", body: body, signedIn: true)
+    }
+
+    /// Drafts taken out before posting, or a post given up.
+    func discardUploads(_ keys: [String]) async throws(APIFailure) {
+        let _: Empty = try await send("feed/uploads/discard", method: "POST", body: ["keys": keys], signedIn: true)
+    }
+
     /// A post or a comment (`kind`), from the feed.
     func report(_ kind: String, _ targetId: String, reason: ReportReason) async throws(APIFailure) -> Created {
         try await send("reports", method: "POST", body: ["kind": kind, "targetId": targetId, "reason": reason.rawValue], signedIn: true)
@@ -226,6 +263,11 @@ struct APIClient: Sendable {
         let on: Bool
     }
 
+    private nonisolated struct UploadsBody: Encodable, Sendable {
+        let teamId: String
+        let files: [UploadFile]
+    }
+
     private nonisolated struct BlockBody: Encodable, Sendable {
         let userId: String
         let blocked: Bool
@@ -278,5 +320,19 @@ struct APIClient: Sendable {
         } catch {
             throw .unreadable
         }
+    }
+}
+
+/// Reports an upload's progress (0 to 1) as the bytes go out.
+private nonisolated final class UploadProgress: NSObject, URLSessionTaskDelegate, Sendable {
+    private let report: @Sendable (Double) -> Void
+
+    init(_ report: @escaping @Sendable (Double) -> Void) {
+        self.report = report
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        guard totalBytesExpectedToSend > 0 else { return }
+        report(Double(totalBytesSent) / Double(totalBytesExpectedToSend))
     }
 }

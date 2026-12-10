@@ -84,3 +84,16 @@ export function postDetailJson(post: FeedPostIn, comments: CommentIn[], likers: 
     likedBy: likers.length > 0 ? likedByLabel(likers) : null,
   };
 }
+
+/**
+ * Words for the app when UploadThing turns an upload down (POST /feed/uploads):
+ * its messages are written for developers ("Invalid config: FileSizeMismatch").
+ */
+export function uploadErrorMessage(status: number, message: string | undefined): string {
+  if (status === 403) return "You're not on that team.";
+  const m = message ?? "";
+  if (/FileSizeMismatch/i.test(m)) return "That file is too big. Photos can be up to 32 MB and videos up to 1 GB.";
+  if (/FileCountMismatch/i.test(m)) return "That's too many files at once.";
+  if (/FileType|UnknownFileType/i.test(m)) return "Only photos and videos can be posted.";
+  return "That file couldn't be uploaded. Try again.";
+}

@@ -64,7 +64,7 @@
     "finances.payment-accounts": false,
     "finances.family": true,
     "feed.view": true,
-    "feed.post": false,
+    "feed.post": true,
     "settings.team": false,
     "settings.staff": false
   },

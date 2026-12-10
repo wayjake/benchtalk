@@ -161,3 +161,42 @@ nonisolated struct CommentBody: Encodable, Sendable {
     let clientId: String
     let body: String
 }
+
+// MARK: Posting (feed.post)
+
+/// One file to upload, as POST /feed/uploads takes it.
+nonisolated struct UploadFile: Encodable, Sendable, Equatable {
+    let name: String
+    let size: Int
+    let type: String
+}
+
+/// Where one file goes: the app sends it there itself, multipart, the file
+/// in the part named `field`, with every header in `headers`.
+nonisolated struct UploadTarget: Decodable, Sendable, Equatable {
+    let key: String
+    let url: URL
+    let method: String
+    let field: String
+    let headers: [String: String]
+}
+
+nonisolated struct UploadTargets: Decodable, Sendable {
+    let uploads: [UploadTarget]
+}
+
+/// One picked file in POST /feed/posts: its key, and its smaller copies'
+/// keys and size when making them worked.
+nonisolated struct PublishFile: Encodable, Sendable, Equatable {
+    let key: String
+    let displayKey: String?
+    let thumbKey: String?
+    let width: Int?
+    let height: Int?
+}
+
+nonisolated struct PublishBody: Encodable, Sendable {
+    let teamId: String
+    let caption: String?
+    let files: [PublishFile]
+}

@@ -292,6 +292,26 @@ export async function publishPost({
 }
 
 /** Files taken out of the composer, or a draft left behind: gone from storage too */
+/**
+ * Publishing a post, for the web's composer and the apps alike: the caller's
+ * drafts for that team become one post, and the team hears about it. A retry
+ * after it went through returns the same post.
+ */
+export async function runPublish(
+  user: { id: string; name: string | null; email: string },
+  input: { teamId: string; caption: string | null; files: PublishFile[] }
+): Promise<{ ok: true; postId: string; created: boolean } | { ok: false; status: 400 | 403 | 409; message: string }> {
+  if (!(await feedRole(user.id, input.teamId))) return { ok: false, status: 403, message: "You're not on that team." };
+  const caption = input.caption?.trim() || null;
+  if (isObjectionable(caption)) return { ok: false, status: 400, message: OBJECTIONABLE_MESSAGE };
+  const result = await publishPost({ userId: user.id, teamId: input.teamId, caption, files: input.files });
+  if (!result) return { ok: false, status: 409, message: "Some files are no longer available. Remove them and add them again." };
+  if (result.created) {
+    await announcePost({ id: result.postId, teamId: input.teamId, caption }, { id: user.id, name: user.name || user.email.split("@")[0] });
+  }
+  return { ok: true, ...result };
+}
+
 export async function discardUploads(userId: string, keys: string[]) {
   const deleted = await db
     .delete(postUploads)

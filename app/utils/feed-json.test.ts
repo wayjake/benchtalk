@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { absoluteUrl, commentJson, feedPostJson, likedByLabel, postDetailJson, type FeedPostIn } from "./feed-json.ts";
+import { absoluteUrl, commentJson, feedPostJson, likedByLabel, postDetailJson, uploadErrorMessage, type FeedPostIn } from "./feed-json.ts";
 
 const origin = "https://benchtalk.app";
 const post: FeedPostIn = {
@@ -70,4 +70,11 @@ test("commentJson and postDetailJson", () => {
   assert.equal(detail.likedBy, "Jordan and Sam");
   assert.deepEqual(detail.comments.map((c) => [c.id, c.mine, c.canReport]), [["c1", true, false], ["c2", false, true]]);
   assert.equal(postDetailJson(post, [], [], { viewerId: "x", origin, multipleTeams: false }).likedBy, null);
+});
+
+test("UploadThing's refusals in words for the app", () => {
+  assert.equal(uploadErrorMessage(400, "Invalid config: FileSizeMismatch"), "That file is too big. Photos can be up to 32 MB and videos up to 1 GB.");
+  assert.equal(uploadErrorMessage(400, "Invalid config: FileCountMismatch"), "That's too many files at once.");
+  assert.equal(uploadErrorMessage(403, "Forbidden"), "You're not on that team.");
+  assert.equal(uploadErrorMessage(500, undefined), "That file couldn't be uploaded. Try again.");
 });

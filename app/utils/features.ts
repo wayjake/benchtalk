@@ -133,7 +133,7 @@ export const FEATURES: readonly Feature[] = [
 
   // Feed
   { id: "feed.view", name: "Feed: photos and videos, likes, comments", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed", "family-05-post"], web: "live", ios: { status: "beta", since: "0.7.0" }, android: planned },
-  { id: "feed.post", name: "Post photos and videos", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed"], web: "live", ios: planned, android: planned },
+  { id: "feed.post", name: "Post photos and videos", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed"], web: "live", ios: { status: "beta", since: "0.8.0" }, android: planned },
 
   // Team settings
   { id: "settings.team", name: "Team settings: details, arrival times, kind", area: "settings", who: "staff", screens: ["coach-19-settings"], web: "live", ios: planned, android: planned },

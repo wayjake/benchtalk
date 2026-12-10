@@ -81,5 +81,6 @@ final class FeedTests: XCTestCase {
         XCTAssertTrue(emoji.hasPrefix(capped), "Cut between characters, never inside one")
         XCTAssertGreaterThan(capped.utf16.count, 995)
         XCTAssertEqual(PostView.capped(String(repeating: "a", count: 1200)).count, 1000)
+        XCTAssertEqual(PostView.capped(String(repeating: "⚽️", count: 300), to: 500).utf16.count, 500, "A caption's 500, counted the same way")
     }
 }

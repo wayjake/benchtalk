@@ -84,6 +84,7 @@ nonisolated enum FeatureID: String, Sendable {
     case tasksFamily = "tasks.family"
     case financesFamily = "finances.family"
     case feedView = "feed.view"
+    case feedPost = "feed.post"
 }
 
 // MARK: Sign-in
