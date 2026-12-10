@@ -127,13 +127,7 @@ function bearer(request: Request) {
   return m ? m[1] : null;
 }
 
-/** The signed-in user for this token, or a 401 thrown. Keeps the device's app version and expiry fresh. */
-export async function requireApiUser(request: Request, client: Client): Promise<ApiUser & { sessionId: string }> {
-  const token = bearer(request);
-  const unauthorized = apiError(401, "unauthorized", "Sign in again.");
-  if (!token) throw unauthorized;
-
-  const now = new Date();
+async function sessionForToken(token: string, now: Date) {
   const [row] = await db
     .select({
       sessionId: apiSessions.id,
@@ -148,6 +142,28 @@ export async function requireApiUser(request: Request, client: Client): Promise<
     .innerJoin(users, and(eq(apiSessions.userId, users.id), isNull(users.deletedAt)))
     .where(and(eq(apiSessions.tokenHash, hashToken(token)), isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, now.toISOString())))
     .limit(1);
+  return row ?? null;
+}
+
+/**
+ * The app's signed-in user for a request outside /api/v1 (the UploadThing
+ * route the app's uploads go through), or null. Doesn't touch the session:
+ * the /api/v1 call that started it already did.
+ */
+export async function userForBearer(request: Request): Promise<ApiUser | null> {
+  const token = bearer(request);
+  const row = token ? await sessionForToken(token, new Date()) : null;
+  return row ? { id: row.id, email: row.email, name: row.name } : null;
+}
+
+/** The signed-in user for this token, or a 401 thrown. Keeps the device's app version and expiry fresh. */
+export async function requireApiUser(request: Request, client: Client): Promise<ApiUser & { sessionId: string }> {
+  const token = bearer(request);
+  const unauthorized = apiError(401, "unauthorized", "Sign in again.");
+  if (!token) throw unauthorized;
+
+  const now = new Date();
+  const row = await sessionForToken(token, now);
   if (!row) throw unauthorized;
 
   // CURRENT_TIMESTAMP is "YYYY-MM-DD HH:MM:SS" in UTC; ISO strings parse as is

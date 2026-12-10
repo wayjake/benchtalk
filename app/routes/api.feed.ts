@@ -2,18 +2,9 @@ import type { Route } from "./+types/api.feed";
 import { data } from "react-router";
 import { z } from "zod";
 import { getUser } from "~/utils/auth.server";
-import {
-  announcePost,
-  discardUploads,
-  feedRole,
-  getFeedPage,
-  getFeedUpdates,
-  parentFeedTeamIds,
-  publishPost,
-} from "~/utils/feed.server";
+import { discardUploads, feedRole, getFeedPage, getFeedUpdates, parentFeedTeamIds, runPublish } from "~/utils/feed.server";
 import { MAX_CAPTION, MAX_FILES } from "~/utils/feed";
 import { isId } from "~/utils/ids";
-import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
 // The team feed's list, for paging and polling, and the composer's publish
 // and discard calls. JSON in and out.
@@ -97,14 +88,8 @@ export async function action({ request }: Route.ActionArgs) {
     return data({ ok: true });
   }
 
-  if (!(await feedRole(user.id, b.teamId))) throw new Response("You're not on that team.", { status: 403 });
-  const caption = b.caption || null;
-  if (isObjectionable(caption)) throw new Response(OBJECTIONABLE_MESSAGE, { status: 400 });
-  const result = await publishPost({ userId: user.id, teamId: b.teamId, caption, files: b.files });
+  const result = await runPublish(user, { teamId: b.teamId, caption: b.caption || null, files: b.files });
   // Plain text so the composer can show it as is
-  if (!result) throw new Response("Some files are no longer available. Remove them and add them again.", { status: 409 });
-  if (result.created) {
-    await announcePost({ id: result.postId, teamId: b.teamId, caption }, { id: user.id, name: user.name || user.email.split("@")[0] });
-  }
+  if (!result.ok) throw new Response(result.message, { status: result.status });
   return data({ ok: true, postId: result.postId });
 }

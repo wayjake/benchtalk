@@ -1,21 +1,5 @@
-// import type { Route } from "./+types/api.uploadthing";
-import { createRouteHandler } from "uploadthing/remix";
-import { uploadRouter } from "~/server/uploadthing";
+import { uploadthingHandler } from "~/server/uploadthing-handler.server";
 
-// Create the route handler with our file router
-const { loader, action } = createRouteHandler({
-  router: uploadRouter,
-  config: {
-    token: process.env.UPLOADTHING_TOKEN,
-  },
-});
-
-export { loader, action };
-// Export properly typed handlers for React Router v7
-// export async function loader({ request }: Route.LoaderArgs) {
-//   return await GET(request);
-// }
-
-// export async function action({ request }: Route.ActionArgs) {
-//   return await POST(request);
-// }
+// UploadThing's endpoint: presigned upload URLs for the web's uploader, and
+// UploadThing's callbacks once a file has arrived (app/server/uploadthing.ts).
+export const { loader, action } = uploadthingHandler;

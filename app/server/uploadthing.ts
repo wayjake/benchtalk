@@ -4,6 +4,7 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { db, ledgerItemFiles, ledgerItems, postUploads, teams, tournamentFiles, tournaments } from "~/db";
 import { getUser } from "~/utils/auth.server";
+import { userForBearer } from "~/utils/api.server";
 import { canAccessTeam } from "~/utils/team-access.server";
 import { feedRole } from "~/utils/feed.server";
 import { isId } from "~/utils/ids";
@@ -66,7 +67,8 @@ export const uploadRouter = {
   })
     .input(z.object({ teamId: z.string().refine(isId, "Not a team id") }))
     .middleware(async ({ event, input }) => {
-      const user = await getUser(event.request, false);
+      // The web's session, or the app's token (POST /api/v1/feed/uploads passes it on)
+      const user = (await getUser(event.request, false)) ?? (await userForBearer(event.request));
       if (!user || !(await feedRole(user.id, input.teamId))) throw forbidden();
       return { userId: user.id, teamId: input.teamId };
     })
