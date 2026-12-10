@@ -44,7 +44,8 @@ final class ComposeModel {
 
     private(set) var items: [Item] = []
     var caption = "" {
-        didSet { if caption.count > Self.maxCaption { caption = String(caption.prefix(Self.maxCaption)) } }
+        // As the server counts (UTF-16 units), so an emoji-heavy caption is cut here rather than refused there
+        didSet { if caption.utf16.count > Self.maxCaption { caption = PostView.capped(caption, to: Self.maxCaption) } }
     }
     let teams: [Team]
     var teamId: String
@@ -119,15 +120,27 @@ final class ComposeModel {
         items = []
     }
 
+    /// The last file being prepared: the next waits for it, so only one full-size
+    /// photo is decoded at a time (ten 48 MP photos at once could get the app
+    /// stopped). Uploads still overlap.
+    private var preparing: Task<PreparedMedia?, Never>?
+
     private func start(kind: PreparedMedia.Kind, prepare: @escaping () async throws -> PreparedMedia) {
         let item = Item(kind: kind)
         items.append(item)
+        let previous = preparing
+        let prep = Task<PreparedMedia?, Never> {
+            _ = await previous?.value
+            guard !Task.isCancelled else { return nil }
+            return try? await prepare()
+        }
+        preparing = prep
         work[item.id] = Task {
-            let prepared: PreparedMedia
-            do {
-                prepared = try await prepare()
-            } catch {
-                update(item.id) { $0.state = .failed(kind == .video ? "That video couldn't be read." : "That photo couldn't be read.") }
+            let prepared = await withTaskCancellationHandler { await prep.value } onCancel: { prep.cancel() }
+            guard let prepared else {
+                if !Task.isCancelled {
+                    update(item.id) { $0.state = .failed(kind == .video ? "That video couldn't be read." : "That photo couldn't be read.") }
+                }
                 return
             }
             guard !Task.isCancelled else { Self.clean(prepared); return }
@@ -158,7 +171,11 @@ final class ComposeModel {
                 let before = done
                 try await app.api.upload(body, to: target, boundary: boundary) { [weak self] fraction in
                     Task { @MainActor in
-                        self?.update(id) { $0.state = .uploading(min((before + fraction * Double(part.size)) / max(total, 1), 0.99)) }
+                        self?.update(id) { item in
+                            // One arriving after the upload finished must not put it back
+                            guard case .uploading = item.state else { return }
+                            item.state = .uploading(min((before + fraction * Double(part.size)) / max(total, 1), 0.99))
+                        }
                     }
                 }
                 done += Double(part.size)

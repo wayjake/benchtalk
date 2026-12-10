@@ -178,11 +178,11 @@ struct PostView: View {
 extension PostView {
     /// 1,000 as the server counts (UTF-16 units, as JavaScript does), so an
     /// emoji-heavy comment is cut here rather than refused there.
-    nonisolated static func capped(_ text: String) -> String {
-        guard text.utf16.count > 1000 else { return text }
+    nonisolated static func capped(_ text: String, to limit: Int = 1000) -> String {
+        guard text.utf16.count > limit else { return text }
         var out = ""
         for character in text {
-            if out.utf16.count + String(character).utf16.count > 1000 { break }
+            if out.utf16.count + String(character).utf16.count > limit { break }
             out.append(character)
         }
         return out
