@@ -92,6 +92,42 @@ struct APIClient: Sendable {
         try await send("family/finances/claims/\(claimId)", method: "DELETE", signedIn: true)
     }
 
+    // MARK: Feed
+
+    /// Every team the person has kids on, newest first; `before` pages back.
+    func feed(before: String? = nil, limit: Int = 15) async throws(APIFailure) -> FeedPage {
+        var query = [URLQueryItem(name: "limit", value: String(limit))]
+        if let before { query.append(URLQueryItem(name: "before", value: before)) }
+        return try await send("feed", query: query, signedIn: true)
+    }
+
+    func post(_ postId: String) async throws(APIFailure) -> PostDetail {
+        try await send("feed/posts/\(postId)", signedIn: true)
+    }
+
+    /// Sets the like to `liked` (never a toggle, so a retry can't undo it).
+    func setLiked(_ postId: String, _ liked: Bool) async throws(APIFailure) -> PostDetail {
+        try await send("feed/posts/\(postId)/like", method: "PUT", body: ["liked": liked], signedIn: true)
+    }
+
+    /// `clientId` stays the same across retries, so a retry posts once.
+    func comment(on postId: String, body: String, clientId: String) async throws(APIFailure) -> PostDetail {
+        try await send("feed/posts/\(postId)/comments", method: "POST", body: CommentBody(clientId: clientId, body: body), signedIn: true)
+    }
+
+    func deleteComment(_ commentId: String, on postId: String) async throws(APIFailure) -> PostDetail {
+        try await send("feed/posts/\(postId)/comments/\(commentId)", method: "DELETE", signedIn: true)
+    }
+
+    func deletePost(_ postId: String) async throws(APIFailure) {
+        let _: Empty = try await send("feed/posts/\(postId)", method: "DELETE", signedIn: true)
+    }
+
+    /// A post or a comment (`kind`), from the feed.
+    func report(_ kind: String, _ targetId: String, reason: ReportReason) async throws(APIFailure) -> Created {
+        try await send("reports", method: "POST", body: ["kind": kind, "targetId": targetId, "reason": reason.rawValue], signedIn: true)
+    }
+
     // MARK: Messages
 
     func familyConversations() async throws(APIFailure) -> ConversationList {

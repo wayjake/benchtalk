@@ -1,0 +1,163 @@
+{
+  "posts": [
+    {
+      "id": "01a25cc3-ac71-7078-8dfc-cb56ac67e797",
+      "teamId": "01a25cc3-ab9b-7073-a5dd-6b4dd3a004b3",
+      "teamName": null,
+      "caption": "Shooting drills at practice. Right into the corner ⚽",
+      "createdAt": "2026-12-04 01:30:00",
+      "author": {
+        "id": "01a25cc3-ab9f-7037-9852-2a11a3bb0027",
+        "name": "Jordan Kim",
+        "role": null
+      },
+      "mine": false,
+      "media": [
+        {
+          "id": "01a25cc3-ac72-7076-89e1-4b00ca2a0277",
+          "type": "video",
+          "url": "https://benchtalk.app/demo/feed-video.mp4",
+          "displayUrl": "https://benchtalk.app/demo/feed-video-poster.jpg",
+          "width": 800,
+          "height": 600
+        }
+      ],
+      "stats": {
+        "likes": 2,
+        "liked": false,
+        "comments": 0
+      },
+      "canDelete": false,
+      "canReport": true
+    },
+    {
+      "id": "01a25cc3-ac71-7076-9b61-d10c622d783a",
+      "teamId": "01a25cc3-ab9b-7073-a5dd-6b4dd3a004b3",
+      "teamName": null,
+      "caption": "The Winter Kickoff Cup trophy is waiting for us 👀",
+      "createdAt": "2026-12-02 18:00:00",
+      "author": {
+        "id": "01a25cc3-ab9a-7073-bb20-3c99c7f7f365",
+        "name": "Dana Wells",
+        "role": "team-manager"
+      },
+      "mine": false,
+      "media": [
+        {
+          "id": "01a25cc3-ac71-7077-be11-07796335011b",
+          "type": "image",
+          "url": "https://benchtalk.app/demo/feed-3.jpg",
+          "displayUrl": "https://benchtalk.app/demo/feed-3.jpg",
+          "width": 1200,
+          "height": 900
+        }
+      ],
+      "stats": {
+        "likes": 3,
+        "liked": true,
+        "comments": 1
+      },
+      "canDelete": false,
+      "canReport": true
+    },
+    {
+      "id": "01a25cc3-ac70-707f-8624-607845aaa190",
+      "teamId": "01a25cc3-ab9b-7073-a5dd-6b4dd3a004b3",
+      "teamName": null,
+      "caption": "Zoe's goal in the second half! 🚀",
+      "createdAt": "2026-11-28 19:30:00",
+      "author": {
+        "id": "01a25cc3-aba6-705b-83dd-0a119f4de6ed",
+        "name": "Lin Chen",
+        "role": null
+      },
+      "mine": false,
+      "media": [
+        {
+          "id": "01a25cc3-ac71-7075-94ef-b49edfb1f71e",
+          "type": "image",
+          "url": "https://benchtalk.app/demo/feed-1.jpg",
+          "displayUrl": "https://benchtalk.app/demo/feed-1.jpg",
+          "width": 1200,
+          "height": 900
+        }
+      ],
+      "stats": {
+        "likes": 5,
+        "liked": true,
+        "comments": 2
+      },
+      "canDelete": false,
+      "canReport": true
+    },
+    {
+      "id": "01a25cc3-ac6f-7057-9c7e-b7f7d767ff1c",
+      "teamId": "01a25cc3-ab9b-7073-a5dd-6b4dd3a004b3",
+      "teamName": null,
+      "caption": "Team huddle before the Harbor Eagles game. Proud of this group.",
+      "createdAt": "2026-11-21 19:00:00",
+      "author": {
+        "id": "01a25cc3-ab97-7005-8b95-5089047fb5e7",
+        "name": "Sam Ortega",
+        "role": "coach"
+      },
+      "mine": false,
+      "media": [
+        {
+          "id": "01a25cc3-ac70-707e-b499-5e27447259f3",
+          "type": "image",
+          "url": "https://benchtalk.app/demo/feed-2.jpg",
+          "displayUrl": "https://benchtalk.app/demo/feed-2.jpg",
+          "width": 1200,
+          "height": 900
+        }
+      ],
+      "stats": {
+        "likes": 2,
+        "liked": true,
+        "comments": 0
+      },
+      "canDelete": false,
+      "canReport": true
+    },
+    {
+      "id": "01a25cc3-ac6d-701d-b2a0-d57aade6e13b",
+      "teamId": "01a25cc3-ab9b-7073-a5dd-6b4dd3a004b3",
+      "teamName": null,
+      "caption": "Season opener vibes ☀️",
+      "createdAt": "2026-11-14 20:00:00",
+      "author": {
+        "id": "01a25cc3-aba4-706a-8cf4-07fb286514de",
+        "name": "Raj Patel",
+        "role": null
+      },
+      "mine": false,
+      "media": [
+        {
+          "id": "01a25cc3-ac6e-7055-91cf-04d53173772b",
+          "type": "image",
+          "url": "https://benchtalk.app/demo/feed-4.jpg",
+          "displayUrl": "https://benchtalk.app/demo/feed-4.jpg",
+          "width": 1200,
+          "height": 900
+        },
+        {
+          "id": "01a25cc3-ac6f-7056-86ee-9e4f3b06f179",
+          "type": "image",
+          "url": "https://benchtalk.app/demo/feed-1.jpg",
+          "displayUrl": "https://benchtalk.app/demo/feed-1.jpg",
+          "width": 1200,
+          "height": 900
+        }
+      ],
+      "stats": {
+        "likes": 1,
+        "liked": false,
+        "comments": 0
+      },
+      "canDelete": false,
+      "canReport": true
+    }
+  ],
+  "hasMore": false
+}

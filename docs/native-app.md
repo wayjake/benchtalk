@@ -74,9 +74,9 @@ The loops families are part of, end to end on the phone.
 | Announcement → Got it | Messages list, team chat and channels with the announcement card and Got it, private threads with staff, replies, reactions, report and block | `announcements.got-it`, `messages.inbox`, `messages.thread`, `messages.reactions`, `messages.report-block`, `account.terms` | **Built 2026-12-09** (iOS beta from 0.3.0): `GET`/`POST /family/conversations`, `GET`/`POST /conversations/:id/messages`, `DELETE …/messages/:messageId`, `GET …/messages/:messageId/replies`, `POST …/reactions`, `POST …/ack` (Got it is keyed to the message), `POST /conversations/:id/read`. No realtime yet (Decision 9): an open thread reloads every 8 seconds |
 | Task → check off | To do list, check off | `tasks.family` | `GET`/`PUT /family/tasks` (built, iOS 0.5.0) |
 | Invoice → pay | Amount due, Pay with Venmo (opens Venmo) or Zelle (copy), I sent a payment | `finances.family` | `GET /family/finances`, `POST`/`DELETE /family/finances/claims` (built, iOS 0.6.0) |
-| Feed | View, like, comment, post photos and video | `feed.view`, `feed.post` | `GET /feed`, `POST /feed/uploads`, `POST /feed/posts` |
+| Feed | View, like, comment, post photos and video | `feed.view`, `feed.post` | Viewing built (iOS 0.7.0): `GET /feed`, `GET /feed/posts/:id`, like, comments, delete. Posting still to come: `POST /feed/uploads`, `POST /feed/posts` |
 
-The family app's Feed tab opens the web until its loop is built. Group chats can be read and answered in the app but not started there yet (New message is web only).
+The family app's Feed shows, likes and comments in the app; posting a photo or video is on the web until `feed.post` is built. Group chats can be read and answered in the app but not started there yet (New message is web only).
 
 Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content). **Built 2026-12-09** (iOS beta from 0.4.0): Settings from the account menu with name, notification switches, the calendar feed, Blocked people and Delete account: `GET`/`PATCH /account`, `PUT /account/notifications`, `POST /account/calendar/reset`. Household is still to come.
 
@@ -187,7 +187,7 @@ One loop is one group below, in its own worktree: the v1 API (pure JSON module w
 1. ~~Settings and Delete account~~ (`account.settings`, `account.delete`, `schedule.calendar-feed`): iOS 0.4.0.
 2. ~~To do~~ (`tasks.family`): iOS 0.5.0.
 3. ~~Family Finances, with I sent a payment~~ (`finances.family`): iOS 0.6.0.
-4. Feed: view, then post (`feed.view`, `feed.post`). Check first whether UploadThing has a native upload path; otherwise the server hands out upload URLs.
+4. ~~Feed: view~~ (`feed.view`): iOS 0.7.0. Then post (`feed.post`): check first whether UploadThing has a native upload path; otherwise the server hands out upload URLs. The app must make the 1280px and 400px copies and the video poster itself (see "Photo and video sizes").
 5. Family odds and ends: household (`roster.household`), starting group chats (`messages.groups`), channels as the web shows them to families (`messages.channels`), read receipts and Mark unread, invite links (`auth.join-invite`, needs Universal Links).
 6. The coach side, Phases 2 and 3 below, once Decision 5 is settled.
 

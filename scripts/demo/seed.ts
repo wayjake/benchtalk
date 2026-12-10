@@ -262,17 +262,27 @@ for (const f of families) {
 }
 
 // Feed
-const post = async (authorId: string, caption: string, img: string, iso: string) => {
+// Each file is a photo (feed-N.jpg) or the video (feed-video.mp4, its poster as the display copy)
+const post = async (authorId: string, caption: string, files: string | string[], iso: string) => {
   const t = at(iso);
   const [p] = await db.insert(posts).values({ ...t, teamId: team.id, authorId, caption }).returning();
-  await db.insert(postMedia).values({ postId: p.id, type: "image", url: `/demo/${img}.svg`, displayUrl: `/demo/${img}.svg`, thumbUrl: `/demo/${img}.svg`, fileKey: `demo-${img}-${p.id}`, width: 1200, height: 900 });
+  let position = 0;
+  for (const f of [files].flat()) {
+    const video = f === "feed-video";
+    const shown = video ? "/demo/feed-video-poster.jpg" : `/demo/${f}.jpg`;
+    await db.insert(postMedia).values({
+      postId: p.id, position: position++, type: video ? "video" : "image", url: video ? "/demo/feed-video.mp4" : shown, displayUrl: shown, thumbUrl: shown,
+      fileKey: `demo-${f}-${p.id}`, width: video ? 800 : 1200, height: video ? 600 : 900,
+    });
+  }
   return p;
 };
-const f1 = await post(parents["raj.patel@example.com"].id, "Season opener vibes ☀️", "feed-4", "2026-11-14T20:00:00Z");
+const f1 = await post(parents["raj.patel@example.com"].id, "Season opener vibes ☀️", ["feed-4", "feed-1"], "2026-11-14T20:00:00Z");
 const f2 = await post(sam.id, "Team huddle before the Harbor Eagles game. Proud of this group.", "feed-2", "2026-11-21T19:00:00Z");
 const f3 = await post(parents["lin.chen@example.com"].id, "Zoe's goal in the second half! 🚀", "feed-1", "2026-11-28T19:30:00Z");
 const f4 = await post(dana.id, "The Winter Kickoff Cup trophy is waiting for us 👀", "feed-3", "2026-12-02T18:00:00Z");
-for (const [p, likers] of [[f4, [jordan, maria, sam]], [f3, [jordan, maria, sam, priya, dana]], [f2, [jordan, maria]], [f1, [sam]]] as const) {
+const f5 = await post(jordan.id, "Shooting drills at practice. Right into the corner ⚽", "feed-video", "2026-12-04T01:30:00Z");
+for (const [p, likers] of [[f5, [sam, dana]], [f4, [jordan, maria, sam]], [f3, [jordan, maria, sam, priya, dana]], [f2, [jordan, maria]], [f1, [sam]]] as const) {
   for (const u of likers) await db.insert(postLikes).values({ postId: p.id, userId: u.id });
 }
 await db.insert(postComments).values([

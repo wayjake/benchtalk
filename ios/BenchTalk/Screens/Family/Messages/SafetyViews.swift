@@ -123,6 +123,7 @@ struct BlockedPeopleView: View {
         do {
             try await app.call { () async throws(APIFailure) in try await app.api.setBlocked(person.id, false) }
             people?.removeAll { $0.id == person.id }
+            app.blocksChanged()
         } catch {
             self.error = error.message
         }

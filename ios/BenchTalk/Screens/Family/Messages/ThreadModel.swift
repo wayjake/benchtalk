@@ -194,6 +194,7 @@ final class ThreadModel {
             try await app.call { () async throws(APIFailure) in try await app.api.setBlocked(userId, true) }
             // The server leaves them out from now on; older pages already loaded too
             messages.removeAll { $0.sender.id == userId }
+            app.blocksChanged()
             await load()
         } catch {
             actionError = error.message

@@ -208,6 +208,39 @@ What the family owes the team, how to pay it, and what they've paid, the same as
 
 → `200`, the finances again. Takes back a pending claim of their own. Someone else's claim, or one staff already handled, changes nothing.
 
+### Feed (signed in)
+
+The team photo and video feed (`feed.view`). Posting from the apps comes later (`feed.post`): the browser makes smaller copies of each file before uploading, and the apps will need their own way to upload. Each call answers with what to show, so the app never works out counts itself.
+
+#### `GET /feed?before=<postId>&limit=15`
+
+`200 { "posts", "hasMore" }`: every team the person has kids on, newest first, as the family app's Feed (a `teamId` filter for the coach side can come later without changing this). Someone with no kids gets an empty list. Page back with `before` set to the oldest post's id; `limit` is 1 to 50 (15 by default). Posts by people they blocked are left out. Fixture: `feed.json` (the demo team, with a two-photo post and a video).
+
+Each post: `id`, `teamId`, `teamName` (only when they see more than one team, else null), `caption` (null when there's none), `createdAt`, `author: { id, name, role }` (`role` is their staff role or null), `mine`, `stats: { likes, liked, comments }`, `canDelete` (their own post, or staff), `canReport` (anyone else's), and `media`:
+- `{ id, type, url, displayUrl, width, height }`, in order. `type` is `image` or `video`.
+- Every address is absolute. For a photo, load `displayUrl` (a 1280px copy) and fall back to `url` (the original, which can be 32 MB) only when it's null. For a video, `displayUrl` is its poster; play `url` when tapped.
+- `width` and `height` give the shape (the 1280px copy's size), or null: use them to size the picture before it loads.
+
+#### `GET /feed/posts/:postId`
+
+`200 { "post", "comments", "likedBy" }`: the post as above, its comments oldest first, and `likedBy` ("Jordan, Maria and 3 others", newest first) or null. `404` when it's deleted, its author is blocked, or it's on a team they aren't on. Fixture: `feed-post.json`.
+
+Each comment: `id`, `clientId`, `body`, `createdAt`, `author: { id, name, role }`, `mine`, `canDelete` (their own, or staff), `canReport` (anyone else's).
+
+#### `PUT /feed/posts/:postId/like`
+
+`{ "liked": true }` → `200 { "post", "comments", "likedBy" }`. Sets the like to the value sent, so a retry can't undo it.
+
+#### `POST /feed/posts/:postId/comments`
+
+`{ "clientId", "body" }` → `201 { "post", "comments", "likedBy" }`. `clientId` is a UUID made once per comment and kept across retries: a retry posts once. `body` is 1 to 1,000 characters. Before someone's first comment, ask for the terms (`POST /terms`). The post's author gets a push.
+
+#### `DELETE /feed/posts/:postId/comments/:commentId` and `DELETE /feed/posts/:postId`
+
+A comment (`canDelete`) → `200 { "post", "comments", "likedBy" }`; one already gone is fine. The post (`canDelete`) → `204`, its files too. `403 forbidden` when it isn't theirs to delete.
+
+Report a post or comment with `POST /reports` (`kind` `post` or `comment`), then offer to block its author.
+
 ### Settings (signed in)
 
 The person's own settings, the same as the web's Settings page. Team settings come with the coach side.
@@ -265,7 +298,7 @@ The team's staff and BenchTalk are told. After a report, offer to block the pers
 
 #### Posting
 
-Every endpoint that posts text refuses slurs and sexually explicit words with `400`, with a `message` to show as is. That covers messages (`POST /conversations/:id/messages`), and captions and comments when the feed comes to the API.
+Every endpoint that posts text refuses slurs and sexually explicit words with `400`, with a `message` to show as is. That covers messages (`POST /conversations/:id/messages`) and feed comments (`POST /feed/posts/:postId/comments`), and captions once posting comes to the API.
 
 ## Tokens
 

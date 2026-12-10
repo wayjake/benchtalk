@@ -7,8 +7,9 @@ import { getCoachUserIds, getParentUserIds } from "~/utils/family.server";
 import { sendPush } from "~/utils/push.server";
 import { publishFeed } from "~/utils/realtime.server";
 import type { StaffRole } from "~/utils/team-roles";
-import { postPath, postSummary, type FeedPage, type FeedPost, type FeedUpdates, type Liker, type PostComment, type PostStats } from "~/utils/feed";
+import { postPath, postSummary, type PostAction, type FeedPage, type FeedPost, type FeedUpdates, type Liker, type PostComment, type PostStats } from "~/utils/feed";
 import { notBlockedBy, withoutBlockersOf } from "~/utils/moderation.server";
+import { OBJECTIONABLE_MESSAGE, isObjectionable } from "~/utils/moderation";
 
 // Team feed: photo and video posts seen only by the team's coaches and
 // parents. Every function that takes a post id loads the post and checks the
@@ -42,15 +43,25 @@ export async function parentFeedTeamIds(userId: string) {
 // ---------------------------------------------------------------------------
 // Reading
 
-export async function getFeedPage({ viewerId, teamIds, beforeId }: { viewerId: string; teamIds: string[]; beforeId?: string }): Promise<FeedPage> {
+export async function getFeedPage({
+  viewerId,
+  teamIds,
+  beforeId,
+  limit = PAGE_SIZE,
+}: {
+  viewerId: string;
+  teamIds: string[];
+  beforeId?: string;
+  limit?: number;
+}): Promise<FeedPage> {
   if (teamIds.length === 0) return { posts: [], hasMore: false };
   const rows = await db
     .select()
     .from(posts)
     .where(and(inArray(posts.teamId, teamIds), beforeId ? lt(posts.id, beforeId) : undefined, notBlockedBy(viewerId, posts.authorId)))
     .orderBy(desc(posts.id))
-    .limit(PAGE_SIZE + 1);
-  return { posts: await hydrate(rows.slice(0, PAGE_SIZE), viewerId), hasMore: rows.length > PAGE_SIZE };
+    .limit(limit + 1);
+  return { posts: await hydrate(rows.slice(0, limit), viewerId), hasMore: rows.length > limit };
 }
 
 /**
@@ -396,4 +407,37 @@ export async function deletePost(postId: string) {
 export async function getPostRow(postId: string) {
   const [row] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
   return row ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// One action on a post, for the web feed (/api/feed/posts/:postId) and the apps
+// (/api/v1/feed/posts/...): like, comment, delete a comment, delete the post.
+// Access is checked against the post's own team, and open feeds are told.
+
+export type PostActionResult = { ok: true; stats: PostStats } | { ok: false; status: 400 | 403 | 404; message: string };
+
+export async function runPostAction(user: { id: string; name: string | null; email: string }, postId: string, action: PostAction): Promise<PostActionResult> {
+  // Same answer for a deleted post and someone else's team, so ids can't be probed
+  const post = await getPostRow(postId);
+  const role = post ? await feedRole(user.id, post.teamId) : null;
+  if (!post || !role) return { ok: false, status: 404, message: "This post was deleted." };
+
+  if (action.intent === "delete") {
+    if (post.authorId !== user.id && role !== "staff") return { ok: false, status: 403, message: "Only the person who posted it or a coach can delete it." };
+    await deletePost(post.id);
+    await publishFeed(post.teamId, { kind: "deleted", postId: post.id });
+    return { ok: true, stats: { likes: 0, liked: false, comments: 0 } };
+  }
+
+  if (action.intent === "like") {
+    await setLiked(post.id, user.id, action.liked);
+  } else if (action.intent === "comment") {
+    if (isObjectionable(action.body)) return { ok: false, status: 400, message: OBJECTIONABLE_MESSAGE };
+    await addComment({ post, user: { id: user.id, name: user.name || user.email.split("@")[0] }, clientId: action.clientId, body: action.body });
+  } else if (!(await deleteComment(post.id, post.teamId, action.commentId, user.id))) {
+    return { ok: false, status: 403, message: "Only the person who wrote it or a coach can delete it." };
+  }
+
+  await publishFeed(post.teamId, { kind: "stats", postId: post.id });
+  return { ok: true, stats: await getPostStats(post.id, user.id) };
 }

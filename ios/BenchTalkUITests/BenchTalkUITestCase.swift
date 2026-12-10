@@ -38,9 +38,9 @@ class BenchTalkUITestCase: XCTestCase {
 
     /// Signs in with a password and waits for the family tab bar, or for the
     /// coach home (`family: false`), which has no Messages tab yet.
-    @MainActor func signIn(_ email: String, family: Bool = true) {
+    @MainActor func signIn(_ email: String, family: Bool = true, arguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-resetState"]
+        app.launchArguments = ["-resetState"] + arguments
         if let base = ProcessInfo.processInfo.environment["BENCHTALK_API_BASE"] {
             app.launchEnvironment["BENCHTALK_API_BASE"] = base
         }

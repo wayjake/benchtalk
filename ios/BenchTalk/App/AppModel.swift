@@ -196,6 +196,14 @@ final class AppModel {
         }
     }
 
+    // MARK: Blocks
+
+    /// Goes up whenever someone is blocked in a chat or unblocked in Settings,
+    /// so lists already loaded (the feed) reload without or with them.
+    private(set) var blocksVersion = 0
+
+    func blocksChanged() { blocksVersion += 1 }
+
     // MARK: Terms (account.terms)
 
     var me: Me? {

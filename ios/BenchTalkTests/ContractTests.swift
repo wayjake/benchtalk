@@ -25,6 +25,8 @@ final class ContractTests: XCTestCase {
         "account": { try JSONDecoder.api.decode(Account.self, from: $0) },
         "family-tasks": { try JSONDecoder.api.decode(FamilyTodoList.self, from: $0) },
         "family-finances": { try JSONDecoder.api.decode(FamilyFinances.self, from: $0) },
+        "feed": { try JSONDecoder.api.decode(FeedPage.self, from: $0) },
+        "feed-post": { try JSONDecoder.api.decode(PostDetail.self, from: $0) },
         "account-delete-plan": { try JSONDecoder.api.decode(AccountDeletePlan.self, from: $0) },
         "blocks": { try JSONDecoder.api.decode(BlockedPeople.self, from: $0) },
         "report-created": { try JSONDecoder.api.decode(Created.self, from: $0) },
