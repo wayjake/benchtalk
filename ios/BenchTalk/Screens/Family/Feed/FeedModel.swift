@@ -100,6 +100,13 @@ final class FeedModel {
         replace(post.id) { $0 = post }
     }
 
+    /// A post just made in the app goes on top, without waiting for a reload.
+    func added(_ post: FeedPost) {
+        posts.removeAll { $0.id == post.id }
+        posts.insert(post, at: 0)
+        loaded = true
+    }
+
     func remove(_ postId: String) {
         posts.removeAll { $0.id == postId }
     }

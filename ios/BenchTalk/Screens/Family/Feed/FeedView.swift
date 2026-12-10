@@ -3,13 +3,24 @@ import SwiftUI
 
 /// The family Feed tab: the team's photos and videos, newest first, with likes
 /// and comments, as the web's feed (app/components/feed/FeedTimeline.tsx).
-/// Posting comes in a later version (feed.post); until then it's on the web.
+/// New post (feed.post) opens the composer; the post goes on top when it's made.
 struct FeedView: View {
     let me: Me
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: FeedModel?
     @State private var path: [String] = []
+    @State private var composing = false
+
+    /// The teams they can post to: every team they have kids on
+    private var teams: [ComposeModel.Team] {
+        var seen = Set<String>()
+        return me.family.compactMap { kid in
+            seen.insert(kid.teamId).inserted ? ComposeModel.Team(id: kid.teamId, name: kid.teamName) : nil
+        }
+    }
+
+    private var canPost: Bool { app.isOn(.feedPost) && !teams.isEmpty }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,6 +48,9 @@ struct FeedView: View {
             if old == .background, phase != .background { Task { await model?.load() } }
         }
         .onChange(of: app.blocksVersion) { Task { await model?.load() } }
+        .sheet(isPresented: $composing) {
+            ComposeView(teams: teams) { post in model?.added(post) }
+        }
     }
 
     @ViewBuilder
@@ -65,12 +79,22 @@ struct FeedView: View {
                         .font(.btDisplay)
                         .foregroundStyle(Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Photos and videos from the team. To post one, use BenchTalk on the web for now.")
+                    Text(canPost ? "Photos and videos from the team." : "Photos and videos from the team. To post one, use BenchTalk on the web for now.")
                         .font(.btSmall)
                         .foregroundStyle(Palette.muted)
                 }
                 .padding(.horizontal, 4)
                 .padding(.top, 8)
+
+                if canPost {
+                    Button {
+                        composing = true
+                    } label: {
+                        Label("New post", systemImage: "plus")
+                    }
+                    .buttonStyle(.btPrimary)
+                    .accessibilityIdentifier("newPost")
+                }
 
                 if app.updateAvailable { UpdateAvailableCard() }
 

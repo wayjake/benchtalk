@@ -3,17 +3,6 @@ import XCTest
 /// The family Feed tab against the demo team: the video, a like, a comment
 /// written and deleted again, and reporting a post. Reseed first.
 final class FeedUITests: BenchTalkUITestCase {
-    @MainActor private func openFeed() {
-        let tab = app.tabBars.buttons["Feed"]
-        let title = app.staticTexts["Photos and videos from the team. To post one, use BenchTalk on the web for now."]
-        for _ in 0..<4 where !title.exists {
-            clearPrompt()
-            tab.tap()
-            _ = title.waitForExistence(timeout: 3)
-        }
-        XCTAssertTrue(appears(title))
-    }
-
     /// Maria watches Jordan's video, likes it, comments and deletes the comment.
     @MainActor func testFamilyWatchesLikesAndComments() {
         signIn("maria.lopez@example.com")

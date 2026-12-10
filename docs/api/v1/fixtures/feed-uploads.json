@@ -1,0 +1,25 @@
+{
+  "uploads": [
+    {
+      "key": "5uPyib189jMlyeFlS9a8VOn9mhU6BpDstQkewWCXdfcuG472",
+      "url": "https://sea1.ingest.uploadthing.com/5uPyib189jMlyeFlS9a8VOn9mhU6BpDstQkewWCXdfcuG472?expires=1796925249736&x-ut-identifier=demo&x-ut-file-name=photo-1a2b3c4d.jpg&x-ut-file-size=2481234&x-ut-file-type=image%252Fjpeg&x-ut-slug=feedMedia&x-ut-content-disposition=inline&signature=hmac-sha256%3Dredacted",
+      "method": "PUT",
+      "field": "file",
+      "headers": { "Range": "bytes=0-", "x-uploadthing-version": "7.7.4" }
+    },
+    {
+      "key": "5uPyib189jMlzKVmhONkizmOFta7LBJ1XWdU9DfwHbS2Ps6N",
+      "url": "https://sea1.ingest.uploadthing.com/5uPyib189jMlzKVmhONkizmOFta7LBJ1XWdU9DfwHbS2Ps6N?expires=1796925249736&x-ut-identifier=demo&x-ut-file-name=photo-1a2b3c4d-1280.jpg&x-ut-file-size=181022&x-ut-file-type=image%252Fjpeg&x-ut-slug=feedMedia&x-ut-content-disposition=inline&signature=hmac-sha256%3Dredacted",
+      "method": "PUT",
+      "field": "file",
+      "headers": { "Range": "bytes=0-", "x-uploadthing-version": "7.7.4" }
+    },
+    {
+      "key": "5uPyib189jMlVMgQWdSTO5YirxP2eAW9bzIas7pd4oVyCHhn",
+      "url": "https://sea1.ingest.uploadthing.com/5uPyib189jMlVMgQWdSTO5YirxP2eAW9bzIas7pd4oVyCHhn?expires=1796925249736&x-ut-identifier=demo&x-ut-file-name=photo-1a2b3c4d-400.jpg&x-ut-file-size=24410&x-ut-file-type=image%252Fjpeg&x-ut-slug=feedMedia&x-ut-content-disposition=inline&signature=hmac-sha256%3Dredacted",
+      "method": "PUT",
+      "field": "file",
+      "headers": { "Range": "bytes=0-", "x-uploadthing-version": "7.7.4" }
+    }
+  ]
+}

@@ -62,6 +62,18 @@ class BenchTalkUITestCase: XCTestCase {
         XCTAssertTrue(appears(family ? app.tabBars.buttons["Messages"] : app.buttons["Menu"].firstMatch, timeout: 15))
     }
 
+    /// The Feed tab. The prompt can swallow the first tap.
+    @MainActor func openFeed() {
+        let tab = app.tabBars.buttons["Feed"]
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Photos and videos from the team.'")).firstMatch
+        for _ in 0..<4 where !title.exists {
+            clearPrompt()
+            tab.tap()
+            _ = title.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(appears(title))
+    }
+
     /// The account menu's Settings. The prompt can swallow the first tap.
     @MainActor func openSettings() {
         let menu = app.buttons["Menu"].firstMatch
