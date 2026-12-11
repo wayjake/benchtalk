@@ -55,7 +55,11 @@ Call it on launch and whenever the app comes back to the foreground. It's the on
 
 ### `POST /auth/email-code`
 
-`{ "email": "..." }` → `202 { "sent": true }`, whether or not the email is on a roster, so the endpoint can't be used to look people up. The email holds a 6-digit code (also in its subject, so it shows on the lock screen) and the web sign-in link. Outside production with email not configured, the response also has `devCode`.
+`{ "email": "..." }` → `202 { "sent": true }`, whether or not the email is on a roster, so the endpoint can't be used to look people up. The email holds a 6-digit code (also in its subject, so it shows on the lock screen) and a sign-in link for the app, `https://www.benchtalk.app/app/sign-in/<token>` (`POST /auth/link`). Asked for on the web, the same email links to `/user/magic-link/<token>` instead, which the app never claims, so it always opens the browser. Outside production with email not configured, the response also has `devCode` and `devLink`.
+
+### `POST /auth/link`
+
+`{ "token", "deviceName"? }` → the same as the code's verify: `{ token, expiresAt, user }`. `token` is the last part of an `/app/sign-in/<token>` link, which the app gets as a Universal Link when someone taps it in Mail. Once only, within 20 minutes, and asking for a new code or link stops the old one. Used or expired: `400 code_invalid`. Someone already signed in on the phone is asked before the app signs them out and uses it. On a phone without the app, or a computer, the link opens the web's page and signs in there. Fixture: `auth-token.json`. Feature `auth.email-link`.
 
 ### `POST /auth/email-code/verify`
 

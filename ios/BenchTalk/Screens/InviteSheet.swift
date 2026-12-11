@@ -172,7 +172,7 @@ struct InviteSheet: View {
 
     @ViewBuilder private func signedOut(_ invite: FamilyInvite) -> some View {
         if model.isOn(.authEmailCode) {
-            (Text("We'll email a 6-digit code to ") + Text(invite.email).font(.btBodyStrong).foregroundStyle(Palette.ink) + Text(" to sign you in."))
+            (Text(model.isOn(.authEmailLink) ? "We'll email a sign-in link and a 6-digit code to " : "We'll email a 6-digit code to ") + Text(invite.email).font(.btBodyStrong).foregroundStyle(Palette.ink) + Text(" to sign you in."))
                 .font(.btBody)
                 .foregroundStyle(Palette.muted)
                 .padding(.bottom, 16)

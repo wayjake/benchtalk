@@ -6,14 +6,17 @@ import { LinkBreak, SignIn } from "@phosphor-icons/react";
 
 // Opening the link only shows a button; signing in takes a POST. Mail
 // scanners that fetch every link in an email would otherwise use it up.
+// Also /app/sign-in/:token: a link asked for in the iPhone app, which opens the
+// app on a phone that has it, and lands here anywhere else (a computer).
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Sign in - BenchTalk" }, { name: "robots", content: "noindex" }];
 }
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ request, params }: Route.LoaderArgs) {
   const link = await findValidMagicLink(params.token);
-  return data({ email: link?.email ?? null });
+  const fromApp = new URL(request.url).pathname.startsWith("/app/");
+  return data({ email: link?.email ?? null, fromApp });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -53,6 +56,11 @@ export default function MagicLinkSignIn({ loaderData, actionData }: Route.Compon
         <p className="mt-1 text-muted">
           Signing in as <span className="font-medium text-ink">{loaderData.email}</span>
         </p>
+        {loaderData.fromApp && (
+          <p className="mt-3 text-sm text-muted">
+            Asked for this in the BenchTalk app? Open the email on your phone and tap the link there to sign in to the app. Continuing here signs you in on this browser.
+          </p>
+        )}
       </div>
 
       {actionData?.error && <Alert className="mb-4">{actionData.error}</Alert>}

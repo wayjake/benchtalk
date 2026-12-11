@@ -34,6 +34,11 @@ struct APIClient: Sendable {
         ])
     }
 
+    /// A sign-in link asked for in the app: the last part of /app/sign-in/<token>.
+    func signIn(linkToken: String) async throws(APIFailure) -> AuthToken {
+        try await send("auth/link", method: "POST", body: ["token": linkToken, "deviceName": Self.deviceName])
+    }
+
     /// Revokes this device's token only.
     func signOut() async throws(APIFailure) {
         let _: Empty = try await send("auth/logout", method: "POST", signedIn: true)

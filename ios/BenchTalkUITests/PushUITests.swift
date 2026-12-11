@@ -112,30 +112,14 @@ final class PushUITests: BenchTalkUITestCase {
 
     // MARK: Another phone, through the API
 
-    private nonisolated static var base: URL {
-        URL(string: ProcessInfo.processInfo.environment["BENCHTALK_API_BASE"] ?? "http://localhost:5173")!
-    }
-
-    private nonisolated static func call(_ path: String, method: String = "GET", token: String? = nil, body: [String: Any]? = nil) async throws -> [String: Any] {
-        var request = URLRequest(url: base.appending(path: "api/v1/\(path)"))
-        request.httpMethod = method
-        request.setValue("ios/0.9.0 (9)", forHTTPHeaderField: "BenchTalk-Client")
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
-        let (data, _) = try await URLSession.shared.data(for: request)
-        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
-    }
 
     private nonisolated static func postInTeamChat(as email: String, text: String) async throws {
-        let signedIn = try await call("auth/password", method: "POST", body: ["email": email, "password": "Testing123", "deviceName": "UI test"])
+        let signedIn = try await apiCall("auth/password", method: "POST", body: ["email": email, "password": "Testing123", "deviceName": "UI test"])
         let token = try XCTUnwrap(signedIn["token"] as? String)
-        let list = try await call("family/conversations", token: token)
+        let list = try await apiCall("family/conversations", token: token)
         let conversations = try XCTUnwrap(list["conversations"] as? [[String: Any]])
         let team = try XCTUnwrap(conversations.first { $0["kind"] as? String == "team" }?["id"] as? String)
-        _ = try await call("conversations/\(team)/messages", method: "POST", token: token, body: ["body": text, "clientId": UUID().uuidString])
-        _ = try await call("auth/logout", method: "POST", token: token)
+        _ = try await apiCall("conversations/\(team)/messages", method: "POST", token: token, body: ["body": text, "clientId": UUID().uuidString])
+        _ = try await apiCall("auth/logout", method: "POST", token: token)
     }
 }

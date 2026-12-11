@@ -42,7 +42,7 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/user.forgot-password.tsx": ["auth.password"],
   "routes/user.reset-password.tsx": ["auth.password"],
   "routes/user.magic-link.tsx": ["auth.email-code"],
-  "routes/user.magic-link.token.tsx": ["auth.email-code"],
+  "routes/user.magic-link.token.tsx": ["auth.email-code", "auth.email-link"],
 
   // JSON endpoints the web pages call
   "routes/api.uploadthing.ts": "plumbing: uploads",
@@ -95,6 +95,7 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.conversations.reactions.ts": ["messages.reactions"],
   "routes/api.v1.conversations.ack.ts": ["announcements.got-it"],
   "routes/api.v1.conversations.read.ts": ["messages.thread"],
+  "routes/api.v1.auth.link.ts": ["auth.email-link"],
   "routes/api.v1.invites.invite.ts": ["auth.join-invite"],
   "routes/api.v1.invites.accept.ts": ["auth.join-invite"],
   "routes/api.v1.not-found.ts": "plumbing: JSON 404",
