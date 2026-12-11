@@ -95,5 +95,6 @@ The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture 
 
 These are placeholders in `project.yml` until they're decided (`docs/native-app.md`):
 
-- **Bundle id**: `app.benchtalk.ios`. It's hard to change once the App Store record, Universal Links and push use it.
-- **Signing team**: none, so it builds for the simulator only. A phone or TestFlight build needs the Apple Developer team.
+- **Bundle id**: `app.benchtalk.ios`, registered 2026-12-10 with Push Notifications and Associated Domains. Don't change it: push, Universal Links and the store listing use it.
+- **Signing team**: `8W22FWVP3D` (Jacob Berg, an Individual membership, so the App Store names Jacob Berg as the seller). Automatic signing, so a phone build works once the phone is signed in to Xcode's account.
+- **Push key**: APNs auth key `4LU927UJ84` ("BenchTalk APNs", sandbox and production, team-wide). Apple gives the `.p8` file once; it goes to Vercel as an env var when push is built (Decision 8 in `docs/native-app.md`).

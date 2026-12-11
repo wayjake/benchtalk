@@ -61,7 +61,7 @@ Each phase lists its screens (UX flow ids), feature ids, and the v1 endpoints it
 - **Features:** `auth.password`, `auth.email-code` (iOS beta from 0.1.0).
 - **Server, done:** `GET /config`, `POST /auth/password`, `POST /auth/email-code`, `POST /auth/email-code/verify`, `POST /auth/logout`, `GET /me`. Bearer tokens per device (`api_sessions`) and a limit on password guessing (`login_failures`), in migration 0041.
 - **iOS, built (2026-12-08):** the app shell, the Keychain token, the client header on every call, lenient decoding, the `/config` gate with the update screen, sign-in, and a home screen that shows `/me` and opens each team on the web until its side is built. How to build and test it: `ios/README.md`.
-- **iOS, still placeholders:** the bundle id (`app.benchtalk.ios`) and the signing team (none, so simulator builds only).
+- **Apple setup (2026-12-10):** the bundle id `app.benchtalk.ios` is registered with Push Notifications and Associated Domains, the signing team is `8W22FWVP3D` (Individual), and the APNs key `4LU927UJ84` exists (details in `ios/README.md`). The App Store Connect record waits on the account holder accepting the updated Paid Applications agreement.
 
 ### Phase 1: family core
 
@@ -191,10 +191,10 @@ One loop is one group below, in its own worktree: the v1 API (pure JSON module w
 5. Family odds and ends: household (`roster.household`), starting group chats (`messages.groups`), channels as the web shows them to families (`messages.channels`), read receipts and Mark unread, invite links (`auth.join-invite`, needs Universal Links).
 6. The coach side, Phases 2 and 3 below, once Decision 5 is settled.
 
-**Waiting on the user, not blocking loops 2 to 5:** Decision 5 (coach navigation) for loop 6; the bundle id, Apple Developer team ID and an APNs key for push (`account.push`) and Universal Links; publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.
+**Waiting on the user, not blocking loops 2 to 5:** Decision 5 (coach navigation) for loop 6; accepting the updated Paid Applications agreement in App Store Connect, so the app record can be made (bundle id, team and APNs key are done); publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.
 
 ### Also
 
-1. iOS: Before a phone or TestFlight build, Jake picks the bundle id and adds the Apple Developer team to `ios/project.yml`.
+1. iOS: Before TestFlight, Jake accepts the updated Paid Applications agreement (App Store Connect → Business), then the BenchTalk app record is made with SKU `benchtalk-ios`.
 2. Settle Decision 5 (coach navigation) before Phase 2.
 3. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.
