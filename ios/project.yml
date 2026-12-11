@@ -33,7 +33,6 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
-    TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     # Colours are named in Design/Palette.generated.swift; Xcode's own symbols
     # would clash with SwiftUI's Color.primary.
@@ -53,6 +52,10 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: primary
         INFOPLIST_FILE: BenchTalk/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+        # iPhone only (iPads run it in iPhone mode). On the target, because
+        # xcodegen gives every iOS app target "1,2", which beats the project's
+        # setting, and App Store Connect then wants every iPad orientation.
+        TARGETED_DEVICE_FAMILY: "1"
     # Push (account.push). "development" here; exporting for TestFlight or the
     # App Store switches it to production. PushCenter.environment tells the
     # server which APNs host this build's token works on.
