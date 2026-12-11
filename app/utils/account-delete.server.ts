@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
 import {
   apiSessions,
+  devicePushTokens,
   calendarFeeds,
   conversationMembers,
   conversationReadMarks,
@@ -123,6 +124,7 @@ export async function deleteAccount(userId: string) {
     await tx.delete(oauthTokens).where(eq(oauthTokens.userId, userId));
     await tx.delete(passwordResets).where(eq(passwordResets.userId, userId));
     await tx.delete(loginLinks).where(eq(loginLinks.email, user.email));
+    await tx.delete(devicePushTokens).where(eq(devicePushTokens.userId, userId));
     await tx.delete(apiSessions).where(eq(apiSessions.userId, userId));
     await tx.delete(userBlocks).where(or(eq(userBlocks.blockerId, userId), eq(userBlocks.blockedId, userId)));
     await tx

@@ -54,6 +54,7 @@ final class ScheduleModel {
             _ = try await app.call { () async throws(APIFailure) in
                 try await app.api.setRSVP(playerId: playerId, eventType: event.type, eventId: event.id, status: status)
             }
+            app.askForPushIfNew()
         } catch {
             guard rsvpTaps[tapKey] == tap else { return }
             setAnswer(before, playerId: playerId, eventKey: event.key)

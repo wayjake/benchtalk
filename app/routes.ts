@@ -26,6 +26,8 @@ export default [
   route("api/v1/account/notifications", "routes/api.v1.account.notifications.ts"),
   route("api/v1/account/calendar/reset", "routes/api.v1.account.calendar.ts"),
   route("api/v1/account/delete", "routes/api.v1.account.delete.ts"),
+  route("api/v1/push/device", "routes/api.v1.push.device.ts"),
+  route("api/v1/push/test", "routes/api.v1.push.send-test.ts"),
   route("api/v1/reports", "routes/api.v1.reports.ts"),
   route("api/v1/blocks", "routes/api.v1.blocks.ts"),
   route("api/v1/terms", "routes/api.v1.terms.ts"),

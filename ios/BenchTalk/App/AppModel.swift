@@ -29,14 +29,17 @@ final class AppModel {
     var updateAvailable: Bool { config?.client.status == .updateAvailable }
 
     let api: APIClient
+    /// Push on this phone (account.push)
+    let push: PushCenter
     private let tokens: TokenStore
     private let defaults: UserDefaults
     private var refreshing = false
 
-    init(api: APIClient, tokens: TokenStore, defaults: UserDefaults = .standard) {
+    init(api: APIClient, tokens: TokenStore, defaults: UserDefaults = .standard, push: PushCenter = PushCenter()) {
         self.api = api
         self.tokens = tokens
         self.defaults = defaults
+        self.push = push
         // The Keychain outlives a delete and reinstall; a fresh install starts signed out.
         if !defaults.bool(forKey: Keys.installed) {
             tokens.clear()
@@ -44,11 +47,14 @@ final class AppModel {
         }
         tokenExpires = defaults.object(forKey: Keys.tokenExpires) as? Date
         lastSide = defaults.string(forKey: Keys.lastSide).flatMap(Side.init(rawValue:))
+        push.onToken = { [weak self] token in
+            Task { await self?.sendPushToken(token) }
+        }
     }
 
     convenience init() {
         let tokens = KeychainTokenStore()
-        self.init(api: APIClient(client: .current, tokens: tokens), tokens: tokens)
+        self.init(api: APIClient(client: .current, tokens: tokens), tokens: tokens, push: .shared)
     }
 
     func isOn(_ feature: FeatureID) -> Bool { config?.features.isOn(feature) == true }
@@ -96,7 +102,9 @@ final class AppModel {
             phase = .signedIn(try await api.me())
         } catch {
             if !handle(error), phase == .launching || phase == .unreachable { phase = .unreachable }
+            return
         }
+        await refreshPush()
     }
 
     /// The failures that change what the app shows, wherever they come from.
@@ -146,7 +154,9 @@ final class AppModel {
             phase = .signedIn(try await api.me())
         } catch {
             if !handle(error) { phase = .unreachable }
+            return
         }
+        await refreshPush()
     }
 
     /// Revokes this device's token on the server, then forgets it here whatever
@@ -176,6 +186,7 @@ final class AppModel {
     }
 
     private func forgetToken() {
+        push.forget()
         tokens.clear()
         tokenExpires = nil
         defaults.removeObject(forKey: Keys.tokenExpires)
@@ -194,6 +205,33 @@ final class AppModel {
             handle(error)
             throw error
         }
+    }
+
+    // MARK: Push (account.push)
+
+    /// Whether notifications are allowed; if so iOS hands over the token
+    /// again, which goes to the server (it can change between launches).
+    func refreshPush() async {
+        guard isOn(.accountPush) else { return }
+        await push.refresh()
+    }
+
+    private func sendPushToken(_ token: String) async {
+        guard isOn(.accountPush), tokens.read() != nil else { return }
+        try? await call { () async throws(APIFailure) in
+            try await api.savePushToken(token, environment: PushCenter.environment)
+        }
+    }
+
+    /// After someone's first RSVP or message: the app's own ask, once.
+    func askForPushIfNew() {
+        guard isOn(.accountPush) else { return }
+        push.askIfNew(defaults: defaults)
+    }
+
+    /// "Send a test notification" in Settings.
+    func sendTestPush() async throws(APIFailure) -> PushTestResult {
+        try await call { () async throws(APIFailure) in try await api.sendTestPush() }
     }
 
     // MARK: Blocks

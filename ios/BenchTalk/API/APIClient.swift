@@ -257,6 +257,18 @@ struct APIClient: Sendable {
         let _: Empty = try await send("account/delete", method: "POST", body: ["confirm": true], signedIn: true)
     }
 
+    // MARK: Push (account.push)
+
+    /// This phone's push token, sent on every launch once notifications are allowed.
+    func savePushToken(_ token: String, environment: String) async throws(APIFailure) {
+        let _: Empty = try await send("push/device", method: "PUT", body: ["token": token, "environment": environment], signedIn: true)
+    }
+
+    /// One notification to this phone only, with Apple's answer.
+    func sendTestPush() async throws(APIFailure) -> PushTestResult {
+        try await send("push/test", method: "POST", body: [String: String](), signedIn: true)
+    }
+
     private nonisolated struct NotificationBody: Encodable, Sendable {
         let kind: String
         let channel: String

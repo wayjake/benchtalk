@@ -302,6 +302,13 @@
       "when": 1796678212646,
       "tag": "0042_store_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1796951439770,
+      "tag": "0043_device_push_tokens",
+      "breakpoints": true
     }
   ]
 }

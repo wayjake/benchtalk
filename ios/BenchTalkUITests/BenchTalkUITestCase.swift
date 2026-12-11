@@ -19,9 +19,13 @@ class BenchTalkUITestCase: XCTestCase {
     }
 
     /// iOS's save-password prompt can arrive late, at any step, and swallow a tap: clear it first.
+    /// Gets prompts out of the way: iOS's "Not Now" (Save Password, which on
+    /// a fresh simulator belongs to SpringBoard, not the app), and the app's
+    /// own one-time notifications ask (PushUITests answers that one itself).
     @MainActor func clearPrompt() {
-        let notNow = app.buttons["Not Now"]
-        if notNow.exists {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let prompts = [app.buttons["Not Now"], springboard.buttons["Not Now"], app.buttons["notNowNotifications"]]
+        for notNow in prompts where notNow.exists {
             notNow.tap()
             _ = notNow.waitForNonExistence(timeout: 5)
         }

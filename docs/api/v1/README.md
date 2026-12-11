@@ -273,6 +273,22 @@ The person's own settings, the same as the web's Settings page. Team settings co
 
 → `200`, the account with new `calendar` links. The old link stops working at once, so say that calendars subscribed to it must be added again.
 
+### Push notifications (signed in)
+
+Which kinds of notification come is account-wide (`PUT /account/notifications`). These say whether this phone gets them. Pushes carry the same `url` as the web's (`/family/messages/<id>?thread=<id>`, `/family/feed/<id>`, `/family/todo`, `/family/finances`, `/family#<event>`, or a coach page under `/dashboard/…`): open it as a screen when the app has one, otherwise on the web.
+
+#### `PUT /push/device` and `DELETE /push/device`
+
+`PUT { "token", "environment": "sandbox" | "production" }` → `204`. Send it every time the OS hands over a token (iOS does on every launch once notifications are allowed), not only the first time. `token` is the APNs device token as lowercase hex. `environment` is the APNs host the build's tokens work on: `sandbox` for builds Xcode installs (a development provisioning profile), `production` for TestFlight and the App Store. A token sent to the wrong host is refused by Apple and deleted. iOS only for now; another platform gets `400 bad_request`.
+
+The token is tied to this sign-in: Sign out (`POST /auth/logout`), a password reset or an expired token stops its pushes, and signing in again sends it again. A token someone else had on this phone moves to whoever sends it.
+
+`DELETE { "token" }` → `204`, when the person turns notifications off in the app.
+
+#### `POST /push/test`
+
+→ `200 { "sent", "failed": [{ "status", "reason" }] }`, after one notification to this phone only, titled "BenchTalk", saying "Notifications work on this phone." `reason` is Apple's (`BadDeviceToken`, `Unregistered`, …). `409 conflict` when this phone hasn't sent a token; `503` when the server has no APNs key (a preview deploy). Fixture: `push-test.json`.
+
 ### What the stores require (signed in)
 
 Apple and Google reject an app without account deletion, report and block, and terms agreed before posting. The full list is `docs/store-requirements.md`; `storeBlockers()` in the catalog lists what a platform still lacks.

@@ -73,11 +73,11 @@ export const FEATURES: readonly Feature[] = [
   { id: "auth.join-invite", name: "Join from a family invite (opens the app from the email)", area: "account", who: "family", screens: ["entry-04-join-invite"], web: "live", ios: planned, android: planned },
   { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: planned, android: planned },
-  { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0", note: "The switches are account-wide; this phone gets pushes once account.push is built" }, android: planned },
+  { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned },
   { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned, storeRequired: true },
   { id: "account.legal", name: "Privacy policy, terms and support links", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
   { id: "account.terms", name: "Agree to the terms before posting", area: "account", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0" }, android: planned, storeRequired: true },
-  { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: planned, android: planned },
+  { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.9.0", note: "Tapping a coach notification opens the web until the coach side is built" }, android: planned },
   { id: "account.tours", name: "Guided tours and Help", area: "account", who: "staff", screens: [], web: "live", ios: webOnly("Native screens teach in place instead"), android: webOnly("Native screens teach in place instead") },
 
   // Schedule, RSVPs, jobs

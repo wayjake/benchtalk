@@ -201,6 +201,13 @@ struct AccountMenu: View {
         }
         .sheet(isPresented: $showingBlocked) { BlockedPeopleView() }
         .sheet(isPresented: $showingSettings) { SettingsView() }
+        // A tapped notification opens what it's about, so these get out of the way
+        .onChange(of: model.push.pending) { _, route in
+            if route != nil {
+                showingSettings = false
+                showingBlocked = false
+            }
+        }
     }
 }
 
