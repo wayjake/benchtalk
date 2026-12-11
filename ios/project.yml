@@ -22,10 +22,11 @@ configFiles:
 
 settings:
   base:
-    # Placeholder until the App Store Connect record exists. Hard to change
-    # after Universal Links and the store listing use it.
+    # Registered 2026-12-10 (App ID "BenchTalk", with Push Notifications and
+    # Associated Domains) on Jacob Berg's Individual team. Don't change it:
+    # push, Universal Links and the store listing use it.
     PRODUCT_BUNDLE_IDENTIFIER: app.benchtalk.ios
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: 8W22FWVP3D
     MARKETING_VERSION: "0.8.0"
     # Digits only: the server reads it from "ios/0.1.0 (1)".
     CURRENT_PROJECT_VERSION: "8"
