@@ -15,7 +15,7 @@ Phase 0 is built: launch, the `/config` gate with the update screen, sign-in by 
 | Build | Server |
 |---|---|
 | Debug | `http://localhost:5173`, the main checkout's dev server (`Config/Debug.xcconfig`) |
-| Release | `https://benchtalk.app` (`Config/Release.xcconfig`) |
+| Release | `https://www.benchtalk.app` (`Config/Release.xcconfig`; the bare domain redirects, and the API must not be reached through a redirect) |
 
 A Debug run can point elsewhere with the `BENCHTALK_API_BASE` environment variable: in the scheme's Run environment, or `SIMCTL_CHILD_BENCHTALK_API_BASE` with `simctl launch`. Use that for a worktree's server (5174 and up). The signed-in home shows which server it's talking to in Debug builds.
 
