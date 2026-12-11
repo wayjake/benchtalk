@@ -156,7 +156,7 @@ Everything both stores require, with sources, owners and status: **`docs/store-r
   - Report and Block on messages, posts, comments and people;
   - the terms prompt before the first post;
   - privacy and support links.
-  - **iOS also:** a privacy manifest and Xcode 26.
+  - **iOS also:** a privacy manifest (done, `ios/BenchTalk/Resources/PrivacyInfo.xcprivacy`) and Xcode 26.
   - **Android also:** API 36, the Photo Picker and the notification permission.
 - **Waiting on Jake:**
   - review the legal drafts in `docs/legal/` and publish them;
