@@ -257,8 +257,7 @@ struct ConnectionCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .background(Palette.surface, in: .rect(cornerRadius: 20))
-        .elevation(1)
+        .raised(Palette.surface, in: .rect(cornerRadius: 20))
     }
 }
 

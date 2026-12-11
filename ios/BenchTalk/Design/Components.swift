@@ -6,7 +6,7 @@ import SwiftUI
 // MARK: Elevation
 
 /// Two ink shadows per level, native only (the web keeps its outline ring).
-/// 1: cards and raised buttons. 2: floating bars. 3: menus and sheets.
+/// 0: none. 1: cards and raised buttons. 2: floating bars. 3: menus and sheets.
 struct Elevation: ViewModifier {
     let level: Int
 
@@ -16,14 +16,29 @@ struct Elevation: ViewModifier {
         case 3: ((0.08, 6, 4), (0.24, 32, 28))
         default: ((0.05, 1, 1), (0.07, 8, 6))
         }
-        content
-            .shadow(color: Palette.ink.opacity(near.0), radius: near.1, y: near.2)
-            .shadow(color: Palette.ink.opacity(far.0), radius: far.1, y: far.2)
+        if level == 0 {
+            content
+        } else {
+            content
+                .shadow(color: Palette.ink.opacity(near.0), radius: near.1, y: near.2)
+                .shadow(color: Palette.ink.opacity(far.0), radius: far.1, y: far.2)
+        }
     }
 }
 
 extension View {
+    /// Shadows cast by everything in the view, text included. In anything that
+    /// scrolls, use `raised(_:in:)` instead.
     func elevation(_ level: Int = 1) -> some View { modifier(Elevation(level: level)) }
+
+    /// A filled background that casts the level's shadows from its shape
+    /// alone. Looks the same as `.background(fill, in: shape).elevation()`,
+    /// but a shadow from a shape is cheap to draw, where one from the whole
+    /// view (text, pictures) is worked out again every frame while a list
+    /// scrolls, which made long lists stutter.
+    func raised<S: Shape>(_ fill: Color, in shape: S, level: Int = 1) -> some View {
+        background { shape.fill(fill).elevation(level) }
+    }
 }
 
 // MARK: Buttons
@@ -39,11 +54,11 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.onPrimary)
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 16)
-            .background(
-                configuration.isPressed ? Palette.primaryHover : Palette.primary,
-                in: .rect(cornerRadius: 14)
-            )
-            .shadow(color: Palette.primary.opacity(isEnabled ? 0.45 : 0), radius: 10, y: 8)
+            .background {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(configuration.isPressed ? Palette.primaryHover : Palette.primary)
+                    .shadow(color: Palette.primary.opacity(isEnabled ? 0.45 : 0), radius: 10, y: 8)
+            }
             .opacity(isEnabled ? 1 : 0.55)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
@@ -59,8 +74,7 @@ struct RaisedButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.ink)
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 16)
-            .background(Palette.surface, in: .rect(cornerRadius: 14))
-            .elevation(1)
+            .raised(Palette.surface, in: .rect(cornerRadius: 14))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
@@ -126,8 +140,7 @@ struct Card<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.surface, in: .rect(cornerRadius: 20))
-            .elevation(1)
+            .raised(Palette.surface, in: .rect(cornerRadius: 20))
     }
 }
 

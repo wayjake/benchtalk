@@ -173,7 +173,6 @@ struct CenteredCard: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .background(Palette.surface, in: .rect(cornerRadius: 20))
-        .elevation(1)
+        .raised(Palette.surface, in: .rect(cornerRadius: 20))
     }
 }

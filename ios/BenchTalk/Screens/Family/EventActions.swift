@@ -207,8 +207,7 @@ struct JobsSection: View {
                     .padding(.horizontal, 16)
                     .frame(minHeight: 44)
                     .foregroundStyle(ink.hero ? Palette.game : Palette.primary)
-                    .background(Palette.surface, in: .capsule)
-                    .elevation(1)
+                    .raised(Palette.surface, in: .capsule)
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)

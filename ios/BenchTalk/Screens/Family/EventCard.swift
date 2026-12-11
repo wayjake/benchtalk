@@ -56,7 +56,7 @@ struct EventCard: View {
                     Palette.surface
                 }
                 .clipShape(.rect(cornerRadius: 20))
-                .elevation(1)
+                .raised(Palette.surface, in: .rect(cornerRadius: 20))
                 .accessibilityHidden(true)
             }
         }
@@ -208,10 +208,13 @@ struct DateTile: View {
         .foregroundStyle(foreground)
         .frame(width: 52, height: 60)
         .background {
-            RoundedRectangle(cornerRadius: 12).fill(fill)
+            if kind == .game && !onHero {
+                RoundedRectangle(cornerRadius: 12).fill(fill).shadow(color: Palette.game.opacity(0.4), radius: 6, y: 4)
+            } else {
+                RoundedRectangle(cornerRadius: 12).fill(fill)
+            }
             if onHero { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.onGame.opacity(0.22)) }
         }
-        .shadow(color: kind == .game && !onHero ? Palette.game.opacity(0.4) : .clear, radius: 6, y: 4)
         .accessibilityHidden(true)
     }
 
@@ -271,8 +274,7 @@ struct TournamentCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(16)
-        .background(Palette.surface, in: .rect(cornerRadius: 20))
-        .elevation(1)
+        .raised(Palette.surface, in: .rect(cornerRadius: 20))
         .accessibilityElement(children: .combine)
     }
 

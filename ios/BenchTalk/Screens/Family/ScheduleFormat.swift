@@ -15,11 +15,23 @@ nonisolated enum ScheduleFormat {
 
     private static func format(_ iso: String, _ template: String) -> String? {
         guard let date = day(iso) else { return nil }
+        return (formatters[template] ?? makeFormatter(template)).string(from: date)
+    }
+
+    /// One formatter per template this file uses, made once. Making a
+    /// DateFormatter is slow, and every schedule card asks for several dates
+    /// as it scrolls into view. The dictionary never changes, and a formatter
+    /// that's set up is safe to use from any thread.
+    nonisolated(unsafe) private static let formatters: [String: DateFormatter] = Dictionary(
+        uniqueKeysWithValues: ["MMMd", "MMMdyyyy", "EEE", "EEEE", "EEEMMMd", "EEEEMMMMd"].map { ($0, makeFormatter($0)) }
+    )
+
+    private static func makeFormatter(_ template: String) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.locale = calendar.locale
         formatter.setLocalizedDateFormatFromTemplate(template)
-        return formatter.string(from: date)
+        return formatter
     }
 
     /// "Due Dec 5", with the year only when it isn't `today`'s, and whether
