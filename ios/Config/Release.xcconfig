@@ -1,2 +1,4 @@
-// Release builds talk to production.
-BENCHTALK_API_BASE = https:/$()/benchtalk.app
+// Release builds talk to production. www, not the bare domain: benchtalk.app
+// redirects (308) to www, and the API must never be reached through a redirect
+// (iOS can drop the Authorization header on a redirect to another host).
+BENCHTALK_API_BASE = https:/$()/www.benchtalk.app
