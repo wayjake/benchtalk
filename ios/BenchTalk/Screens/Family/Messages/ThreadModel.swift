@@ -78,19 +78,27 @@ final class ThreadModel {
             switch scope {
             case .conversation:
                 let page = try await app.call { () async throws(APIFailure) in try await app.api.messages(in: conversationId) }
-                header = page.conversation
-                messages = MessageMerge.newest(page.messages, over: messages)
-                if messages.count == page.messages.count { hasOlder = page.hasOlder }
+                update(header: page.conversation, messages: MessageMerge.newest(page.messages, over: messages))
+                if messages.count == page.messages.count, hasOlder != page.hasOlder { hasOlder = page.hasOlder }
             case .replies(let rootId):
                 let thread = try await app.call { () async throws(APIFailure) in try await app.api.replies(in: conversationId, to: rootId) }
-                header = thread.conversation
-                messages = [thread.root] + thread.replies
+                update(header: thread.conversation, messages: [thread.root] + thread.replies)
             }
-            loadError = nil
-            outbox.removeAll { out in messages.contains { $0.clientId == out.clientId } }
+            if loadError != nil { loadError = nil }
+            if outbox.contains(where: { out in messages.contains { $0.clientId == out.clientId } }) {
+                outbox.removeAll { out in messages.contains { $0.clientId == out.clientId } }
+            }
         } catch {
             if header == nil { loadError = error.message }
         }
+    }
+
+    /// Sets only what changed. An @Observable property redraws the thread on
+    /// every set, equal or not, and the poll reloads every few seconds: a
+    /// redraw of every row each time is a hitch mid-scroll.
+    private func update(header: ConversationHeader, messages: [Message]) {
+        if self.header != header { self.header = header }
+        if self.messages != messages { self.messages = messages }
     }
 
     /// The page before the oldest message loaded.

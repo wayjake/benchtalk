@@ -83,8 +83,7 @@ struct MessageRow: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(message.mine ? Palette.primary : Palette.surface, in: .rect(cornerRadius: 18))
-            .elevation(message.mine ? 0 : 1)
+            .raised(message.mine ? Palette.primary : Palette.surface, in: .rect(cornerRadius: 18), level: message.mine ? 0 : 1)
         }
     }
 
@@ -182,11 +181,10 @@ private struct AnnouncementCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surface, in: .rect(cornerRadius: 20))
         .overlay(alignment: .leading) {
             UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20).fill(Palette.primary).frame(width: 4)
         }
-        .elevation(1)
+        .raised(Palette.surface, in: .rect(cornerRadius: 20))
     }
 
     /// The chat copy starts with the subject; it's already the card's title.

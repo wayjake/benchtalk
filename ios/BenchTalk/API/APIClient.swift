@@ -291,7 +291,7 @@ struct APIClient: Sendable {
     /// gives apps the model, not the name someone gave their phone.
     static var deviceName: String { UIDevice.current.model }
 
-    private struct Empty: Decodable {}
+    nonisolated private struct Empty: Decodable, Sendable {}
 
     func request(
         _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false
@@ -312,7 +312,7 @@ struct APIClient: Sendable {
         return request
     }
 
-    private func send<T: Decodable>(
+    private func send<T: Decodable & Sendable>(
         _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false
     ) async throws(APIFailure) -> T {
         let data: Data
@@ -328,10 +328,18 @@ struct APIClient: Sendable {
         }
         if http.statusCode == 204 || data.isEmpty, let empty = Empty() as? T { return empty }
         do {
-            return try JSONDecoder.api.decode(T.self, from: data)
+            return try await Self.decode(data)
         } catch {
             throw .unreadable
         }
+    }
+
+    /// Off the main thread: a page of messages or posts takes long enough to
+    /// read that doing it on the main thread drops frames mid-scroll, and an
+    /// open thread reloads every few seconds.
+    @concurrent
+    nonisolated private static func decode<T: Decodable & Sendable>(_ data: Data) async throws -> T {
+        try JSONDecoder.api.decode(T.self, from: data)
     }
 }
 

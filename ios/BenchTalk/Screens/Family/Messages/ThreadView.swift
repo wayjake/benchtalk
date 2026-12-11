@@ -101,7 +101,6 @@ struct ThreadView: View {
                         busy: model.busy.contains(message.id),
                         actions: actions(model)
                     )
-                    .id(message.id)
                     if model.rootId == message.id {
                         Text(model.messages.count > 1 ? "Replies" : "No replies yet")
                             .font(.btLabel)
