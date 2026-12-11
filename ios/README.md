@@ -97,4 +97,5 @@ These are placeholders in `project.yml` until they're decided (`docs/native-app.
 
 - **Bundle id**: `app.benchtalk.ios`, registered 2026-12-10 with Push Notifications and Associated Domains. Don't change it: push, Universal Links and the store listing use it.
 - **Signing team**: `8W22FWVP3D` (Jacob Berg, an Individual membership, so the App Store names Jacob Berg as the seller). Automatic signing, so a phone build works once the phone is signed in to Xcode's account.
-- **Push key**: APNs auth key `4LU927UJ84` ("BenchTalk APNs", sandbox and production, team-wide). Apple gives the `.p8` file once; it goes to Vercel as an env var when push is built (Decision 8 in `docs/native-app.md`).
+- **Push key**: APNs auth key `4LU927UJ84` ("BenchTalk APNs", sandbox and production, team-wide). Apple gives the `.p8` file once; Jake keeps it in his AppleCerts folder, and it goes to Vercel as an env var when push is built (Decision 8 in `docs/native-app.md`).
+- **App Store Connect**: "BenchTalk: Team Communication" (Apple ID `6845820307`, SKU `benchtalk-ios`, English (U.S.)), made 2026-12-10. "BenchTalk" alone was taken on the store; the name under the icon is still BenchTalk. The store name can change with each release (30 characters at most).
