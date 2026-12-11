@@ -257,6 +257,17 @@ struct APIClient: Sendable {
         let _: Empty = try await send("account/delete", method: "POST", body: ["confirm": true], signedIn: true)
     }
 
+    // MARK: Invites (auth.join-invite)
+
+    /// No sign-in: the invite link is opened before there's an account.
+    func invite(_ code: String) async throws(APIFailure) -> InviteAnswer {
+        try await send("invites/\(code)")
+    }
+
+    func acceptInvite(_ code: String) async throws(APIFailure) -> InviteAccepted {
+        try await send("invites/\(code)/accept", method: "POST", body: [String: String](), signedIn: true)
+    }
+
     // MARK: Push (account.push)
 
     /// This phone's push token, sent on every launch once notifications are allowed.

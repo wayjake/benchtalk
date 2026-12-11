@@ -66,6 +66,28 @@ Screenshots of each step are attached to the UI tests' result: open the `.xcresu
 
 The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture fails `ContractTests` until it's given a model to decode into, so a change to the API's responses is checked against the app.
 
+## Uploading to TestFlight
+
+Claude uploads builds, but only after Jake says yes to that build. Ask in chat, naming the version and build number, and wait for a yes. A yes covers that one build, not the next one.
+
+1. Bump `CURRENT_PROJECT_VERSION` in `project.yml` (App Store Connect refuses a build number it already has), and `MARKETING_VERSION` when it's a new release. Commit, with the version in the message: `fix(ios): ... (0.9.0 build 12)`.
+2. Upload from that commit, with nothing uncommitted under `ios/`, so the build matches what's in git. Release builds call `https://www.benchtalk.app`.
+3. Archive, then export with `destination` `upload` (`scripts/ExportOptions.plist`). Both steps sign in through the Apple account in Xcode's Settings → Accounts; there's no API key on disk. If Xcode asks for a sign-in, Jake has to do it in Xcode.
+
+```sh
+cd ios && xcodegen
+OUT=$TMPDIR/benchtalk-release
+rm -rf $OUT
+xcodebuild archive -project BenchTalk.xcodeproj -scheme BenchTalk -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath $OUT/BenchTalk.xcarchive -derivedDataPath $OUT/derived \
+  -allowProvisioningUpdates
+xcodebuild -exportArchive -archivePath $OUT/BenchTalk.xcarchive -exportOptionsPlist scripts/ExportOptions.plist \
+  -exportPath $OUT/export -allowProvisioningUpdates
+```
+
+4. The export ends with "Upload succeeded". Apple then processes the build (usually 5 to 30 minutes) before TestFlight offers it. `ITSAppUsesNonExemptEncryption` is false in `project.yml`, so no export compliance question comes up.
+5. Tell Jake the version and build that went up.
+
 ## Where things are
 
 | Folder | What |
@@ -99,5 +121,6 @@ These are placeholders in `project.yml` until they're decided (`docs/native-app.
 
 - **Bundle id**: `app.benchtalk.ios`, registered 2026-12-10 with Push Notifications and Associated Domains. Don't change it: push, Universal Links and the store listing use it.
 - **Signing team**: `8W22FWVP3D` (Jacob Berg, an Individual membership, so the App Store names Jacob Berg as the seller). Automatic signing, so a phone build works once the phone is signed in to Xcode's account.
+- **Universal Links**: `applinks:www.benchtalk.app` (`project.yml` entitlements); the server's file is `app/utils/universal-links.ts` and claims `/join/*` (invites, `InviteSheet`). Only `www`: the bare domain redirects, and iOS won't follow a redirect for the file. Debug builds can't be handed a link by iOS (the file names the signed app, and it lives on production), so `InviteUITests` passes it with `-openLink <url>`; only a TestFlight build shows that tapping a link in Mail opens the app. Pasting a link into Safari's address bar never opens an app. `InviteUITests` needs Resend blanked (it uses the dev code) and the demo invite `demo0invite1` (reseed after a run).
 - **Push key**: APNs auth key `4LU927UJ84` ("BenchTalk APNs", sandbox and production, team-wide). Apple gives the `.p8` file once; Jake keeps it in his AppleCerts folder. The server reads it base64-encoded from `APNS_KEY` (with `APNS_KEY_ID` and `APNS_TEAM_ID`), on Vercel production only. Builds Xcode installs get sandbox tokens and TestFlight builds production ones (`PushCenter.environment` tells the server).
 - **App Store Connect**: "BenchTalk: Team Communication" (Apple ID `6845820307`, SKU `benchtalk-ios`, English (U.S.)), made 2026-12-10. "BenchTalk" alone was taken on the store; the name under the icon is still BenchTalk. The store name can change with each release (30 characters at most).

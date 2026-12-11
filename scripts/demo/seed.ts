@@ -54,6 +54,9 @@ await db.insert(teamMembers).values([
   { teamId: team.id, userId: dana.id, role: "team-manager", invitedBy: sam.id, joinedAt: "2026-08-24" },
 ]);
 
+// Kate Murphy's invite keeps one code, so the iPhone app's InviteUITests can open /join/<code>
+const DEMO_INVITE = "demo0invite1";
+
 // Players and families. `app` = a parent account exists and is linked.
 const roster: { kid: string; num: number; pos: number[]; parent: string; email: string; app: boolean }[] = [
   { kid: "Mia Kim", num: 7, pos: [9, 10], parent: "Jordan Kim", email: "jordan.kim@example.com", app: true },
@@ -82,7 +85,7 @@ for (const r of roster) {
     await db.insert(guardians).values({ userId: parents[r.email].id, playerId: p.id, teamId: team.id });
     P[r.kid].parentId = parents[r.email].id;
   } else {
-    await db.insert(parentInvites).values({ teamId: team.id, email: r.email, shareCode: newId().slice(-12), invitedBy: sam.id, expiresAt: "2026-12-31" });
+    await db.insert(parentInvites).values({ teamId: team.id, email: r.email, shareCode: r.email === "kate.murphy@example.com" ? DEMO_INVITE : newId().slice(-12), invitedBy: sam.id, expiresAt: "2026-12-31" });
   }
 }
 // A second parent in the Kim household
@@ -343,4 +346,4 @@ await saveShares(team.id, party.id, members.map((m) => ({ member: m, weight: 2, 
 await db.insert(ledgerClaims).values({ teamId: team.id, userId: jordan.id, playerIds: JSON.stringify([P["Mia Kim"].id]), cents: 6000, method: "venmo", note: "Ref fees for Mia", clientKey: "demo-claim-1", createdAt: "2026-12-02 21:00:00" });
 await db.insert(ledgerReceivedPayments).values({ teamId: team.id, provider: "venmo", providerTxnId: "4419020000000001", payerName: "Carlos Rivera", cents: 9200, note: "Rockets cup + refs BT-", sentTo: "rockets-team", paidOn: "2026-12-03", familyKey: `players:${P["Zoe Rivera"].id}`, matchedBy: "name", verified: true });
 
-console.log(JSON.stringify({ team: team.code, coach: sam.email, parent: jordan.email, nextGame: next.id, cup: cup.id, dm: dm.id, chat: chat.id, refs: refs.id, cupFee: cupFee.id, mia: P["Mia Kim"].id, announcement: ann.id, post: f3.id }, null, 2));
+console.log(JSON.stringify({ team: team.code, invite: DEMO_INVITE, coach: sam.email, parent: jordan.email, nextGame: next.id, cup: cup.id, dm: dm.id, chat: chat.id, refs: refs.id, cupFee: cupFee.id, mia: P["Mia Kim"].id, announcement: ann.id, post: f3.id }, null, 2));

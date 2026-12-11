@@ -54,6 +54,8 @@ export default [
   route("api/v1/conversations/:conversationId/messages/:messageId/reactions", "routes/api.v1.conversations.reactions.ts"),
   route("api/v1/conversations/:conversationId/messages/:messageId/ack", "routes/api.v1.conversations.ack.ts"),
   route("api/v1/conversations/:conversationId/read", "routes/api.v1.conversations.read.ts"),
+  route("api/v1/invites/:code", "routes/api.v1.invites.invite.ts"),
+  route("api/v1/invites/:code/accept", "routes/api.v1.invites.accept.ts"),
   route("api/v1/*", "routes/api.v1.not-found.ts"),
   // Public routes (no auth required)
   route("public/game/:id", "routes/public.game.tsx"),

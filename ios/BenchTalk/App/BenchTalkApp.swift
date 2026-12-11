@@ -61,7 +61,29 @@ struct RootView: View {
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .task { await model.start() }
+        .task {
+            #if DEBUG
+            // UI tests open a link the way a tap in Mail would (-openLink <url>)
+            let arguments = ProcessInfo.processInfo.arguments
+            if let at = arguments.firstIndex(of: "-openLink"), at + 1 < arguments.count, let url = URL(string: arguments[at + 1]) {
+                model.open(url)
+            }
+            #endif
+            await model.start()
+        }
+        // A Universal Link: a family's invite (/join/<code>)
+        .onOpenURL { model.open($0) }
+        .sheet(item: Binding(
+            get: { model.launched && showsInvites ? model.pendingInvite : nil },
+            set: { if $0 == nil { model.pendingInvite = nil } }
+        )) { invite in
+            if model.isOn(.authJoinInvite) {
+                InviteSheet(code: invite.code)
+                    .environment(model)
+            } else {
+                WebPageSheet(url: invite.url).ignoresSafeArea()
+            }
+        }
         .onChange(of: scenePhase) { _, now in
             if now == .active, model.launched { Task { await model.refresh() } }
         }
@@ -79,6 +101,14 @@ struct RootView: View {
             if launched, let route = model.push.pending, !showsFamily || route.tab == nil {
                 if case .web(let path) = route { open(path) } else { open(path(of: route)) }
             }
+        }
+    }
+
+    /// Not over the update or can't-connect screens: the invite needs the server.
+    private var showsInvites: Bool {
+        switch model.phase {
+        case .signedOut, .signedIn: true
+        default: false
         }
     }
 
