@@ -139,6 +139,11 @@ final class AppModel {
         try await call { () async throws(APIFailure) in try await api.sendEmailCode(to: email) }
     }
 
+    /// A sign-in link from the email, tapped in Mail (auth.email-link).
+    func signIn(linkToken: String) async throws(APIFailure) {
+        await finishSignIn(try await call { () async throws(APIFailure) in try await api.signIn(linkToken: linkToken) })
+    }
+
     func verifyEmailCode(email: String, code: String) async throws(APIFailure) {
         await finishSignIn(try await call { () async throws(APIFailure) in try await api.verifyEmailCode(email: email, code: code) })
     }
@@ -220,12 +225,41 @@ final class AppModel {
         var id: String { code }
     }
 
+    /// A sign-in link waiting to be used. RootView uses it once launched:
+    /// straight away when signed out, after asking when someone is signed in.
+    var pendingSignIn: PendingSignIn?
+
+    nonisolated struct PendingSignIn: Equatable, Sendable {
+        let token: String
+        /// The link as tapped, to open on the web if the feature is off.
+        let url: URL
+    }
+
+    /// True while a sign-in link is being used, for the "Signing in…" cover.
+    private(set) var signingInWithLink = false
+
     /// A Universal Link (or, in Debug, -openLink). Only the paths the server
     /// claims arrive here; anything else is ignored.
     func open(_ url: URL) {
         guard let link = AppLink(url: url, apiBase: client.apiBase) else { return }
         switch link {
         case .invite(let code): pendingInvite = PendingInvite(code: code, url: url)
+        case .signIn(let token): pendingSignIn = PendingSignIn(token: token, url: url)
+        }
+    }
+
+    /// Signs in with the waiting link. Someone signed in is signed out first
+    /// (RootView asks them before calling this). A failure says why.
+    func useSignInLink() async {
+        guard let link = pendingSignIn, !signingInWithLink else { return }
+        signingInWithLink = true
+        defer { signingInWithLink = false }
+        if case .signedIn = phase { await signOut() }
+        pendingSignIn = nil
+        do throws(APIFailure) {
+            try await signIn(linkToken: link.token)
+        } catch {
+            notice = error.message
         }
     }
 

@@ -94,4 +94,25 @@ class BenchTalkUITestCase: XCTestCase {
         }
         XCTAssertTrue(appears(bar))
     }
+
+    // MARK: The dev server, directly
+
+    /// The dev server the app talks to (TEST_RUNNER_BENCHTALK_API_BASE).
+    nonisolated static var apiBase: URL {
+        URL(string: ProcessInfo.processInfo.environment["BENCHTALK_API_BASE"] ?? "http://localhost:5173")!
+    }
+
+    /// A call to the dev server from the test itself: another phone, or the dev code and link.
+    nonisolated static func apiCall(_ path: String, method: String = "GET", token: String? = nil, body: [String: Any]? = nil) async throws -> [String: Any] {
+        var request = URLRequest(url: apiBase.appending(path: "api/v1/\(path)"))
+        request.httpMethod = method
+        request.setValue("ios/0.9.0 (9)", forHTTPHeaderField: "BenchTalk-Client")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+    }
 }

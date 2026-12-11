@@ -16,6 +16,7 @@
   "features": {
     "auth.password": true,
     "auth.email-code": true,
+    "auth.email-link": true,
     "auth.signup": false,
     "auth.join-invite": true,
     "account.sides": true,

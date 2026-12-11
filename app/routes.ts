@@ -20,6 +20,7 @@ export default [
   route("api/v1/auth/password", "routes/api.v1.auth.password.ts"),
   route("api/v1/auth/email-code", "routes/api.v1.auth.email-code.ts"),
   route("api/v1/auth/email-code/verify", "routes/api.v1.auth.email-code.verify.ts"),
+  route("api/v1/auth/link", "routes/api.v1.auth.link.ts"),
   route("api/v1/auth/logout", "routes/api.v1.auth.logout.ts"),
   route("api/v1/me", "routes/api.v1.me.ts"),
   route("api/v1/account", "routes/api.v1.account.ts"),
@@ -87,6 +88,8 @@ export default [
     route("start", "routes/start.tsx"),
     route("clubs", "routes/clubs.tsx"),
     route("delete-account", "routes/delete-account.tsx"),
+    // A sign-in link asked for in the iPhone app: opens the app (a Universal Link), else signs in here like /user/magic-link
+    route("app/sign-in/:token", "routes/user.magic-link.token.tsx", { id: "app-sign-in" }),
   ]),
   route("user", "routes/user.tsx", [
     route("signup", "routes/user.signup.tsx"),

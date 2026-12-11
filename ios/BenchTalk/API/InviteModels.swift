@@ -48,6 +48,8 @@ nonisolated struct InviteAccepted: Decodable, Sendable {
 nonisolated enum AppLink: Equatable, Sendable {
     /// /join/<code>: a family's invite.
     case invite(code: String)
+    /// /app/sign-in/<token>: a sign-in link asked for in the app (POST /auth/link).
+    case signIn(token: String)
 
     /// Reads a link to the BenchTalk site (or, in Debug, the server the app talks to).
     init?(url: URL, apiBase: URL) {
@@ -55,11 +57,16 @@ nonisolated enum AppLink: Equatable, Sendable {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
               let host = url.host()?.lowercased(), hosts.contains(host) else { return nil }
         let segments = url.pathComponents.filter { $0 != "/" }
-        guard segments.count == 2, segments[0] == "join", Self.isCode(segments[1]) else { return nil }
-        self = .invite(code: segments[1])
+        if segments.count == 2, segments[0] == "join", Self.isCode(segments[1]) {
+            self = .invite(code: segments[1])
+        } else if segments.count == 3, segments[0] == "app", segments[1] == "sign-in", Self.isCode(segments[2]) {
+            self = .signIn(token: segments[2])
+        } else {
+            return nil
+        }
     }
 
-    /// Invite codes are short letters and digits; anything else isn't one.
+    /// Invite codes and sign-in tokens are letters, digits, - and _ (base64url); anything else isn't one.
     private static func isCode(_ text: String) -> Bool {
         (4...64).contains(text.count) && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
     }

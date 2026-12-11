@@ -45,9 +45,16 @@ function formatCode(code: string) {
   return `${code.slice(0, 3)} ${code.slice(3)}`;
 }
 
-function magicLinkUrl(request: Request, token: string) {
+// Where the link goes depends on where it was asked for. From the web it's
+// /user/magic-link/<token>, which always opens the browser. From the iPhone app
+// (POST /api/v1/auth/email-code) it's /app/sign-in/<token>, which the app claims
+// as a Universal Link (utils/universal-links.ts), so a tap in Mail signs in to
+// the app; on a computer, the same page signs in to the web.
+export type LinkFor = "web" | "app";
+
+function magicLinkUrl(request: Request, token: string, linkFor: LinkFor) {
   const origin = process.env.APP_URL?.replace(/\/$/, "") || new URL(request.url).origin;
-  return `${origin}/user/magic-link/${token}`;
+  return linkFor === "app" ? `${origin}/app/sign-in/${token}` : `${origin}/user/magic-link/${token}`;
 }
 
 const matchesEmail = (column: typeof contacts.email | typeof users.email, email: string) =>
@@ -93,7 +100,7 @@ async function contactName(email: string) {
 // same message either way, so the form can't be used to look up who's on a
 // roster. Returns `devLink`/`devCode` only when email isn't configured
 // outside production, so local testing still works.
-export async function requestMagicLink(request: Request, rawEmail: string) {
+export async function requestMagicLink(request: Request, rawEmail: string, linkFor: LinkFor = "web") {
   const email = normalizeEmail(rawEmail);
   const none = { devLink: null, devCode: null };
   // A phone-only contact is stored with an empty email; never match it
@@ -130,7 +137,7 @@ export async function requestMagicLink(request: Request, rawEmail: string) {
     expiresAt: new Date(now + LINK_TTL_MINUTES * 60_000).toISOString(),
   });
 
-  const url = magicLinkUrl(request, token);
+  const url = magicLinkUrl(request, token, linkFor);
 
   if (!isEmailConfigured()) {
     if (process.env.NODE_ENV === "production") {
@@ -145,6 +152,16 @@ export async function requestMagicLink(request: Request, rawEmail: string) {
     to: email,
     // The code in the subject shows on a lock-screen preview, so it can be typed without opening Mail
     subject: `${formatCode(code)} is your BenchTalk sign-in code`,
+    ...(linkFor === "app" ? appSignInEmail(url, code) : webSignInEmail(url, code)),
+  });
+
+  return none;
+}
+
+// Asked for on the web: the link signs in to the browser; the code is for the
+// Home Screen app, whose links would otherwise open in Safari.
+function webSignInEmail(url: string, code: string) {
+  return {
     text: [
       `Sign in to BenchTalk to see the schedule, RSVP and message the coaches:`,
       url,
@@ -166,9 +183,34 @@ export async function requestMagicLink(request: Request, rawEmail: string) {
         <p style="color: ${emailColors.muted}; font-size: 13px;">The link and code work once and expire in ${LINK_TTL_MINUTES} minutes. If you didn't ask for them, ignore this email.</p>
       </div>
     `,
-  });
+  };
+}
 
-  return none;
+// Asked for in the iPhone app: the link opens the app on that phone and signs in
+// there (on a computer it signs in to the web); the code is the fallback.
+function appSignInEmail(url: string, code: string) {
+  return {
+    text: [
+      `Tap this link on your phone to sign in to the BenchTalk app:`,
+      url,
+      ``,
+      `Or enter this code in the app: ${formatCode(code)}`,
+      ``,
+      `The link and code work once and expire in ${LINK_TTL_MINUTES} minutes.`,
+      `If you didn't ask for it, you can ignore this email.`,
+    ].join("\n"),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; color: ${emailColors.ink};">
+        <p>Tap the button on your phone to sign in to the BenchTalk app.</p>
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(url)}" style="background: ${emailColors.primary}; color: ${emailColors.onPrimary}; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Sign in to the app</a>
+        </p>
+        <p style="margin: 24px 0 4px;">Or enter this code in the app:</p>
+        <p style="margin: 0 0 24px; font-size: 32px; font-weight: 700; letter-spacing: 6px; font-family: ui-monospace, Menlo, monospace;">${formatCode(code)}</p>
+        <p style="color: ${emailColors.muted}; font-size: 13px;">The link and code work once and expire in ${LINK_TTL_MINUTES} minutes. If you didn't ask for them, ignore this email.</p>
+      </div>
+    `,
+  };
 }
 
 // The pending link for a token, or null if it's unknown, used or expired

@@ -12,6 +12,13 @@ final class AppLinkTests: XCTestCase {
         XCTAssertEqual(AppLink(url: URL(string: "http://localhost:5174/join/abc123def456")!, apiBase: base), .invite(code: "abc123def456"))
     }
 
+    func testASignInLinkAskedForInTheApp() {
+        XCTAssertEqual(AppLink(url: URL(string: "https://www.benchtalk.app/app/sign-in/Ab-c_123def456ghi789")!, apiBase: base), .signIn(token: "Ab-c_123def456ghi789"))
+        XCTAssertNil(AppLink(url: URL(string: "https://www.benchtalk.app/app/sign-in")!, apiBase: base))
+        XCTAssertNil(AppLink(url: URL(string: "https://www.benchtalk.app/user/magic-link/Ab-c_123def456ghi789")!, apiBase: base),
+                     "The web's own sign-in links open the browser, not the app")
+    }
+
     func testAnythingElseIsntOne() {
         for link in [
             "https://www.benchtalk.app/join",

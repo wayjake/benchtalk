@@ -31,6 +31,15 @@ struct BenchTalkApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// Someone signed in tapped a sign-in link: ask before switching accounts.
+    @State private var askingToSwitch = false
+    /// A link the app can't open itself right now (its feature is off): shown on the web, in the app.
+    @State private var webLink: WebLink?
+
+    struct WebLink: Identifiable {
+        let url: URL
+        var id: String { url.absoluteString }
+    }
 
     var body: some View {
         ZStack {
@@ -56,6 +65,36 @@ struct RootView: View {
                     }
                 }
             }
+        }
+        .overlay {
+            if model.signingInWithLink {
+                ProgressView("Signing in…")
+                    .font(.btBody)
+                    .padding(24)
+                    .background(Palette.surface, in: .rect(cornerRadius: 16))
+                    .elevation(2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Palette.ink.opacity(0.15))
+            }
+        }
+        // A sign-in link from Mail (auth.email-link): signed out, it signs in
+        // straight away; signed in, it asks first
+        .onChange(of: model.launched && model.pendingSignIn != nil, initial: true) { _, ready in
+            if ready { useSignInLink() }
+        }
+        // One that waited behind the can't-connect screen goes once the server answers
+        .onChange(of: model.phase) { before, _ in
+            if model.launched, model.pendingSignIn != nil, !askingToSwitch, before == .unreachable || before == .launching { useSignInLink() }
+        }
+        .alert("Use this sign-in link?", isPresented: $askingToSwitch) {
+            Button("Sign out and use the link") { Task { await model.useSignInLink() } }
+                .accessibilityIdentifier("useSignInLink")
+            Button("Cancel", role: .cancel) { model.pendingSignIn = nil }
+        } message: {
+            Text("You're signed in as \(model.me?.user.email ?? "someone else"). The link signs in to the account it was sent to, so this phone signs out first.")
+        }
+        .sheet(item: $webLink) { link in
+            WebPageSheet(url: link.url).ignoresSafeArea()
         }
         .animation(.easeOut(duration: 0.35), value: model.launched)
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
@@ -101,6 +140,20 @@ struct RootView: View {
             if launched, let route = model.push.pending, !showsFamily || route.tab == nil {
                 if case .web(let path) = route { open(path) } else { open(path(of: route)) }
             }
+        }
+    }
+
+    private func useSignInLink() {
+        guard let link = model.pendingSignIn else { return }
+        guard model.isOn(.authEmailLink) else {
+            model.pendingSignIn = nil
+            webLink = WebLink(url: link.url)
+            return
+        }
+        switch model.phase {
+        case .signedOut: Task { await model.useSignInLink() }
+        case .signedIn: askingToSwitch = true
+        default: break // Can't connect or must update: the link waits
         }
     }
 

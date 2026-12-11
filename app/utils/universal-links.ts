@@ -11,8 +11,13 @@
 /** Team id and bundle id, as signed into the app ("application-identifier"). */
 export const IOS_APP_ID = "8W22FWVP3D.app.benchtalk.ios";
 
-/** Paths the app opens. `/join/<code>`: a family's invite (auth.join-invite). */
-export const APP_LINK_PATHS = ["/join/*"] as const;
+/**
+ * Paths the app opens. `/join/<code>`: a family's invite (auth.join-invite).
+ * `/app/sign-in/<token>`: a sign-in link asked for in the app (auth.email-link);
+ * the web's own sign-in links (/user/magic-link) stay unclaimed, so they always
+ * open the browser they were asked for in.
+ */
+export const APP_LINK_PATHS = ["/join/*", "/app/sign-in/*"] as const;
 
 export function appSiteAssociation() {
   return {

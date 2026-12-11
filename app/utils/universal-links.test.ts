@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { appSiteAssociation, IOS_APP_ID } from "./universal-links.ts";
 import { wrongAccountForInvite } from "./family-invite.ts";
 
-test("the association names the signed app and claims only the invite links", () => {
+test("the association names the signed app and claims only invites and the app's own sign-in links", () => {
   const file = appSiteAssociation();
   assert.equal(IOS_APP_ID, "8W22FWVP3D.app.benchtalk.ios");
-  assert.deepEqual(file.applinks.details, [{ appIDs: [IOS_APP_ID], components: [{ "/": "/join/*" }] }]);
+  assert.deepEqual(file.applinks.details, [{ appIDs: [IOS_APP_ID], components: [{ "/": "/join/*" }, { "/": "/app/sign-in/*" }] }]);
 });
 
 test("an adult team's invite only goes to the invited email; a youth team's to anyone", () => {

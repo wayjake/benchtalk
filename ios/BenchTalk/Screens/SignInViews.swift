@@ -187,7 +187,7 @@ struct SignInView: View {
     }
 
     @ViewBuilder private var form: some View {
-        Text(passwordMode ? "For coaches and anyone who set a password." : "Use the email your coach has for you. We'll send you a 6-digit code.")
+        Text(passwordMode ? "For coaches and anyone who set a password." : (model.isOn(.authEmailLink) ? "Use the email your coach has for you. We'll email you a link to tap and a 6-digit code." : "Use the email your coach has for you. We'll send you a 6-digit code."))
             .font(.btBody)
             .foregroundStyle(Palette.muted)
             .padding(.top, 8)
@@ -298,7 +298,7 @@ struct CodeEntryView: View {
                     .foregroundStyle(Palette.ink)
                     .padding(.top, 8)
                     .accessibilityAddTraits(.isHeader)
-                Text("We sent a 6-digit code to")
+                Text(model.isOn(.authEmailLink) ? "Tap the link in the email on this phone, or enter the 6-digit code we sent to" : "We sent a 6-digit code to")
                     .font(.btBody)
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 8)
@@ -323,7 +323,7 @@ struct CodeEntryView: View {
 
                 Text("Code").font(.btLabel).foregroundStyle(Palette.ink).padding(.top, 28)
                 codeBoxes.padding(.top, 8)
-                Text("The code works once and expires in 20 minutes.")
+                Text(model.isOn(.authEmailLink) ? "The link and code work once and expire in 20 minutes." : "The code works once and expires in 20 minutes.")
                     .font(.btSmall)
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 12)
