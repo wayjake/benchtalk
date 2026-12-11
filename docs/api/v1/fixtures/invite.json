@@ -1,0 +1,9 @@
+{
+  "invite": {
+    "state": "pending",
+    "team": { "name": "Riverside Rockets", "kind": "youth" },
+    "coachName": "Sam Ortega",
+    "kids": ["Isla Murphy"],
+    "email": "kate.murphy@example.com"
+  }
+}

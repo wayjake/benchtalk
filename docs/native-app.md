@@ -69,7 +69,7 @@ The loops families are part of, end to end on the phone.
 
 | Loop | Native steps | Features | API to add |
 |---|---|---|---|
-| Invite → join | Invite email opens the app (Universal Link on `/join/:code`), confirm, kids linked | `auth.join-invite` | `GET /invites/:code`, `POST /invites/:code/accept` |
+| Invite → join | Invite email opens the app (Universal Link on `/join/:code`), confirm, kids linked | `auth.join-invite` | **Built 2026-12-11** (iOS beta from 0.10.0): `GET /invites/:code`, `POST /invites/:code/accept`, and the association file claiming `/join/*`. Signed out, the app signs in with a code sent to the invited email, then joins |
 | Schedule → RSVP | Schedule cards with RSVP per kid, Arrive by, changes marked, jobs | `schedule.family`, `schedule.rsvp`, `schedule.jobs` | **Built 2026-12-08** (iOS beta from 0.2.0): `GET /family/schedule`, `PUT /rsvps`, `POST /jobs/:id/spots`, `DELETE /jobs/:id/spots/:signupId` |
 | Announcement → Got it | Messages list, team chat and channels with the announcement card and Got it, private threads with staff, replies, reactions, report and block | `announcements.got-it`, `messages.inbox`, `messages.thread`, `messages.reactions`, `messages.report-block`, `account.terms` | **Built 2026-12-09** (iOS beta from 0.3.0): `GET`/`POST /family/conversations`, `GET`/`POST /conversations/:id/messages`, `DELETE …/messages/:messageId`, `GET …/messages/:messageId/replies`, `POST …/reactions`, `POST …/ack` (Got it is keyed to the message), `POST /conversations/:id/read`. No realtime yet (Decision 9): an open thread reloads every 8 seconds |
 | Task → check off | To do list, check off | `tasks.family` | `GET`/`PUT /family/tasks` (built, iOS 0.5.0) |
@@ -130,7 +130,8 @@ Each needs building, on the server, in the app, or both:
 - **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0, and a password reset signs every phone out. Ten wrong passwords for one email in 15 minutes lock password sign-in on the web and in the apps together (`utils/login-throttle.server.ts`).
 - **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Done for iOS: tapping a push opens the same deep link the web push opens.
 - **Email links that open the app.** Invite, sign-in link, pay link, Got it and to-do links (`/join`, `/user/magic-link/:token`, `/pay`, `/ack`, `/todo`, `/invite`) need Universal Links:
-  - an `apple-app-site-association` file from `/.well-known/` (today `routes/well-known.ts` answers every `.well-known` request with 204), and the matching Android App Links file;
+  - an `apple-app-site-association` file from `/.well-known/` (built 2026-12-11: `routes/well-known.ts` serves it from `utils/universal-links.ts`, claiming `/join/*` only; every other `.well-known` request still gets 204), and the matching Android App Links file;
+  - claim a path only once the app has a screen for it: a claimed link never opens in Safari for someone with the app. Phones read the file through Apple's CDN when the app is installed or updated, so the server change must be live before the build that needs it;
   - each link must keep working in a browser for people without the app.
 - **Photo and video sizes.** The browser makes the 320px player photo and the 1280px and 400px feed copies and video poster (`utils/media-derivatives.client.ts`). The apps make the same sizes before uploading (iOS: `MediaPrep`). UploadThing has no native SDK, so `POST /api/v1/feed/uploads` runs its route handler for the app and hands back presigned URLs; the app then sends each file straight to UploadThing as a multipart PUT, the way UploadThing's React Native client does.
 - **Realtime.** Ably on native is still open (Decision 9).

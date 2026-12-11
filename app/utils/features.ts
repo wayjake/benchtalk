@@ -70,7 +70,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "auth.password", name: "Sign in with a password (coaches)", area: "account", who: "staff", screens: ["entry-02-login"], web: "live", ios: { status: "beta", since: "0.1.0" }, android: planned },
   { id: "auth.email-code", name: "Sign in with an emailed 6-digit code (families)", area: "account", who: "both", screens: ["entry-05-magic-link"], web: "live", ios: { status: "beta", since: "0.1.0" }, android: planned },
   { id: "auth.signup", name: "Coach sign-up and first team", area: "account", who: "staff", screens: ["entry-03-signup"], web: "live", ios: planned, android: planned },
-  { id: "auth.join-invite", name: "Join from a family invite (opens the app from the email)", area: "account", who: "family", screens: ["entry-04-join-invite"], web: "live", ios: planned, android: planned },
+  { id: "auth.join-invite", name: "Join from a family invite (opens the app from the email)", area: "account", who: "family", screens: ["entry-04-join-invite"], web: "live", ios: { status: "beta", since: "0.10.0", note: "Universal Links claim /join/* only; sign-in, pay, Got it and to-do links still open the web" }, android: planned },
   { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: planned, android: planned },
   { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned },

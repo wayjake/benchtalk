@@ -18,7 +18,7 @@ const APP = join(import.meta.dirname, "..");
 const ROUTES: Record<string, string[] | string> = {
   // Public and marketing
   "routes/home.tsx": "marketing home page",
-  "routes/well-known.ts": "plumbing: .well-known files",
+  "routes/well-known.ts": "plumbing: .well-known files (the iPhone app's Universal Links file serves auth.join-invite)",
   "routes/changelog.tsx": "marketing: what's new",
   "routes/start.tsx": ["auth.signup", "auth.join-invite"],
   "routes/clubs.tsx": "marketing: clubs lead form",
@@ -95,6 +95,8 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.conversations.reactions.ts": ["messages.reactions"],
   "routes/api.v1.conversations.ack.ts": ["announcements.got-it"],
   "routes/api.v1.conversations.read.ts": ["messages.thread"],
+  "routes/api.v1.invites.invite.ts": ["auth.join-invite"],
+  "routes/api.v1.invites.accept.ts": ["auth.join-invite"],
   "routes/api.v1.not-found.ts": "plumbing: JSON 404",
 
   // Family app

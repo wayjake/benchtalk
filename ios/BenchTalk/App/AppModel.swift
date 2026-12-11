@@ -207,6 +207,39 @@ final class AppModel {
         }
     }
 
+    // MARK: Links that open the app (auth.join-invite)
+
+    /// A family's invite link the app was opened with. RootView shows it once
+    /// launched, over whatever is on screen, signed in or out.
+    var pendingInvite: PendingInvite?
+
+    nonisolated struct PendingInvite: Identifiable, Equatable, Sendable {
+        let code: String
+        /// The link as tapped, to open on the web if the app's invite screen is off.
+        let url: URL
+        var id: String { code }
+    }
+
+    /// A Universal Link (or, in Debug, -openLink). Only the paths the server
+    /// claims arrive here; anything else is ignored.
+    func open(_ url: URL) {
+        guard let link = AppLink(url: url, apiBase: client.apiBase) else { return }
+        switch link {
+        case .invite(let code): pendingInvite = PendingInvite(code: code, url: url)
+        }
+    }
+
+    func invite(_ code: String) async throws(APIFailure) -> FamilyInvite {
+        try await call { () async throws(APIFailure) in try await api.invite(code) }.invite
+    }
+
+    /// Accepts the invite, then reloads /me so the new kids show.
+    func acceptInvite(_ code: String) async throws(APIFailure) -> InviteAccepted {
+        let accepted = try await call { () async throws(APIFailure) in try await api.acceptInvite(code) }
+        await reloadMe()
+        return accepted
+    }
+
     // MARK: Push (account.push)
 
     /// Whether notifications are allowed; if so iOS hands over the token

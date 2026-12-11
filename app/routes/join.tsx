@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { getSession, commitSession } from "~/sessions.server";
 import { createUser, getUser } from "~/utils/auth.server";
 import { acceptParentInvite, getParentInviteByCode } from "~/utils/parent-invites.server";
+import { wrongAccountForInvite } from "~/utils/family-invite";
 import { logEvent, timedRoute } from "~/utils/log.server";
 import { AppMark } from "~/components/AppMark";
 import { Alert, Card, EmptyState, buttonClass, hintClass, inputClass, labelClass } from "~/components/ui";
@@ -86,9 +87,7 @@ async function actionBody({ request, params }: Route.ActionArgs) {
   } else {
     const user = await getUser(request, false);
     if (!user) throw redirect(`/user/login?redirectTo=${encodeURIComponent(`/join/${params.code}`)}`);
-    // On an adult team a player signs in as themselves: only an account with the
-    // invited email gets access (access-filters.server.ts), so don't link another
-    if (found.teamKind === "adult" && user.email.toLowerCase() !== found.invite.email.toLowerCase()) {
+    if (wrongAccountForInvite(found.teamKind, found.invite.email, user.email)) {
       logEvent("invite.family.refused", { invite: found.invite.id, user: user.id, reason: "wrong_account" }, "warn");
       return data({ error: `This invite is for ${found.invite.email}. Log out, then open the link again to join with that email.` }, { status: 400 });
     }

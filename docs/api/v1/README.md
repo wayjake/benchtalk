@@ -289,6 +289,18 @@ The token is tied to this sign-in: Sign out (`POST /auth/logout`), a password re
 
 → `200 { "sent", "failed": [{ "status", "reason" }] }`, after one notification to this phone only, titled "BenchTalk", saying "Notifications work on this phone." `reason` is Apple's (`BadDeviceToken`, `Unregistered`, …). `409 conflict` when this phone hasn't sent a token; `503` when the server has no APNs key (a preview deploy). Fixture: `push-test.json`.
 
+### Invites
+
+A family's invite link is `https://www.benchtalk.app/join/<code>`. With the iPhone app installed it opens the app (a Universal Link: the association file at `/.well-known/apple-app-site-association` claims `/join/*`, from `app/utils/universal-links.ts`); without it, the web's `/join` page. Feature `auth.join-invite`.
+
+#### `GET /invites/:code` (no sign-in)
+
+→ `200 { "invite": { "state", "team": { "name", "kind" }, "coachName", "kids", "email" } }`. `state` is `pending`, `accepted`, `expired` or `revoked` (a newer invite replaced it); decode unknown values leniently. `kids` are full names. `email` is where the invite went: signed out, send the sign-in code there (`POST /auth/email-code`), which links the kids by email as it signs in. `kind` `adult` means the player joins as themselves. Unknown code: `404 not_found`. It shows what the web's `/join` page shows, no more. Fixture: `invite.json`.
+
+#### `POST /invites/:code/accept` (signed in)
+
+→ `200 { "team": { "name" }, "linked" }`, then reload `/me`. `linked` counts kids newly linked (0 when signing in with the code already linked them). An invite code never signs anyone in. A youth team's kids join whoever is signed in; an adult team's invite only the invited email (`403 forbidden` otherwise: sign out, then sign in with that email). Used, expired or replaced: `409 conflict` (`GET` says which). Fixture: `invite-accepted.json`.
+
 ### What the stores require (signed in)
 
 Apple and Google reject an app without account deletion, report and block, and terms agreed before posting. The full list is `docs/store-requirements.md`; `storeBlockers()` in the catalog lists what a platform still lacks.

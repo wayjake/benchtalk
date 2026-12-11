@@ -67,6 +67,7 @@ nonisolated struct Features: Decodable, Sendable, Equatable {
 nonisolated enum FeatureID: String, Sendable {
     case authPassword = "auth.password"
     case authEmailCode = "auth.email-code"
+    case authJoinInvite = "auth.join-invite"
     case accountSides = "account.sides"
     case scheduleFamily = "schedule.family"
     case scheduleRSVP = "schedule.rsvp"
