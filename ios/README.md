@@ -66,6 +66,28 @@ Screenshots of each step are attached to the UI tests' result: open the `.xcresu
 
 The unit tests read `docs/api/v1/fixtures/` directly, not copies. A new fixture fails `ContractTests` until it's given a model to decode into, so a change to the API's responses is checked against the app.
 
+## Uploading to TestFlight
+
+Claude uploads builds, but only after Jake says yes to that build. Ask in chat, naming the version and build number, and wait for a yes. A yes covers that one build, not the next one.
+
+1. Bump `CURRENT_PROJECT_VERSION` in `project.yml` (App Store Connect refuses a build number it already has), and `MARKETING_VERSION` when it's a new release. Commit, with the version in the message: `fix(ios): ... (0.9.0 build 12)`.
+2. Upload from that commit, with nothing uncommitted under `ios/`, so the build matches what's in git. Release builds call `https://www.benchtalk.app`.
+3. Archive, then export with `destination` `upload` (`scripts/ExportOptions.plist`). Both steps sign in through the Apple account in Xcode's Settings → Accounts; there's no API key on disk. If Xcode asks for a sign-in, Jake has to do it in Xcode.
+
+```sh
+cd ios && xcodegen
+OUT=$TMPDIR/benchtalk-release
+rm -rf $OUT
+xcodebuild archive -project BenchTalk.xcodeproj -scheme BenchTalk -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath $OUT/BenchTalk.xcarchive -derivedDataPath $OUT/derived \
+  -allowProvisioningUpdates
+xcodebuild -exportArchive -archivePath $OUT/BenchTalk.xcarchive -exportOptionsPlist scripts/ExportOptions.plist \
+  -exportPath $OUT/export -allowProvisioningUpdates
+```
+
+4. The export ends with "Upload succeeded". Apple then processes the build (usually 5 to 30 minutes) before TestFlight offers it. `ITSAppUsesNonExemptEncryption` is false in `project.yml`, so no export compliance question comes up.
+5. Tell Jake the version and build that went up.
+
 ## Where things are
 
 | Folder | What |

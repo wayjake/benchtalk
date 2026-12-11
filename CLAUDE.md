@@ -558,6 +558,8 @@ REPORTS_EMAIL=safety@your-domain     # Where content reports are emailed (modera
 
 Vercel (project `benchtalk`, GitHub `wayjake/benchtalk`, region `pdx1` in `vercel.json`). Pushes to `main` deploy production and every other branch gets a preview deploy; both use the production database (see "Vercel config and env vars" below). There's no Docker setup.
 
+**iOS builds go to TestFlight from here.** Claude does the upload (steps in `ios/README.md`, "Uploading to TestFlight"), but asks Jake first, naming the version and build, and waits for a yes. Each build needs its own yes. When an iOS change ships to `preview`, offer to upload it.
+
 ### Build Output
 ```
 build/
