@@ -11,13 +11,15 @@ struct FamilyHome: View {
     /// Kept here so the tabs' badges (unread, still to do) show before the tab is opened.
     @State private var messages: MessagesModel?
     @State private var todo: TodoModel?
+    @State private var tab: FamilyTab = .schedule
 
     var body: some View {
-        TabView {
-            Tab("Schedule", systemImage: "calendar") {
+        @Bindable var push = app.push
+        TabView(selection: $tab) {
+            Tab("Schedule", systemImage: "calendar", value: FamilyTab.schedule) {
                 ScheduleView(me: me)
             }
-            Tab("Messages", systemImage: "bubble.left") {
+            Tab("Messages", systemImage: "bubble.left", value: FamilyTab.messages) {
                 if app.isOn(.messagesInbox), let messages {
                     MessagesView(me: me, model: messages)
                 } else {
@@ -26,7 +28,7 @@ struct FamilyHome: View {
                 }
             }
             .badge(messages?.unread ?? 0)
-            Tab("Feed", systemImage: "photo.on.rectangle") {
+            Tab("Feed", systemImage: "photo.on.rectangle", value: FamilyTab.feed) {
                 if app.isOn(.feedView) {
                     FeedView(me: me)
                 } else {
@@ -34,7 +36,7 @@ struct FamilyHome: View {
                               message: "The team's photos and videos are coming to the app soon. Until then, they're on the web.")
                 }
             }
-            Tab("To do", systemImage: "checklist") {
+            Tab("To do", systemImage: "checklist", value: FamilyTab.todo) {
                 if app.isOn(.tasksFamily), let todo {
                     TodoView(me: me, model: todo)
                 } else {
@@ -43,7 +45,7 @@ struct FamilyHome: View {
                 }
             }
             .badge(todo?.open ?? 0)
-            Tab("Finances", systemImage: "creditcard") {
+            Tab("Finances", systemImage: "creditcard", value: FamilyTab.finances) {
                 if app.isOn(.financesFamily) {
                     FinancesView(me: me)
                 } else {
@@ -58,7 +60,8 @@ struct FamilyHome: View {
             await messages?.load()
             await todo?.load()
         }
-        // The badges stay current whichever tab is open (there's no push yet)
+        // The badges stay current whichever tab is open: on coming back, and
+        // when a notification arrives while the app is open
         .onChange(of: scenePhase) { _, now in
             guard now == .active else { return }
             Task {
@@ -66,6 +69,69 @@ struct FamilyHome: View {
                 await todo?.load()
             }
         }
+        .onChange(of: app.push.arrivals) {
+            Task {
+                await messages?.load()
+                await todo?.load()
+            }
+        }
+        // A tapped notification: its tab. Messages and Feed open the
+        // conversation or post themselves and clear it; the rest clear it here.
+        .onChange(of: app.push.pending, initial: true) { _, route in
+            guard let route, let target = route.tab else { return }
+            tab = target
+            switch route {
+            case .messages(let id, _) where id != nil && app.isOn(.messagesInbox): break
+            case .feed(let id) where id != nil && app.isOn(.feedView): break
+            default: app.push.pending = nil
+            }
+        }
+        .sheet(isPresented: $push.asking) {
+            NotifyAsk()
+                .presentationDetents([.medium])
+        }
+    }
+}
+
+/// The app's own ask before iOS's (Fiverr and Rocket Money's pattern in
+/// docs/native-app.md): what they'll get, then Allow or Not now. Shown once,
+/// after the first RSVP or message.
+struct NotifyAsk: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Image(systemName: "bell.badge")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(Palette.primary)
+                .accessibilityHidden(true)
+            Text("Know when practice moves")
+                .font(.btTitle)
+                .foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("Get a notification when the schedule changes, a coach writes to you or the team, or something needs your answer. You choose which kinds in Settings.")
+                .font(.btBody)
+                .foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                Task {
+                    dismiss()
+                    await app.push.requestPermission()
+                }
+            } label: {
+                Text("Turn on notifications").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.btPrimary)
+            .accessibilityIdentifier("allowNotifications")
+            Button("Not now") { dismiss() }
+                .buttonStyle(.btQuiet)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("notNowNotifications")
+        }
+        .padding(24)
+        .background(ScreenGround())
     }
 }
 

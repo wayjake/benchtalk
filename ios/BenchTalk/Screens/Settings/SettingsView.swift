@@ -145,6 +145,10 @@ private struct SettingsContent: View {
                         .font(.btSmall).foregroundStyle(Palette.muted)
                 }
                 .padding(16)
+                if app.isOn(.accountPush) {
+                    Divider().padding(.leading, 16)
+                    ThisPhoneRow()
+                }
                 ForEach(account.notifications) { setting in
                     Divider().padding(.leading, 16)
                     NotificationRow(setting: setting, model: model)
@@ -203,6 +207,79 @@ private struct SettingsContent: View {
                     .accessibilityIdentifier("deleteAccount")
                 }
             }
+        }
+    }
+}
+
+/// Whether this phone gets notifications at all, separate from the
+/// account-wide kinds below: turn them on, open iOS Settings if they were
+/// turned off there, or send a test.
+private struct ThisPhoneRow: View {
+    @Environment(AppModel.self) private var app
+    @State private var testing = false
+    @State private var result: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Image(systemName: icon).frame(width: 22).foregroundStyle(tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("This phone").font(.btBody).foregroundStyle(Palette.ink)
+                    Text(status).font(.btSmall).foregroundStyle(Palette.muted)
+                }
+                Spacer()
+            }
+            .accessibilityElement(children: .combine)
+            switch app.push.permission {
+            case .notAsked:
+                Button("Turn on notifications") { Task { await app.push.requestPermission() } }
+                    .buttonStyle(.btPrimary)
+                    .accessibilityIdentifier("turnOnNotifications")
+            case .denied:
+                Button("Open iOS Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(.btRaised)
+            case .allowed:
+                Button {
+                    Task { await test() }
+                } label: {
+                    BusyLabel(title: "Send a test notification", busy: testing)
+                }
+                .buttonStyle(.btRaised)
+                .disabled(testing)
+                .accessibilityIdentifier("testNotification")
+                if let result {
+                    Text(result).font(.btSmall).foregroundStyle(Palette.muted).accessibilityIdentifier("testNotificationResult")
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .task { await app.push.refresh() }
+    }
+
+    private var status: String {
+        switch app.push.permission {
+        case .allowed: "Notifications are on."
+        case .notAsked: "Notifications are off."
+        case .denied: "Turned off in iOS Settings → BenchTalk → Notifications."
+        }
+    }
+
+    private var icon: String { app.push.permission == .allowed ? "bell.fill" : "bell.slash" }
+    private var tint: Color { app.push.permission == .allowed ? Palette.success : Palette.muted }
+
+    private func test() async {
+        testing = true
+        defer { testing = false }
+        do {
+            let answer = try await app.sendTestPush()
+            result = answer.sent > 0
+                ? "Sent. It shows in a few seconds, at the top of the screen."
+                : "Apple didn't take it (\(answer.failed.first?.reason ?? "no reason given")). Try again later."
+        } catch {
+            result = error.message
         }
     }
 }

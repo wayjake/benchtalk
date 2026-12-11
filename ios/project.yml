@@ -27,9 +27,9 @@ settings:
     # push, Universal Links and the store listing use it.
     PRODUCT_BUNDLE_IDENTIFIER: app.benchtalk.ios
     DEVELOPMENT_TEAM: 8W22FWVP3D
-    MARKETING_VERSION: "0.8.0"
+    MARKETING_VERSION: "0.9.0"
     # Digits only: the server reads it from "ios/0.1.0 (1)".
-    CURRENT_PROJECT_VERSION: "8"
+    CURRENT_PROJECT_VERSION: "9"
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
@@ -53,6 +53,13 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: primary
         INFOPLIST_FILE: BenchTalk/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+    # Push (account.push). "development" here; exporting for TestFlight or the
+    # App Store switches it to production. PushCenter.environment tells the
+    # server which APNs host this build's token works on.
+    entitlements:
+      path: BenchTalk/BenchTalk.entitlements
+      properties:
+        aps-environment: development
     info:
       path: BenchTalk/Info.plist
       properties:

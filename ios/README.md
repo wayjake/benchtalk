@@ -47,6 +47,8 @@ xcodebuild -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DEST" -
 xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkTests
 
 # UI tests sign in for real: they need a dev server with the demo team (scripts/demo/README.md)
+# and, for PushUITests, the APNs key in the worktree's .env (APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY: see
+# .env.example). The simulator gets real sandbox tokens, so the test push really goes through Apple.
 # and Resend blanked, as above. They change the demo data (RSVPs, a job, Got it, a sent message,
 # a report, a deleted account), so reseed the demo team (npx tsx scripts/demo/seed.ts, on a worktree's own database)
 # before running them again.
@@ -97,5 +99,5 @@ These are placeholders in `project.yml` until they're decided (`docs/native-app.
 
 - **Bundle id**: `app.benchtalk.ios`, registered 2026-12-10 with Push Notifications and Associated Domains. Don't change it: push, Universal Links and the store listing use it.
 - **Signing team**: `8W22FWVP3D` (Jacob Berg, an Individual membership, so the App Store names Jacob Berg as the seller). Automatic signing, so a phone build works once the phone is signed in to Xcode's account.
-- **Push key**: APNs auth key `4LU927UJ84` ("BenchTalk APNs", sandbox and production, team-wide). Apple gives the `.p8` file once; Jake keeps it in his AppleCerts folder, and it goes to Vercel as an env var when push is built (Decision 8 in `docs/native-app.md`).
+- **Push key**: APNs auth key `4LU927UJ84` ("BenchTalk APNs", sandbox and production, team-wide). Apple gives the `.p8` file once; Jake keeps it in his AppleCerts folder. The server reads it base64-encoded from `APNS_KEY` (with `APNS_KEY_ID` and `APNS_TEAM_ID`), on Vercel production only. Builds Xcode installs get sandbox tokens and TestFlight builds production ones (`PushCenter.environment` tells the server).
 - **App Store Connect**: "BenchTalk: Team Communication" (Apple ID `6845820307`, SKU `benchtalk-ios`, English (U.S.)), made 2026-12-10. "BenchTalk" alone was taken on the store; the name under the icon is still BenchTalk. The store name can change with each release (30 characters at most).

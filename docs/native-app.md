@@ -43,7 +43,7 @@ Sources:
 
 7. **Minimum iOS version.** **Decided 2026-12-08:** iOS 26, the current release and the one before it (iOS 27 and 26 in December 2026). Set in `ios/project.yml`; the app can use Liquid Glass and the iOS 26 APIs without availability checks.
 
-8. **Push.** **Decided 2026-12-08** (not built yet): APNs directly for iOS (a token key, sent from the server), and FCM for Android later. A new `device_push_tokens` table sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged.
+8. **Push.** **Decided 2026-12-08, built for iOS 2026-12-10** (beta from 0.9.0): APNs directly for iOS (a token key, sent from the server over HTTP/2, `utils/apns.server.ts`), and FCM for Android later. `device_push_tokens` (migration 0043) sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged. The app asks once, after the first RSVP or message (its own screen, then iOS's), and Settings has This phone with Send a test notification. Tapping a push opens its `url` as a screen (`PushRoute`); coach pages open on the web until the coach side is built.
 
 9. **Realtime.** **Decide.** The web uses Ably, billed per monthly active user, with `@ably/pubsub-device` required (the old `ably` package is refused). Check which Ably native SDKs are billed the same way before adding them. Until then, native can reload on push and on returning to the foreground, the way pages poll today without `ABLY_API_KEY`.
 
@@ -78,7 +78,7 @@ The loops families are part of, end to end on the phone.
 
 The family app's Feed shows, likes, comments and posts photos and videos in the app (from the photo library; the camera is still web only). Group chats can be read and answered in the app but not started there yet (New message is web only).
 
-Also in Phase 1: push (`account.push`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content). **Built 2026-12-09** (iOS beta from 0.4.0): Settings from the account menu with name, notification switches, the calendar feed, Blocked people and Delete account: `GET`/`PATCH /account`, `PUT /account/notifications`, `POST /account/calendar/reset`. Household is still to come.
+Also in Phase 1: push (`account.push`, **built 2026-12-10**, iOS beta from 0.9.0: `PUT`/`DELETE /push/device`, `POST /push/test`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content). **Built 2026-12-09** (iOS beta from 0.4.0): Settings from the account menu with name, notification switches, the calendar feed, Blocked people and Delete account: `GET`/`PATCH /account`, `PUT /account/notifications`, `POST /account/calendar/reset`. Household is still to come.
 
 ### Phase 2: coach core
 
@@ -128,7 +128,7 @@ Mobbin has no youth-sports team apps (no TeamSnap, Spond or Heja), so these come
 Each needs building, on the server, in the app, or both:
 
 - **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0, and a password reset signs every phone out. Ten wrong passwords for one email in 15 minutes lock password sign-in on the web and in the apps together (`utils/login-throttle.server.ts`).
-- **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Tapping a push should open the same deep link the web push opens.
+- **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Done for iOS: tapping a push opens the same deep link the web push opens.
 - **Email links that open the app.** Invite, sign-in link, pay link, Got it and to-do links (`/join`, `/user/magic-link/:token`, `/pay`, `/ack`, `/todo`, `/invite`) need Universal Links:
   - an `apple-app-site-association` file from `/.well-known/` (today `routes/well-known.ts` answers every `.well-known` request with 204), and the matching Android App Links file;
   - each link must keep working in a browser for people without the app.

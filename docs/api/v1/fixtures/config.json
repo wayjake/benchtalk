@@ -24,7 +24,7 @@
     "account.delete": true,
     "account.legal": false,
     "account.terms": true,
-    "account.push": false,
+    "account.push": true,
     "account.tours": false,
     "schedule.overview": false,
     "schedule.staff": false,

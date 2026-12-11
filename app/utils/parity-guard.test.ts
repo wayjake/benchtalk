@@ -67,6 +67,8 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.account.notifications.ts": ["account.settings"],
   "routes/api.v1.account.calendar.ts": ["schedule.calendar-feed"],
   "routes/api.v1.account.delete.ts": ["account.delete"],
+  "routes/api.v1.push.device.ts": ["account.push"],
+  "routes/api.v1.push.send-test.ts": ["account.push"],
   "routes/api.v1.reports.ts": ["messages.report-block"],
   "routes/api.v1.blocks.ts": ["messages.report-block"],
   "routes/api.v1.terms.ts": ["account.terms"],

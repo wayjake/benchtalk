@@ -1,6 +1,8 @@
 import { sendNotification, WebPushError } from "web-push";
-import { db, pushSubscriptions, users } from "~/db";
-import { and, eq, inArray } from "drizzle-orm";
+import { apiSessions, db, devicePushTokens, pushSubscriptions, users } from "~/db";
+import { and, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
+import { isApnsConfigured, sendApns } from "~/utils/apns.server";
+import type { ApnsEnvironment } from "~/utils/apns";
 import { isSwitchable, isSwitchableKind, parseNotifyPrefs, prefKey, wantsNotification, type NotifyChannel, type NotifyKind, type NotifyPrefs } from "~/utils/notify";
 
 // Web Push with VAPID. Nothing is sent unless VAPID_PUBLIC_KEY,
@@ -115,15 +117,73 @@ async function deliver(subs: (typeof pushSubscriptions.$inferSelect)[], payload:
   return result;
 }
 
+// --- The native apps' tokens (device_push_tokens) ---------------------------
+
+/** Saves this app install's token for the signed-in device. A token someone else had moves to them. */
+export async function saveDeviceToken(userId: string, sessionId: string, platform: string, token: string, environment: ApnsEnvironment) {
+  const now = new Date().toISOString();
+  await db
+    .insert(devicePushTokens)
+    .values({ userId, sessionId, platform, token, environment, updatedAt: now })
+    .onConflictDoUpdate({ target: devicePushTokens.token, set: { userId, sessionId, platform, environment, updatedAt: now } });
+}
+
+/** Forgets a token, only if it's this person's (turning push off, or signing out) */
+export async function deleteDeviceToken(userId: string, token: string) {
+  await db.delete(devicePushTokens).where(and(eq(devicePushTokens.userId, userId), eq(devicePushTokens.token, token)));
+}
+
+export async function deleteSessionTokens(sessionId: string) {
+  await db.delete(devicePushTokens).where(eq(devicePushTokens.sessionId, sessionId));
+}
+
+// Tokens whose sign-in is still live: Sign out, a password reset or an expired
+// session stop pushes to that phone here, whatever is left in the table.
+async function liveDeviceTokens(where: SQL) {
+  return db
+    .select({ token: devicePushTokens.token, environment: devicePushTokens.environment, platform: devicePushTokens.platform })
+    .from(devicePushTokens)
+    .innerJoin(apiSessions, eq(devicePushTokens.sessionId, apiSessions.id))
+    .where(and(where, isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, new Date().toISOString())));
+}
+
+async function deliverToDevices(devices: { token: string; environment: string; platform: string }[], payload: PushPayload): Promise<PushResult> {
+  const result: PushResult = { sent: 0, failed: [], removed: 0 };
+  const gone: string[] = [];
+  await Promise.allSettled(
+    devices
+      .filter((d) => d.platform === "ios")
+      .map(async (d) => {
+        const r = await sendApns(d.token, d.environment === "sandbox" ? "sandbox" : "production", payload);
+        if (r.outcome === "sent") result.sent++;
+        else {
+          if (r.outcome === "remove") gone.push(d.token);
+          else console.error(`Push failed (Apple, ${r.status ?? "no status"}):`, r.reason);
+          result.failed.push({ service: "Apple (BenchTalk app)", status: r.status, reason: (r.reason ?? "").slice(0, 300) });
+        }
+      })
+  );
+  if (gone.length > 0) {
+    await db.delete(devicePushTokens).where(inArray(devicePushTokens.token, gone));
+    result.removed = gone.length;
+  }
+  return result;
+}
+
+const merge = (a: PushResult, b: PushResult): PushResult => ({ sent: a.sent + b.sent, failed: [...a.failed, ...b.failed], removed: a.removed + b.removed });
+
 // Sends to every device of every user given who wants this kind of
-// notification (see utils/notify.ts). Awaited by callers on purpose: on
-// serverless hosts work left running after the response may never finish.
-// Failures are logged and returned, never thrown, so a push problem can't
-// break the action.
+// notification (see utils/notify.ts): their browsers (Web Push) and their
+// phones with the app (APNs), each only when its keys are set. Awaited by
+// callers on purpose: on serverless hosts work left running after the
+// response may never finish. Failures are logged and returned, never thrown,
+// so a push problem can't break the action.
 export async function sendPush(userIds: string[], kind: NotifyKind, payload: PushPayload): Promise<PushResult> {
   const none: PushResult = { sent: 0, failed: [], removed: 0 };
   let ids = [...new Set(userIds)];
-  if (ids.length === 0 || !isPushConfigured()) return none;
+  const web = isPushConfigured();
+  const apps = isApnsConfigured();
+  if (ids.length === 0 || (!web && !apps)) return none;
 
   if (isSwitchableKind(kind)) {
     const rows = await db.select({ id: users.id, prefs: users.notifyPrefs }).from(users).where(inArray(users.id, ids));
@@ -132,8 +192,18 @@ export async function sendPush(userIds: string[], kind: NotifyKind, payload: Pus
     if (ids.length === 0) return none;
   }
 
-  const subs = await db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, ids));
-  return deliver(subs, payload);
+  const [webResult, appResult] = await Promise.all([
+    web ? db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, ids)).then((subs) => deliver(subs, payload)) : none,
+    apps ? liveDeviceTokens(inArray(devicePushTokens.userId, ids)).then((devices) => deliverToDevices(devices, payload)) : none,
+  ]);
+  return merge(webResult, appResult);
+}
+
+/** "Send a test" from the app: only to this signed-in device, with what Apple said. Null when it has no token. */
+export async function sendDeviceTestPush(sessionId: string, payload: PushPayload) {
+  const devices = await liveDeviceTokens(eq(devicePushTokens.sessionId, sessionId));
+  if (devices.length === 0) return null;
+  return deliverToDevices(devices, payload);
 }
 
 // "Send a test" from one device: only to that device, if it's registered to

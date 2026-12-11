@@ -48,6 +48,12 @@ struct FeedView: View {
             if old == .background, phase != .background { Task { await model?.load() } }
         }
         .onChange(of: app.blocksVersion) { Task { await model?.load() } }
+        // A tapped notification about a post (a new post, a comment on yours)
+        .onChange(of: app.push.pending, initial: true) { _, route in
+            guard case .feed(let id?) = route else { return }
+            app.push.pending = nil
+            path = [id]
+        }
         .sheet(isPresented: $composing) {
             ComposeView(teams: teams) { post in model?.added(post) }
         }

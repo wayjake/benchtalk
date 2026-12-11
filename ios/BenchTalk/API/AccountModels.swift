@@ -57,3 +57,22 @@ nonisolated struct CalendarLinks: Decodable, Sendable, Equatable {
 nonisolated enum NotificationChannel: String, Sendable {
     case push, email
 }
+
+/// What Apple said to "Send a test notification" (POST /push/test).
+nonisolated struct PushTestResult: Decodable, Sendable, Equatable {
+    struct Failure: Decodable, Sendable, Equatable {
+        let status: Int?
+        let reason: String?
+    }
+
+    let sent: Int
+    let failed: [Failure]
+
+    private enum CodingKeys: String, CodingKey { case sent, failed }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sent = try container.decodeIfPresent(Int.self, forKey: .sent) ?? 0
+        failed = try container.decodeIfPresent([Failure].self, forKey: .failed) ?? []
+    }
+}

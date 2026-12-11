@@ -42,6 +42,15 @@ struct MessagesView: View {
         .onChange(of: path) { _, now in
             if now.isEmpty { Task { await model.load() } }
         }
+        // A tapped notification about a message: its conversation, and the
+        // reply thread when it was a reply
+        .onChange(of: app.push.pending, initial: true) { _, route in
+            guard case .messages(let id?, let replyTo) = route else { return }
+            app.push.pending = nil
+            var routes: [MessagesRoute] = [.conversation(id)]
+            if let replyTo { routes.append(.replies(conversationId: id, rootId: replyTo)) }
+            path = routes
+        }
     }
 
     @ViewBuilder

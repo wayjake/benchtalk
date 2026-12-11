@@ -1204,6 +1204,27 @@ export const apiSessions = sqliteTable('api_sessions', {
   index('api_sessions_user_idx').on(t.userId),
 ]);
 
+// A native app's push token (APNs on iOS; FCM on Android later), beside the
+// browsers' push_subscriptions. Tied to the api_sessions sign-in that sent it:
+// sendPush only uses tokens whose session is still live, so Sign out, a
+// password reset or an expired token stop pushes to that phone at once.
+// A token belongs to one app install; if someone else signs in there, it
+// moves to them. environment is APNs' sandbox (Xcode builds) or production
+// (TestFlight and the App Store): a token only works on its own host.
+export const devicePushTokens = sqliteTable('device_push_tokens', {
+  id: text('id').primaryKey().$defaultFn(() => newId()),
+  userId: text('user_id').notNull().references(() => users.id),
+  sessionId: text('session_id').notNull().references(() => apiSessions.id),
+  platform: text('platform').notNull(), // ios | android
+  token: text('token').notNull().unique(),
+  environment: text('environment').notNull(), // sandbox | production
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (t) => [
+  index('device_push_tokens_user_idx').on(t.userId),
+  index('device_push_tokens_session_idx').on(t.sessionId),
+]);
+
 // A wrong password through the API, keyed by a hash of the email (refOf), so
 // guessing is limited per account. Rows older than the window are deleted as
 // new ones come in, and a correct password clears them.

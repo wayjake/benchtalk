@@ -149,6 +149,7 @@ final class ThreadModel {
                 messages = MessageMerge.newest([message], over: messages, keepingAll: true)
                 lastMarked = message.id // Sending marks it read for the sender
             }
+            app.askForPushIfNew()
         } catch {
             if let index = outbox.firstIndex(where: { $0.clientId == outgoing.clientId }) {
                 outbox[index].failed = error.message

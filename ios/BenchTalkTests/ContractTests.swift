@@ -23,6 +23,7 @@ final class ContractTests: XCTestCase {
         "me-staff": { try JSONDecoder.api.decode(Me.self, from: $0) },
         "me-family": { try JSONDecoder.api.decode(Me.self, from: $0) },
         "account": { try JSONDecoder.api.decode(Account.self, from: $0) },
+        "push-test": { try JSONDecoder.api.decode(PushTestResult.self, from: $0) },
         "family-tasks": { try JSONDecoder.api.decode(FamilyTodoList.self, from: $0) },
         "family-finances": { try JSONDecoder.api.decode(FamilyFinances.self, from: $0) },
         "feed": { try JSONDecoder.api.decode(FeedPage.self, from: $0) },
