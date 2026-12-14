@@ -195,5 +195,32 @@
       "canReport": true
     }
   ],
-  "hasOlder": false
+  "hasOlder": false,
+  "receipts": {
+    "kind": "team",
+    "participants": 13,
+    "readers": [
+      {
+        "userId": "01a25181-5e74-7016-82fc-d416ac8958dd",
+        "name": "Jordan Kim",
+        "upTo": "01a25bd0-8609-704b-acea-2ed3ad859fac",
+        "marks": [
+          {
+            "upTo": "01a25bd0-85d2-7049-a0a7-42d687bc8c78",
+            "at": "2026-11-28 20:00:00"
+          },
+          {
+            "upTo": "01a25bd0-8609-704b-acea-2ed3ad859fac",
+            "at": "2026-12-01 16:10:00"
+          }
+        ]
+      },
+      {
+        "userId": "01a25bd0-8586-703b-8ee4-b0f96bc1f65b",
+        "name": "Sam Ortega",
+        "upTo": "01a25bd0-85d2-7049-a0a7-42d687bc8c78",
+        "marks": []
+      }
+    ]
+  }
 }

@@ -128,7 +128,7 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 #### `GET /conversations/:id/messages?before=<messageId>&limit=30`
 
-`200 { "conversation", "messages", "hasOlder" }`. Fixture: `conversation-messages.json` (the team chat, with an announcement, reactions and a thread).
+`200 { "conversation", "messages", "hasOlder", "receipts" }`. Fixture: `conversation-messages.json` (the team chat, with an announcement, reactions, a thread and read receipts).
 
 - `messages` are the newest top-level messages, oldest first; replies live under them (`thread`). Page back with `before` set to the oldest id you have. `limit` is 1 to 100.
 - `conversation`: `id`, `kind`, `teamId`, `teamName`, the words to show (`title` and `subtitle` for the top, `placeholder` for the box, `emptyText`), `staffRole` (private threads), `reactions` (the emoji people can pick), and:
@@ -138,7 +138,8 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
   - `announcement: { id, subject, ask, acknowledged } | null`. Show Got it when `ask` is `ack` and `acknowledged` is false.
   - `eventNotice`: a schedule change's card (the event before and after, or cancelled or back on), shaped as `EventNotice` in `app/utils/event-notice.ts`. `taskNotice`: a task reminder's card, `{ items: [{ taskId, title, dueDate, kidNames }], more }`. Both null on other messages.
   - `canDelete` (your own message in a private thread) and `canReport` (anyone else's). Offer Block on a reported message when `sender.id` isn't null.
-- Loading doesn't mark anything read: see `/read`.
+- `receipts`: who has read how far, for read receipts (as on the web, `utils/read-receipts.ts`): `{ "kind", "participants", "readers": [{ "userId", "name", "upTo", "marks": [{ "upTo", "at" }] }] }`. One summary for the whole conversation, not per message. A message's readers are everyone but its sender whose `upTo` is at or past its id (ids sort by time as text); each read it at the first mark at or past it, or has no time (`marks` is empty for reads from before times were kept). `at` comes in either of the server's timestamp forms. Show nothing when `participants` is under 2 (nobody else on the app could read it). Your own messages get one tick once sent and two once someone has read them. Tapping a message shows "Read today at 3:42 PM" (or "Not read yet") in a private thread, on your own messages only, and "Seen by N" with each name and time in a group, channel or the team chat, on any message. Replies show none.
+- Loading doesn't mark anything read: see `/read`. Your own read shows in `receipts` only after `/read`, so load the page again once it's answered.
 
 #### `GET /conversations/:id/messages/:messageId/replies`
 

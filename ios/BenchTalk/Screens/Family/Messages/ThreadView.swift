@@ -99,6 +99,7 @@ struct ThreadView: View {
                         isRoot: model.rootId == message.id,
                         header: model.header,
                         busy: model.busy.contains(message.id),
+                        receipt: MessageReceipt(message, in: model.receipts),
                         actions: actions(model)
                     )
                     if model.rootId == message.id {

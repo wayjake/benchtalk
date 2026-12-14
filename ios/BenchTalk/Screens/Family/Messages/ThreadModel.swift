@@ -24,6 +24,8 @@ final class ThreadModel {
     /// Oldest first. In a replies scope, the root and then its replies.
     private(set) var messages: [Message] = []
     private(set) var hasOlder = false
+    /// Who has read how far, for the ticks and "Seen by"; none on a replies screen
+    private(set) var receipts: ReadReceipts?
     private(set) var loadError: String?
     private(set) var loading = false
     private(set) var loadingOlder = false
@@ -80,6 +82,7 @@ final class ThreadModel {
                 let page = try await app.call { () async throws(APIFailure) in try await app.api.messages(in: conversationId) }
                 update(header: page.conversation, messages: MessageMerge.newest(page.messages, over: messages))
                 if messages.count == page.messages.count, hasOlder != page.hasOlder { hasOlder = page.hasOlder }
+                if receipts != page.receipts { receipts = page.receipts }
             case .replies(let rootId):
                 let thread = try await app.call { () async throws(APIFailure) in try await app.api.replies(in: conversationId, to: rootId) }
                 update(header: thread.conversation, messages: [thread.root] + thread.replies)
@@ -122,7 +125,12 @@ final class ThreadModel {
     func markRead() async {
         guard let newest = messages.last?.id, newest != lastMarked else { return }
         lastMarked = newest
-        try? await app.call { () async throws(APIFailure) in try await app.api.markRead(conversationId) }
+        do {
+            try await app.call { () async throws(APIFailure) in try await app.api.markRead(conversationId) }
+            // The page came before this read: load it again so "Seen by" counts
+            // you at once, as the web (which marks read before loading) does
+            if scope == .conversation, receipts?.participants ?? 0 > 1 { await load() }
+        } catch {}
     }
 
     // MARK: Sending
