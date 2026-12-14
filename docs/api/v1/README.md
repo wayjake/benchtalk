@@ -277,6 +277,14 @@ The person's own settings, the same as the web's Settings page. Team settings co
 
 → `200`, the account with new `calendar` links. The old link stops working at once, so say that calendars subscribed to it must be added again.
 
+#### `GET /family/household` and `POST /family/household`
+
+Your family, as on the web's Settings: for each youth team the person has kids on, the kids and the parents and guardians who can see them. Families add another parent, send an invite again, or remove one, with no coach approval (the same rules as the web, `utils/family-household.server.ts`). Adult teams aren't listed: the player is the person signed in.
+
+`GET` → `200 { "households": [{ "teamId", "teamName", "kids": [{ "id", "name" }], "members": [{ "email", "name", "status", "isYou", "staff" }] }] }`. Fixture: `family-household.json`. The person signed in comes first. `status` is `joined`, `invited`, `expired` or `not-invited`. Offer Send invite for `expired` and `not-invited`, and Remove for anyone but themselves, never for `staff` (on the team staff or invited to it: "Ask your coach to make changes").
+
+`POST { "teamId", "action": "add", "name", "email" }`, `{ "teamId", "action": "invite", "email" }` or `{ "teamId", "action": "remove", "email" }` → `200 { "message", "warning", "households" }`. Show `message` as it is; `warning` is true when it saved but the invite email didn't go out. A refusal (already in the family, already on the team with other kids, removing yourself or staff) is `400 bad_request` with a message to show; a team they have no kids on is `404`.
+
 ### Push notifications (signed in)
 
 Which kinds of notification come is account-wide (`PUT /account/notifications`). These say whether this phone gets them. Pushes carry the same `url` as the web's (`/family/messages/<id>?thread=<id>`, `/family/feed/<id>`, `/family/todo`, `/family/finances`, `/family#<event>`, or a coach page under `/dashboard/…`): open it as a screen when the app has one, otherwise on the web.

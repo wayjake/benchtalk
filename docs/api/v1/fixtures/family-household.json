@@ -1,0 +1,41 @@
+{
+  "households": [
+    {
+      "teamId": "01a27672-254e-7032-9105-99f64cdecbe4",
+      "teamName": "Riverside Rockets",
+      "kids": [
+        {
+          "id": "01a27672-2552-7015-8702-48126857da31",
+          "name": "Ava Lopez"
+        },
+        {
+          "id": "01a27672-2571-7011-a058-4996dce8478b",
+          "name": "Ruby Lopez"
+        }
+      ],
+      "members": [
+        {
+          "email": "maria.lopez@example.com",
+          "name": "Maria Lopez",
+          "status": "joined",
+          "isYou": true,
+          "staff": false
+        },
+        {
+          "email": "luis.lopez@example.com",
+          "name": "Luis Lopez",
+          "status": "invited",
+          "isYou": false,
+          "staff": false
+        },
+        {
+          "email": "sam.coach@example.com",
+          "name": "Sam Ortega",
+          "status": "joined",
+          "isYou": false,
+          "staff": true
+        }
+      ]
+    }
+  ]
+}

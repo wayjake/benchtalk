@@ -14,6 +14,13 @@ final class SettingsModel {
     var actionError: String?
     private(set) var savingName = false
     private(set) var resetting = false
+    /// Your family, one per youth team; empty for someone with no kids there
+    private(set) var households: [Household] = []
+    /// The member (team and email) a household change is waiting on, or "add:<team>"
+    private(set) var householdBusy: String?
+    /// What the last household change said, per team: the server's sentence
+    private(set) var householdNote: [String: (text: String, warning: Bool)] = [:]
+    private(set) var householdError: [String: String] = [:]
 
     init(app: AppModel) {
         self.app = app
@@ -23,6 +30,7 @@ final class SettingsModel {
         do {
             account = try await app.call { () async throws(APIFailure) in try await app.api.account() }
             loadError = nil
+            await loadHouseholds()
         } catch {
             if account == nil { loadError = error.message }
         }
@@ -42,6 +50,39 @@ final class SettingsModel {
             return false
         }
     }
+
+    /// Only for someone with a kid on a youth team (adult teams have no parents to add)
+    private func loadHouseholds() async {
+        guard app.isOn(.rosterHousehold), app.me?.family.contains(where: { $0.teamKind != .adult }) == true else {
+            households = []
+            return
+        }
+        if let answer = try? await app.call({ () async throws(APIFailure) in try await app.api.households() }) {
+            households = answer.households
+        }
+    }
+
+    /// Adds, invites or removes someone. Nil when the server took it (its
+    /// sentence, "Added Luis and emailed them an invite", shows on the card),
+    /// otherwise the refusal to show: on the card, or in the Add sheet for an add.
+    @discardableResult
+    func changeHousehold(_ body: HouseholdBody) async -> String? {
+        householdBusy = body.action == .add ? "add:\(body.teamId)" : "\(body.teamId):\(body.email)"
+        defer { householdBusy = nil }
+        do {
+            let answer = try await app.call { () async throws(APIFailure) in try await app.api.changeHousehold(body) }
+            households = answer.households
+            householdNote[body.teamId] = (answer.message, answer.warning)
+            householdError[body.teamId] = nil
+            return nil
+        } catch {
+            householdNote[body.teamId] = nil
+            if body.action != .add { householdError[body.teamId] = error.message }
+            return error.message
+        }
+    }
+
+    func isBusy(_ teamId: String, _ email: String) -> Bool { householdBusy == "\(teamId):\(email)" }
 
     func key(_ kind: String, _ channel: NotificationChannel) -> String {
         channel == .email ? "email:\(kind)" : kind

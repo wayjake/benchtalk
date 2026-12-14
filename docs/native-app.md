@@ -78,7 +78,7 @@ The loops families are part of, end to end on the phone.
 
 The family app's Feed shows, likes, comments and posts photos and videos in the app (from the photo library; the camera is still web only). Group chats can be read and answered in the app but not started there yet (New message is web only).
 
-Also in Phase 1: push (`account.push`, **built 2026-12-10**, iOS beta from 0.9.0: `PUT`/`DELETE /push/device`, `POST /push/test`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content). **Built 2026-12-09** (iOS beta from 0.4.0): Settings from the account menu with name, notification switches, the calendar feed, Blocked people and Delete account: `GET`/`PATCH /account`, `PUT /account/notifications`, `POST /account/calendar/reset`. Household is still to come.
+Also in Phase 1: push (`account.push`, **built 2026-12-10**, iOS beta from 0.9.0: `PUT`/`DELETE /push/device`, `POST /push/test`), Settings with household (`account.settings`, `roster.household`), **Delete my account** (`account.delete`, required by the App Store), and **report and block** (`messages.report-block`, required for user-generated content). **Built 2026-12-09** (iOS beta from 0.4.0): Settings from the account menu with name, notification switches, the calendar feed, Blocked people and Delete account: `GET`/`PATCH /account`, `PUT /account/notifications`, `POST /account/calendar/reset`. **Household built 2026-12-14** (iOS beta from 0.11.0): Settings → Your family adds, invites again or removes another parent, the same rules as the web (`GET`/`POST /family/household`).
 
 ### Phase 2: coach core
 
@@ -190,7 +190,7 @@ One loop is one group below, in its own worktree: the v1 API (pure JSON module w
 2. ~~To do~~ (`tasks.family`): iOS 0.5.0.
 3. ~~Family Finances, with I sent a payment~~ (`finances.family`): iOS 0.6.0.
 4. ~~Feed~~: view (`feed.view`) iOS 0.7.0, post (`feed.post`) iOS 0.8.0. Taking a photo or video with the camera from the composer is still web only.
-5. Family odds and ends: household (`roster.household`), starting group chats (`messages.groups`), channels as the web shows them to families (`messages.channels`), read receipts and Mark unread, invite links (`auth.join-invite`, needs Universal Links).
+5. Family odds and ends, one PR each: ~~household~~ (`roster.household`, iOS 0.11.0), ~~invite links~~ (`auth.join-invite`, iOS 0.10.0), then read receipts and Mark unread (`messages.thread`), then starting group chats (`messages.groups`) with channels as the web shows them to families (`messages.channels`).
 6. The coach side, Phases 2 and 3 below, once Decision 5 is settled.
 
 **Waiting on the user, not blocking loops 2 to 5:** Decision 5 (coach navigation) for loop 6; publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.

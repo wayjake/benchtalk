@@ -254,6 +254,16 @@ struct APIClient: Sendable {
         try await send("account/calendar/reset", method: "POST", body: [String: String](), signedIn: true)
     }
 
+    // MARK: Your family (roster.household)
+
+    func households() async throws(APIFailure) -> Households {
+        try await send("family/household", signedIn: true)
+    }
+
+    func changeHousehold(_ body: HouseholdBody) async throws(APIFailure) -> HouseholdChange {
+        try await send("family/household", method: "POST", body: body, signedIn: true)
+    }
+
     func deletePlan() async throws(APIFailure) -> AccountDeletePlan {
         try await send("account/delete", signedIn: true)
     }

@@ -74,6 +74,7 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.terms.ts": ["account.terms"],
   "routes/api.v1.family.schedule.ts": ["schedule.family", "schedule.rsvp", "schedule.jobs"],
   "routes/api.v1.family.tasks.ts": ["tasks.family"],
+  "routes/api.v1.family.household.ts": ["roster.household"],
   "routes/api.v1.family.finances.ts": ["finances.family"],
   "routes/api.v1.family.finances.claims.ts": ["finances.family"],
   "routes/api.v1.family.finances.claims.claim.ts": ["finances.family"],

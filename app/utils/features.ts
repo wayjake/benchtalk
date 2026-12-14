@@ -103,7 +103,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "roster.players", name: "Roster: add and edit players, photos", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: planned, android: planned },
   { id: "roster.import", name: "Import a roster from a CSV, PDF or photo", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: planned, android: planned },
   { id: "roster.families", name: "Families: invite, who's on the app, households and roles", area: "roster", who: "staff", screens: ["coach-08-families"], web: "live", ios: planned, android: planned },
-  { id: "roster.household", name: "Your family: add or remove another parent", area: "roster", who: "family", screens: ["family-09-settings"], web: "live", ios: planned, android: planned },
+  { id: "roster.household", name: "Your family: add or remove another parent", area: "roster", who: "family", screens: ["family-09-settings"], web: "live", ios: { status: "beta", since: "0.11.0" }, android: planned },
 
   // Messages
   { id: "messages.inbox", name: "Messages: team chat, channels, threads, unread", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: { status: "beta", since: "0.3.0", note: "Family side; the staff side comes in Phase 2" }, android: planned },
