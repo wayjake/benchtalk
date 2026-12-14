@@ -76,3 +76,75 @@ nonisolated struct PushTestResult: Decodable, Sendable, Equatable {
         failed = try container.decodeIfPresent([Failure].self, forKey: .failed) ?? []
     }
 }
+
+// MARK: Your family (roster.household)
+
+/// GET /family/household: per youth team, the kids and the parents and
+/// guardians who can see them (docs/api/v1/README.md).
+nonisolated struct Households: Decodable, Sendable, Equatable {
+    let households: [Household]
+
+    private enum CodingKeys: String, CodingKey { case households }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        households = try container.decodeIfPresent(Lossy<Household>.self, forKey: .households)?.items ?? []
+    }
+}
+
+nonisolated struct Household: Decodable, Sendable, Equatable, Identifiable {
+    let teamId: String
+    let teamName: String
+    let kids: [Kid]
+    let members: [Member]
+    var id: String { teamId }
+
+    struct Kid: Decodable, Sendable, Equatable, Identifiable {
+        let id: String
+        let name: String
+    }
+
+    struct Member: Decodable, Sendable, Equatable, Identifiable {
+        let email: String
+        let name: String
+        let status: Status
+        let isYou: Bool
+        /// On the team staff, or invited to it: only the coach can change them
+        let staff: Bool
+        var id: String { email }
+
+        /// An invite can go out again: never sent, or expired
+        var canInvite: Bool { !isYou && !staff && (status == .notInvited || status == .expired) }
+        var canRemove: Bool { !isYou && !staff }
+        var firstName: String { String(name.split(separator: " ").first ?? Substring(name)) }
+    }
+
+    enum Status: String, UnknownCaseDecodable {
+        case joined, invited, expired
+        case notInvited = "not-invited"
+        case unknown
+    }
+
+    /// "Ava & Ruby", as the web names them in the remove sentence
+    var kidNames: String {
+        let first = kids.map { String($0.name.split(separator: " ").first ?? Substring($0.name)) }
+        guard first.count > 1 else { return first.first ?? "" }
+        return first.dropLast().joined(separator: ", ") + " & " + (first.last ?? "")
+    }
+}
+
+/// POST /family/household's answer: what happened, and the households after it
+nonisolated struct HouseholdChange: Decodable, Sendable, Equatable {
+    let message: String
+    /// It saved, but something after it (the invite email) didn't work
+    let warning: Bool
+    let households: [Household]
+}
+
+nonisolated struct HouseholdBody: Encodable, Sendable {
+    enum Action: String, Encodable, Sendable { case add, invite, remove }
+    let teamId: String
+    let action: Action
+    var name: String?
+    let email: String
+}

@@ -60,6 +60,9 @@ private struct SettingsContent: View {
                 nameCard
                 notificationsCard
                 if app.isOn(.calendarFeed), let calendar = account.calendar { calendarCard(calendar) }
+                ForEach(model.households) { household in
+                    HouseholdCard(household: household, showTeam: model.households.count > 1, model: model)
+                }
                 moreCard
                 Button {
                     Task { await app.signOut() }

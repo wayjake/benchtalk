@@ -34,6 +34,7 @@ export default [
   route("api/v1/terms", "routes/api.v1.terms.ts"),
   route("api/v1/family/schedule", "routes/api.v1.family.schedule.ts"),
   route("api/v1/family/tasks", "routes/api.v1.family.tasks.ts"),
+  route("api/v1/family/household", "routes/api.v1.family.household.ts"),
   route("api/v1/family/finances", "routes/api.v1.family.finances.ts"),
   route("api/v1/family/finances/claims", "routes/api.v1.family.finances.claims.ts"),
   route("api/v1/family/finances/claims/:claimId", "routes/api.v1.family.finances.claims.claim.ts"),

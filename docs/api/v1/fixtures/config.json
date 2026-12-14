@@ -44,7 +44,7 @@
     "roster.players": false,
     "roster.import": false,
     "roster.families": false,
-    "roster.household": false,
+    "roster.household": true,
     "messages.inbox": true,
     "messages.thread": true,
     "messages.reactions": true,
