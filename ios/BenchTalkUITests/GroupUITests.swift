@@ -30,6 +30,11 @@ final class GroupUITests: BenchTalkUITestCase {
         row.tap()
     }
 
+    /// The people panel's section header, however iOS cases it
+    @MainActor private func peopleCount(_ count: Int) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "\(count) people")).firstMatch
+    }
+
     @MainActor func testStartRenameRemoveAndLeaveAGroup() {
         signIn("maria.lopez@example.com")
         openMessages()
@@ -56,7 +61,7 @@ final class GroupUITests: BenchTalkUITestCase {
         // The people panel: Maria organizes it
         app.buttons["conversationPeople"].tap()
         XCTAssertTrue(appears(app.staticTexts["groupNameShown"]))
-        XCTAssertTrue(app.staticTexts["3 people"].exists || app.staticTexts["3 PEOPLE"].exists)
+        XCTAssertTrue(appears(peopleCount(3)))
         snapshot("31 Group people")
         app.buttons["renameGroup"].tap()
         let field = app.alerts.textFields.firstMatch
@@ -70,7 +75,7 @@ final class GroupUITests: BenchTalkUITestCase {
         app.buttons["Remove Lin Chen"].tap()
         XCTAssertTrue(appears(app.alerts["Remove Lin Chen?"]))
         app.alerts.buttons["Remove"].tap()
-        XCTAssertTrue(appears(app.staticTexts["2 people"].exists ? app.staticTexts["2 people"] : app.staticTexts["2 PEOPLE"]))
+        XCTAssertTrue(appears(peopleCount(2)), "Lin is out")
 
         app.buttons["leaveConversation"].tap()
         XCTAssertTrue(appears(app.alerts["Leave this group?"]))
