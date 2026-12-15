@@ -65,7 +65,6 @@ nonisolated struct TeamHome: Decodable, Sendable, Equatable {
         let id: String
         let name: String
         let jerseyNumber: Int?
-        let photo: String?
     }
 
     struct NeedsYou: Decodable, Sendable, Equatable, Identifiable {

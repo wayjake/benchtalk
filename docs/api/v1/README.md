@@ -377,7 +377,7 @@ Every coach route is `/teams/:teamId/...`, with the team's id from `/me`'s `staf
 - `team` is `{ "id", "code", "name", "kind" }`; `words` has `family` and `families` for the team's kind ("player" and "players" on an adult team).
 - `nextGame` (or null) is `{ "id", "opponent", "date", "time", "field", "homeAway", "lineup", "plannedQuarters", "rsvps" }`: `lineup` is "Ready", "Not started" or "2 of 4 quarters", `plannedQuarters` which quarters have players on the field, `rsvps` `{ "yes", "no", "maybe", "none" }`. `opponent` can be null. `laterGames` are the next few after it, without those three.
 - `comingUp` is the next two weeks of games and practices (not cancelled, the next game left out), each `{ "key", "type", "id", "title", "date", "time", "endTime", "location", "rsvps" }`.
-- `roster` is the current players, `{ "id", "name", "jerseyNumber", "photo" }`.
+- `roster` is the current players, `{ "id", "name", "jerseyNumber" }`.
 - `needsYou` is what's waiting on this staff member, in order, each `{ "key", "kind", "title", "detail", "id", "webPath" }`. `kind` is `unread` (a family thread or group with unread messages; `id` is the conversation), `moreUnread`, `announcement` (asked for something and hasn't heard from everyone; `id` is the announcement), `unmatched` (emails to sort), `invite` (families not on the app) or `missingEmail`; show an unknown kind with its title. `webPath` opens the same thing on the web, for what the app doesn't have yet.
 
 ## Tokens

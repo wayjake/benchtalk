@@ -142,7 +142,7 @@ export function teamHomeJson(o: HomeInput, words: Words, teamCode: string) {
     comingUp: o.schedule
       .filter((e) => e !== nextEvent)
       .map((e) => ({ key: e.key, type: e.type === "practice" ? "practice" : "game", id: e.id, title: e.title, date: e.date, time: e.time, endTime: e.endTime, location: e.location, rsvps: e.counts })),
-    roster: o.roster.map((p) => ({ id: p.id, name: p.name, jerseyNumber: p.jerseyNumber, photo: p.profilePicture })),
+    roster: o.roster.map((p) => ({ id: p.id, name: p.name, jerseyNumber: p.jerseyNumber })),
     needsYou: needsYouItems(o.todo, words).map(({ key, kind, title, detail, id, path }) => ({
       key,
       kind,

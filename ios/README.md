@@ -61,7 +61,7 @@ TEST_RUNNER_BENCHTALK_API_BASE=http://localhost:5174 xcodebuild test -project Be
   -destination "$DEST" -derivedDataPath $DD -only-testing:BenchTalkUITests
 ```
 
-Shared steps (signing in, clearing iOS's save-password prompt, opening Settings, screenshots) are in `BenchTalkUITests/BenchTalkUITestCase.swift`; new UI tests subclass it.
+Shared steps (signing in, clearing iOS's save-password prompt, opening Settings, screenshots) are in `BenchTalkUITests/BenchTalkUITestCase.swift`; new UI tests subclass it. `CoachUITests` signs in as the demo coach and expects one team (no switcher) and the seed's rolling game as next; the demo seed adds a game a week from the day it runs, so reseed if it's been a week.
 
 Screenshots of each step are attached to the UI tests' result: open the `.xcresult` in Xcode, or `xcrun xcresulttool export attachments --path <result> --output-path <folder>`.
 

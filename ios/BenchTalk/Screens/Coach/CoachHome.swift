@@ -70,7 +70,7 @@ struct TeamTitle: View {
             Button(action: switchTeam) {
                 HStack(spacing: 6) {
                     InitialsTile(name: team.name, size: 28)
-                    Text(team.name).font(.btBodyStrong).foregroundStyle(Palette.ink).lineLimit(1)
+                    Text(team.name).font(.btBodyStrong).foregroundStyle(Palette.ink).lineLimit(1).truncationMode(.tail)
                     Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
                 }
             }
@@ -95,7 +95,8 @@ struct CoachToolbar: ToolbarContent {
     let switchTeam: (() -> Void)?
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { TeamTitle(team: team, switchTeam: switchTeam).fixedSize() }
+        // A set width, not fixedSize: a long name would push the bar into iOS's overflow menu, and the bar gives a flexible one no room
+        ToolbarItem(placement: .topBarLeading) { TeamTitle(team: team, switchTeam: switchTeam).frame(width: 220, alignment: .leading) }
             .sharedBackgroundVisibility(.hidden)
         ToolbarItem(placement: .topBarTrailing) { AccountMenu(me: me) }
     }

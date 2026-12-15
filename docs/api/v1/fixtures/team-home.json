@@ -50,26 +50,22 @@
     {
       "id": "01a27b26-cb52-7011-a123-79b99bbea3ce",
       "name": "Ava Lopez",
-      "jerseyNumber": 4,
-      "photo": null
+      "jerseyNumber": 4
     },
     {
       "id": "01a27b26-cb6f-7029-bae6-a03dda05447a",
       "name": "Chloe Nguyen",
-      "jerseyNumber": 2,
-      "photo": null
+      "jerseyNumber": 2
     },
     {
       "id": "01a27b26-cb78-700c-942a-3fc5f2cd7dc6",
       "name": "Emma Lindqvist",
-      "jerseyNumber": 5,
-      "photo": null
+      "jerseyNumber": 5
     },
     {
       "id": "01a27b26-cb75-707a-a8cd-4a769a71b727",
       "name": "Grace Okafor",
-      "jerseyNumber": 10,
-      "photo": null
+      "jerseyNumber": 10
     }
   ],
   "needsYou": [

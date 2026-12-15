@@ -16,8 +16,7 @@ final class CoachUITests: BenchTalkUITestCase {
         // Jordan's unread message to Sam
         let unread = app.buttons.matching(NSPredicate(format: "identifier == 'needsYou' AND label BEGINSWITH 'New from Jordan Kim'")).firstMatch
         XCTAssertTrue(appears(unread))
-        XCTAssertTrue(app.staticTexts["teamName"].exists || app.otherElements["teamName"].exists || app.staticTexts["Riverside Rockets"].exists,
-                      "One team: its name, no switcher")
+        XCTAssertFalse(app.buttons["teamSwitcher"].exists, "One team: its name, no switcher")
         snapshot("70 Coach home")
 
         app.swipeUp()

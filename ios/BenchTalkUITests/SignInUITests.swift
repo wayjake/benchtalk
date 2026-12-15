@@ -90,7 +90,7 @@ final class SignInUITests: XCTestCase {
         app.buttons["submit"].tap()
 
         // A coach lands on their team's Home
-        XCTAssertTrue(app.otherElements["nextGame"].waitForExistence(timeout: 15) || app.staticTexts["Next game"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next game"].waitForExistence(timeout: 15))
         dismissSavePassword()
         XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
         snapshot("04 Home, coach")

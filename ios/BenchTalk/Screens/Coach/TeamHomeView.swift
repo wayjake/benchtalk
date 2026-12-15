@@ -80,6 +80,8 @@ struct TeamHomeView: View {
             loadError = nil
         } catch {
             if home == nil { loadError = error.message }
+            // Taken off the team's staff since: /me no longer lists it, and the coach side moves on
+            if error.code == .notFound { await app.refresh() }
         }
     }
 }
@@ -141,7 +143,6 @@ private struct NextGameCard: View {
                 .padding(20)
             }
         }
-        .accessibilityIdentifier("nextGame")
     }
 }
 
