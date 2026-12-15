@@ -126,6 +126,21 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 `{ "teamId", "staffId" }` → `201 { "id" }`: the private thread with that staff member, made the first time. Fixture: `conversation-opened.json`. `404` when they aren't on that team's staff; `403 forbidden` across a block.
 
+`{ "teamId", "keys", "name"? }` → `201 { "id" }`, from the New message picker (`GET /family/people`, keys from its `people`): one staff member and no name opens the private thread with them; anyone else, or any pick with a name, is a group chat that only its members read (staff included: coaches don't see a parents-only group). The same people again, unnamed, open the same group; a named group is new each time, so don't retry this call on your own. A refusal (someone no longer on the team, a block, too many people) is `400` with the message to show; `404` for a team without their kids.
+
+#### `GET /family/people?teamId=<id>`
+
+→ `200 { "teamId", "people" }`: who a family can start a conversation with on that team (their first team without `teamId`), the team's staff first, then the other families, or players on an adult team. Fixture: `family-people.json`. Each is `{ "key", "kind": "staff" | "family", "name", "detail", "role", "onApp", "player" }`; a family's `key` is an opaque hash, never an email. A family not on the app (`onApp` false) can be picked: they see the group once they join. `404` for a team without their kids.
+
+#### `GET /conversations/:id/people` and `POST /conversations/:id/people`
+
+Who's in a group chat or channel, as the web's people panel shows a family. Load it when the panel opens, not with each page of messages. `404` for a private thread or the team chat.
+
+- A group: `{ "kind": "group", "name", "members", "canManage", "canLeave", "addable" }`. Fixture: `group-people.json`. `name` is null until someone names it (the thread's `title` then lists who's in it). Each member is `{ "id", "userId", "name", "detail", "role", "pending", "you", "organizer" }`; `pending` is a family not on the app yet. Only the organizer (`canManage`: whoever started it while they're in it, otherwise the longest-standing member) renames it and adds or removes people, and only they get `addable` (picker options, as above).
+- A channel: `{ "kind": "channel", "name", "topic", "summary", "staffOnlyPosts", "archived", "members", "canLeave" }`. Fixture: `channel-people.json`. `members` lists the picked families or people in a channel that has them, otherwise it's empty and `summary` says who reads it ("Everyone on the team"). `canLeave` is true only for someone picked into it.
+
+`POST` takes `{ "action": "rename", "name" }` (empty clears it), `{ "action": "add", "keys" }`, `{ "action": "remove", "memberId" }` or `{ "action": "leave" }` and answers with the group or channel again, or `{ "left": true }` once you've left (close the thread: its messages answer `404` from then on). In a channel only `leave` works (staff manage channels). `403 forbidden` for a change only the organizer can make; other refusals are `400` with the message to show.
+
 #### `GET /conversations/:id/messages?before=<messageId>&limit=30`
 
 `200 { "conversation", "messages", "hasOlder", "receipts" }`. Fixture: `conversation-messages.json` (the team chat, with an announcement, reactions, a thread and read receipts).

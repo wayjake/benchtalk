@@ -1,0 +1,59 @@
+{
+  "teamId": "01a27ae5-b814-7000-b85a-187c6428b50d",
+  "people": [
+    {
+      "key": "u:01a27ae5-b810-7007-ab6b-35de44f24016",
+      "kind": "staff",
+      "name": "Sam Ortega",
+      "detail": "",
+      "role": "coach",
+      "onApp": true,
+      "player": false
+    },
+    {
+      "key": "u:01a27ae5-b812-7060-b8c1-b6829b93c783",
+      "kind": "staff",
+      "name": "Priya Nair",
+      "detail": "",
+      "role": "assistant-coach",
+      "onApp": true,
+      "player": false
+    },
+    {
+      "key": "u:01a27ae5-b813-7037-8197-9bf7408c62f3",
+      "kind": "staff",
+      "name": "Dana Wells",
+      "detail": "",
+      "role": "team-manager",
+      "onApp": true,
+      "player": false
+    },
+    {
+      "key": "f:b895fc8ba25ddc87",
+      "kind": "family",
+      "name": "Thao Nguyen",
+      "detail": "Chloe's family",
+      "role": null,
+      "onApp": true,
+      "player": false
+    },
+    {
+      "key": "f:6f822d7d8d316430",
+      "kind": "family",
+      "name": "Johan Lindqvist",
+      "detail": "Emma's family",
+      "role": null,
+      "onApp": false,
+      "player": false
+    },
+    {
+      "key": "f:7b8355766339302d",
+      "kind": "family",
+      "name": "Ngozi Okafor",
+      "detail": "Grace's family",
+      "role": null,
+      "onApp": true,
+      "player": false
+    }
+  ]
+}

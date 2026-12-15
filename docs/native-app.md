@@ -190,7 +190,7 @@ One loop is one group below, in its own worktree: the v1 API (pure JSON module w
 2. ~~To do~~ (`tasks.family`): iOS 0.5.0.
 3. ~~Family Finances, with I sent a payment~~ (`finances.family`): iOS 0.6.0.
 4. ~~Feed~~: view (`feed.view`) iOS 0.7.0, post (`feed.post`) iOS 0.8.0. Taking a photo or video with the camera from the composer is still web only.
-5. Family odds and ends, one PR each: ~~household~~ (`roster.household`, iOS 0.11.0), ~~invite links~~ (`auth.join-invite`, iOS 0.10.0), ~~read receipts~~ (`messages.thread`, iOS 0.12.0; Mark unread is staff only on the web and comes with the coach side), then starting group chats (`messages.groups`) with channels as the web shows them to families (`messages.channels`).
+5. Family odds and ends, one PR each: ~~household~~ (`roster.household`, iOS 0.11.0), ~~invite links~~ (`auth.join-invite`, iOS 0.10.0), ~~read receipts~~ (`messages.thread`, iOS 0.12.0; Mark unread is staff only on the web and comes with the coach side), ~~group chats~~ (`messages.groups`, iOS 0.13.0: New message, the group's people, rename, add, remove and leave; a channel's topic and members with Leave, though `messages.channels` stays planned until staff can make and manage them on the coach side).
 6. The coach side, Phases 2 and 3 below, once Decision 5 is settled.
 
 **Waiting on the user, not blocking loops 2 to 5:** Decision 5 (coach navigation) for loop 6; publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.

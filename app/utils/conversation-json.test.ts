@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conversationJson, conversationRowJson, messageJson, receiptsJson, sendRefusal, threadWords, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
+import { channelAboutJson, conversationJson, conversationRowJson, groupAboutJson, messageJson, pickerOptionJson, receiptsJson, sendRefusal, threadWords, type MemberInput, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
 
 const base: ThreadWordsInput = {
   kind: "team",
@@ -172,4 +172,41 @@ test("read receipts go to the apps with marks as objects", () => {
     participants: 2,
     readers: [{ userId: "u1", name: "Sam", upTo: "m2", marks: [{ upTo: "m1", at: "2026-12-14 18:00:00" }, { upTo: "m2", at: "2026-12-14 18:05:00" }] }],
   });
+});
+
+const member = (id: string, userId: string | null, name: string, role: MemberInput["role"] = null, pending = false): MemberInput => ({
+  id, userId, name, detail: role ? "" : `${name.split(" ")[0]}'s family`, role, pending,
+});
+
+test("a group's people: you, the organizer, and only the organizer gets people to add", () => {
+  const input = {
+    name: null,
+    members: [member("m1", "u1", "Jordan Kim"), member("m2", "u2", "Maria Lopez"), member("m3", null, "Wei Chen", null, true)],
+    managerId: "u1",
+    canManage: false,
+    addable: [{ key: "f:abc", kind: "family" as const, name: "Lin Chen", detail: "Mia's family", role: null, onApp: true }],
+  };
+  const json = groupAboutJson(input, "u2");
+  assert.deepEqual(json.members.map((m) => [m.name, m.you, m.organizer, m.pending]), [
+    ["Jordan Kim", false, true, false],
+    ["Maria Lopez", true, false, false],
+    ["Wei Chen", false, false, true],
+  ]);
+  assert.deepEqual(json.addable, [], "Nobody but the organizer sees who could be added");
+  assert.equal(groupAboutJson({ ...input, canManage: true }, "u1").addable[0].key, "f:abc");
+  assert.ok(!JSON.stringify(json).includes("@"), "Never an email");
+});
+
+test("a channel as a family sees it", () => {
+  const json = channelAboutJson(
+    { name: "tournament-weekend", topic: "Hotels and rides", summary: "Everyone on the team", staffOnlyPosts: true, archived: false, members: [], canLeave: false },
+    "u2"
+  );
+  assert.equal(json.kind, "channel");
+  assert.equal(json.canLeave, false);
+  assert.equal(json.topic, "Hotels and rides");
+});
+
+test("picker options say whether someone is a player on an adult team", () => {
+  assert.equal(pickerOptionJson({ key: "u:1", kind: "staff", name: "Sam", detail: "", role: "coach", onApp: true }).player, false);
 });

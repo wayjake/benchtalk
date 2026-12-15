@@ -181,6 +181,25 @@ struct APIClient: Sendable {
         try await send("family/conversations", method: "POST", body: ["teamId": teamId, "staffId": staffId], signedIn: true)
     }
 
+    // MARK: Group chats (messages.groups)
+
+    func peopleToMessage(teamId: String) async throws(APIFailure) -> PeopleToMessage {
+        try await send("family/people", query: [URLQueryItem(name: "teamId", value: teamId)], signedIn: true)
+    }
+
+    /// One staff member and no name opens the private thread; anything else is a group.
+    func startConversation(_ body: StartBody) async throws(APIFailure) -> ConversationOpened {
+        try await send("family/conversations", method: "POST", body: body, signedIn: true)
+    }
+
+    func conversationPeople(_ conversationId: String) async throws(APIFailure) -> ConversationPeople {
+        try await send("conversations/\(conversationId)/people", signedIn: true)
+    }
+
+    func changePeople(_ conversationId: String, _ change: PeopleChange) async throws(APIFailure) -> ConversationPeople {
+        try await send("conversations/\(conversationId)/people", method: "POST", body: change, signedIn: true)
+    }
+
     /// The newest top-level messages, or the ones before `before` when paging back.
     func messages(in conversationId: String, before: String? = nil, limit: Int = 30) async throws(APIFailure) -> ConversationPage {
         var query = [URLQueryItem(name: "limit", value: String(limit))]

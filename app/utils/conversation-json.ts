@@ -214,3 +214,81 @@ export function receiptsJson(r: ReceiptsInput) {
     })),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Group chats and channels (messages.groups): the New message picker, and who's
+// in a group or channel. Never an email: families are keyed by an opaque hash
+// (groups.server.ts), and members by their member row.
+
+export type PickerOptionInput = {
+  key: string;
+  kind: "staff" | "family";
+  name: string;
+  detail: string;
+  role: StaffRoleName | null;
+  onApp: boolean;
+  player?: boolean;
+};
+
+export function pickerOptionJson(o: PickerOptionInput) {
+  return { key: o.key, kind: o.kind, name: o.name, detail: o.detail, role: o.role, onApp: o.onApp, player: o.player ?? false };
+}
+
+export type MemberInput = { id: string; userId: string | null; name: string; detail: string; role: StaffRoleName | null; pending: boolean };
+
+function memberJson(m: MemberInput, viewerId: string, managerId: string | null) {
+  return {
+    id: m.id,
+    userId: m.userId,
+    name: m.name,
+    detail: m.detail,
+    role: m.role,
+    pending: m.pending,
+    you: m.userId != null && m.userId === viewerId,
+    organizer: m.userId != null && m.userId === managerId,
+  };
+}
+
+export type GroupAboutInput = {
+  name: string | null;
+  members: MemberInput[];
+  managerId: string | null;
+  canManage: boolean;
+  addable: PickerOptionInput[];
+};
+
+/** A group chat's people panel. Only its organizer renames it and adds or removes people; anyone can leave. */
+export function groupAboutJson(g: GroupAboutInput, viewerId: string) {
+  return {
+    kind: "group" as const,
+    name: g.name,
+    members: g.members.map((m) => memberJson(m, viewerId, g.managerId)),
+    canManage: g.canManage,
+    canLeave: true,
+    addable: g.canManage ? g.addable.map(pickerOptionJson) : [],
+  };
+}
+
+export type ChannelAboutInput = {
+  name: string;
+  topic: string | null;
+  summary: string;
+  staffOnlyPosts: boolean;
+  archived: boolean;
+  members: MemberInput[];
+  canLeave: boolean;
+};
+
+/** A channel as a family sees it: what it's for and who's in it. Staff manage channels (the coach side). */
+export function channelAboutJson(c: ChannelAboutInput, viewerId: string) {
+  return {
+    kind: "channel" as const,
+    name: c.name,
+    topic: c.topic,
+    summary: c.summary,
+    staffOnlyPosts: c.staffOnlyPosts,
+    archived: c.archived,
+    members: c.members.map((m) => memberJson(m, viewerId, null)),
+    canLeave: c.canLeave,
+  };
+}

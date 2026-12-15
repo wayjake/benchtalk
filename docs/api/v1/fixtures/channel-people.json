@@ -1,0 +1,10 @@
+{
+  "kind": "channel",
+  "name": "tournament-weekend",
+  "topic": "Hotel, maps and schedule for the Winter Kickoff Cup",
+  "summary": "Everyone on the team",
+  "staffOnlyPosts": true,
+  "archived": false,
+  "members": [],
+  "canLeave": false
+}
