@@ -1,21 +1,13 @@
 import { useTeamWords } from "~/hooks/useTeamWords";
-import { currentPlayer } from "~/utils/guests.server";
-import { withinCutoff } from "~/utils/guests";
 import type { Route } from "./+types/team._index";
 import { data, Link } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
-import { db, games, players, assignments } from "~/db";
-import { eq, and, gte, count } from "drizzle-orm";
-import { addDays, formatGameDate, formatGameTime, formatTimeRange, relativeGameDay, todayISO } from "~/utils/dates";
+import { formatGameDate, formatGameTime, formatTimeRange, relativeGameDay } from "~/utils/dates";
 import { Card, CardHeader, DateTile, EmptyState, HomeAwayBadge, Page, PlayerAvatar, buttonClass, cx } from "~/components/ui";
-import { getEvents, getRsvps } from "~/utils/schedule.server";
-import { countRsvps, type RsvpCounts } from "~/utils/schedule";
-import { listCoachConversations } from "~/utils/messages.server";
-import { countUnmatched } from "~/utils/inbound-email.server";
-import { listFamilies } from "~/utils/parent-invites.server";
-import { householdsOnApp } from "~/utils/households";
-import { getAnnouncementTracker, listAnnouncements } from "~/utils/announcements.server";
+import { type RsvpCounts } from "~/utils/schedule";
+import { getTeamOverview } from "~/utils/team-overview.server";
+import { needsYouItems, type NeedsYouKind } from "~/utils/team-overview";
 import { teamPath } from "~/utils/team-path";
 import {
   AddressBook,
@@ -42,120 +34,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const teamId = await teamIdFromCode(params.teamCode);
   const { team } = await requireTeamAccess(teamId, user.id);
 
-  // Next few games; the first one gets the spotlight
-  const today = todayISO();
-  const upcomingGames = await db
-    .select({
-      id: games.id,
-      opponent: games.opponent,
-      gameDate: games.gameDate,
-      gameTime: games.gameTime,
-      field: games.field,
-      homeAway: games.homeAway,
-    })
-    .from(games)
-    .where(and(eq(games.teamId, teamId), gte(games.gameDate, today)))
-    .orderBy(games.gameDate, games.gameTime)
-    .limit(5);
-
-  // Which quarters of the next game already have players on the field
-  const nextGame = upcomingGames[0];
-  let plannedQuarters: number[] = [];
-  if (nextGame) {
-    const rows = await db
-      .selectDistinct({ quarter: assignments.quarter })
-      .from(assignments)
-      .where(and(eq(assignments.gameId, nextGame.id), eq(assignments.isSittingOut, false)));
-    plannedQuarters = rows.map((r) => r.quarter).filter((q): q is number => q !== null);
-  }
-
-  const roster = await db
-    .select({
-      id: players.id,
-      name: players.name,
-      jerseyNumber: players.jerseyNumber,
-      profilePicture: players.profilePicture,
-      guestUntil: players.guestUntil,
-    })
-    .from(players)
-    .where(and(eq(players.teamId, teamId), currentPlayer()))
-    .orderBy(players.name);
-
-  const [gameCount] = await db
-    .select({ count: count() })
-    .from(games)
-    .where(eq(games.teamId, teamId));
-
-  // The next two weeks of games and practices, with how many have answered
-  const [events, answers] = await Promise.all([
-    getEvents([teamId], { from: today, to: addDays(today, 13) }),
-    getRsvps([teamId]),
-  ]);
-  const schedule = events
-    .filter((e) => !e.cancelled)
-    .slice(0, 6)
-    .map((e) => ({
-      key: e.key,
-      type: e.type,
-      id: e.id,
-      title: e.title,
-      date: e.date,
-      time: e.time,
-      endTime: e.endTime,
-      location: e.location,
-      // Guests count only for events up to their last day
-      counts: countRsvps(roster.filter((p) => withinCutoff(e.date, p.guestUntil)).map((p) => p.id), answers.filter((a) => a.eventType === e.type && a.eventId === e.id)),
-    }));
-
-  // What's waiting on the coach
-  const [conversations, unmatched, families, announcements] = await Promise.all([
-    listCoachConversations(teamId, user.id),
-    countUnmatched(user, teamId),
-    listFamilies(null, teamId),
-    listAnnouncements(teamId),
-  ]);
-  // Unread family threads and group chats (the team chat and channels are left out: everyone talks there)
-  const unreadThreads = conversations
-    .filter((c) => c.unread > 0 && (c.kind === "direct" || c.kind === "group"))
-    .map((c) => ({ id: c.id, title: c.title, subtitle: c.subtitle, preview: c.lastMessagePreview, at: c.lastMessageAt }));
-
-  // Announcements from the last two weeks that asked for something and
-  // haven't heard back from everyone, counted the way the tracker does
-  const recentAsks = announcements.filter(
-    (a) => a.ask !== "none" && a.createdAt.slice(0, 10) >= addDays(today, -14)
-  );
-  const waiting = (
-    await Promise.all(
-      recentAsks.map(async (a) => {
-        const tracker = await getAnnouncementTracker(a.id, teamId, user.id);
-        return tracker && tracker.stats.awaiting > 0
-          ? { id: a.id, subject: a.subject, ask: a.ask, awaiting: tracker.stats.awaiting, total: tracker.stats.total }
-          : null;
-      })
-    )
-  ).filter((a) => a !== null);
-
-  const withEmail = new Set(families.flatMap((f) => f.kids.map((k) => k.id)));
-  const { households, notOnApp } = householdsOnApp(families);
-  const todo = {
-    unreadThreads,
-    waiting,
-    unmatched,
-    notJoined: notOnApp.length,
-    familyCount: households.length,
-    missingEmail: roster.filter((p) => !withEmail.has(p.id)).length,
-  };
-
-  return data({
-    team,
-    today,
-    upcomingGames,
-    plannedQuarters,
-    roster,
-    totalGames: gameCount?.count || 0,
-    schedule,
-    todo,
-  });
+  return data({ team, ...(await getTeamOverview(teamId, user)) });
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -441,61 +320,15 @@ type Todo = Route.ComponentProps["loaderData"]["todo"];
 // Everything waiting on the coach, each linking to where it gets done
 function NeedsYou({ base, todo, className }: { base: string; todo: Todo; className?: string }) {
   const w = useTeamWords();
-  const items: { key: string; icon: React.ReactNode; title: React.ReactNode; detail?: string; to: string }[] = [
-    ...todo.unreadThreads.slice(0, 4).map((c) => ({
-      key: `unread-${c.id}`,
-      icon: <ChatCircleDots size={18} weight="fill" className="text-primary" />,
-      title: <>New from {c.title}</>,
-      detail: c.preview ?? c.subtitle,
-      to: `${base}/messages/${c.id}`,
-    })),
-    ...(todo.unreadThreads.length > 4
-      ? [{
-          key: "unread-more",
-          icon: <ChatCircleDots size={18} className="text-primary" />,
-          title: <>{todo.unreadThreads.length - 4} more unread</>,
-          to: `${base}/messages?filter=unread`,
-        }]
-      : []),
-    ...todo.waiting.map((a) => ({
-      key: `ann-${a.id}`,
-      icon: <Megaphone size={18} weight="fill" className="text-primary" />,
-      title: <>{a.subject}</>,
-      detail: `${a.awaiting} of ${a.total} ${a.total === 1 ? `${w.family} hasn't` : `${w.families} haven't`} ${a.ask === "ack" ? "said Got it" : "replied"}`,
-      to: `${base}/announcements/${a.id}`,
-    })),
-    ...(todo.unmatched > 0
-      ? [{
-          key: "unmatched",
-          icon: <EnvelopeSimple size={18} weight="fill" className="text-warning" />,
-          title: <>{todo.unmatched} {todo.unmatched === 1 ? "email" : "emails"} to sort</>,
-          detail: "Came in by email from an address we don't know",
-          to: `${base}/messages`,
-        }]
-      : []),
-    ...(todo.notJoined > 0
-      ? [{
-          key: "invite",
-          icon: <UserPlus size={18} weight="bold" className="text-primary" />,
-          title: <>{todo.notJoined} of {todo.familyCount} {w.families} aren't on the app</>,
-          detail: "They get messages by email but can't RSVP",
-          to: `${base}/families`,
-        }]
-      : []),
-    ...(todo.missingEmail > 0
-      ? [{
-          key: "missing",
-          icon: <AddressBook size={18} className="text-muted" />,
-          title: (
-            <>
-              {todo.missingEmail} {todo.missingEmail === 1 ? "player has" : "players have"} {w.kind === "adult" ? "no email" : "no family email"}
-            </>
-          ),
-          detail: w.kind === "adult" ? "Add one so they get messages" : "Add one so their family gets messages",
-          to: `${base}/families`,
-        }]
-      : []),
-  ];
+  const icons: Record<NeedsYouKind, React.ReactNode> = {
+    unread: <ChatCircleDots size={18} weight="fill" className="text-primary" />,
+    moreUnread: <ChatCircleDots size={18} className="text-primary" />,
+    announcement: <Megaphone size={18} weight="fill" className="text-primary" />,
+    unmatched: <EnvelopeSimple size={18} weight="fill" className="text-warning" />,
+    invite: <UserPlus size={18} weight="bold" className="text-primary" />,
+    missingEmail: <AddressBook size={18} className="text-muted" />,
+  };
+  const items = needsYouItems(todo, w).map((item) => ({ ...item, icon: icons[item.kind], to: `${base}/${item.path}` }));
 
   return (
     <Card className={cx("p-5 sm:p-6", className)}>

@@ -181,6 +181,12 @@ struct APIClient: Sendable {
         try await send("family/conversations", method: "POST", body: ["teamId": teamId, "staffId": staffId], signedIn: true)
     }
 
+    // MARK: The coach side
+
+    func teamHome(_ teamId: String) async throws(APIFailure) -> TeamHome {
+        try await send("teams/\(teamId)/home", signedIn: true)
+    }
+
     // MARK: Group chats (messages.groups)
 
     func peopleToMessage(teamId: String) async throws(APIFailure) -> PeopleToMessage {

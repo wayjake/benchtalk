@@ -25,6 +25,7 @@ final class ContractTests: XCTestCase {
         "account": { try JSONDecoder.api.decode(Account.self, from: $0) },
         "family-household": { try JSONDecoder.api.decode(Households.self, from: $0) },
         "family-people": { try JSONDecoder.api.decode(PeopleToMessage.self, from: $0) },
+        "team-home": { try JSONDecoder.api.decode(TeamHome.self, from: $0) },
         "group-people": { try JSONDecoder.api.decode(ConversationPeople.self, from: $0) },
         "channel-people": { try JSONDecoder.api.decode(ConversationPeople.self, from: $0) },
         "push-test": { try JSONDecoder.api.decode(PushTestResult.self, from: $0) },

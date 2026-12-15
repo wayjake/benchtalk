@@ -60,6 +60,8 @@ struct RootView: View {
                         NothingYetView(me: me)
                     } else if model.side(for: me) == .family, model.isOn(.scheduleFamily) {
                         FamilyHome(me: me)
+                    } else if let team = model.staffTeam(for: me), model.isOn(.scheduleOverview) {
+                        CoachHome(me: me, team: team)
                     } else {
                         HomeView(me: me)
                     }

@@ -365,6 +365,13 @@ final class AppModel {
 
     private var lastSide: Side?
 
+    /// The team the coach side opens on: the one picked last while it's still
+    /// in /me's staff list, otherwise the first.
+    func staffTeam(for me: Me) -> StaffTeam? {
+        if case .staff(let code)? = lastPick, let team = me.staff.first(where: { $0.code == code }) { return team }
+        return me.staff.first
+    }
+
     /// The side and team picked last (Decision 3: the app remembers it).
     var lastPick: Pick? {
         get { defaults.string(forKey: Keys.lastPick).flatMap(Pick.init(rawValue:)) }

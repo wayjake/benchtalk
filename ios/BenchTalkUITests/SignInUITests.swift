@@ -89,29 +89,20 @@ final class SignInUITests: XCTestCase {
         password.typeText("Testing123")
         app.buttons["submit"].tap()
 
-        XCTAssertTrue(app.staticTexts["Hi, Sam"].waitForExistence(timeout: 10))
+        // A coach lands on their team's Home
+        XCTAssertTrue(app.otherElements["nextGame"].waitForExistence(timeout: 15) || app.staticTexts["Next game"].waitForExistence(timeout: 5))
         dismissSavePassword()
-        // A row reads as one button: "Riverside Rockets, U12 · 9v9 · Fall 2026 · Owner".
-        let team = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Riverside Rockets'")).firstMatch
-        XCTAssertTrue(team.exists)
+        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
         snapshot("04 Home, coach")
 
-        team.tap()
-        // iOS's save-password sheet can arrive late and swallow the tap
-        if !app.staticTexts["On its way"].waitForExistence(timeout: 5) {
-            dismissSavePassword()
-            team.tap()
-        }
-        XCTAssertTrue(app.staticTexts["On its way"].waitForExistence(timeout: 5))
-        snapshot("05 Team placeholder")
-        dismissSavePassword()
-        app.navigationBars.buttons.firstMatch.tap()
-
-        let signOut = app.buttons["signOut"]
-        XCTAssertTrue(signOut.waitForExistence(timeout: 5))
-        app.swipeUp()
+        // Signing out is in the menu
+        let menu = app.buttons["Menu"].firstMatch
+        XCTAssertTrue(appears(menu))
+        menu.tap()
+        let signOut = app.buttons["Sign out"]
+        XCTAssertTrue(appears(signOut))
         signOut.tap()
-        XCTAssertTrue(app.staticTexts["Sign in"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sign in"].waitForExistence(timeout: 10) || app.buttons["Get started"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testParentSignsInWithACode() {

@@ -12,6 +12,8 @@ import {
   type Client,
 } from "~/utils/api-client";
 import { errorFields, logEvent } from "~/utils/log.server";
+import { parseId } from "~/utils/ids";
+import { getTeamForUser } from "~/utils/team-access.server";
 
 // The versioned JSON API the native apps call (/api/v1/*). Contract and rules:
 // docs/api/v1/README.md. Differences from the web routes:
@@ -190,3 +192,16 @@ export async function revokeSession(sessionId: string) {
 }
 
 export const userJson = (u: ApiUser) => ({ id: u.id, email: u.email, name: u.name });
+
+/**
+ * The gate for every coach route: the team, if this person is on its staff
+ * (owner or an active team_members row, as the web checks). Families, staff
+ * of other teams and an id that isn't a team all get the same 404, so the
+ * answer never says whether a team exists.
+ */
+export async function requireApiStaff(userId: string, teamIdParam: string | undefined) {
+  const teamId = parseId(teamIdParam);
+  const access = teamId ? await getTeamForUser(teamId, userId) : null;
+  if (!access) throw apiError(404, "not_found", "That team isn't there, or you're not on its staff.");
+  return access;
+}

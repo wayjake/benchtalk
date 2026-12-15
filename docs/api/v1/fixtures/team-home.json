@@ -1,0 +1,101 @@
+{
+  "team": {
+    "id": "01a27b26-cb4d-700a-9c05-337dde4a8a23",
+    "code": "dz8waps",
+    "name": "Riverside Rockets",
+    "kind": "youth"
+  },
+  "words": {
+    "family": "family",
+    "families": "families"
+  },
+  "today": "2026-12-15",
+  "nextGame": {
+    "id": "01a27b26-cbd0-7046-9f99-2d97f1d0bfaf",
+    "opponent": "Canyon Comets",
+    "date": "2026-12-22",
+    "time": "09:00",
+    "field": "Lincoln Park Field 3",
+    "homeAway": "home",
+    "lineup": "Not started",
+    "plannedQuarters": [],
+    "rsvps": {
+      "yes": 0,
+      "no": 0,
+      "maybe": 0,
+      "none": 12
+    }
+  },
+  "laterGames": [],
+  "hasPastGames": true,
+  "comingUp": [
+    {
+      "key": "practice-01a27b26-cb8d-703a-93bb-e302cdb32f33",
+      "type": "practice",
+      "id": "01a27b26-cb8d-703a-93bb-e302cdb32f33",
+      "title": "Practice",
+      "date": "2026-12-15",
+      "time": "17:30",
+      "endTime": "19:00",
+      "location": "Lincoln Park Field 1",
+      "rsvps": {
+        "yes": 0,
+        "no": 0,
+        "maybe": 0,
+        "none": 12
+      }
+    }
+  ],
+  "roster": [
+    {
+      "id": "01a27b26-cb52-7011-a123-79b99bbea3ce",
+      "name": "Ava Lopez",
+      "jerseyNumber": 4,
+      "photo": null
+    },
+    {
+      "id": "01a27b26-cb6f-7029-bae6-a03dda05447a",
+      "name": "Chloe Nguyen",
+      "jerseyNumber": 2,
+      "photo": null
+    },
+    {
+      "id": "01a27b26-cb78-700c-942a-3fc5f2cd7dc6",
+      "name": "Emma Lindqvist",
+      "jerseyNumber": 5,
+      "photo": null
+    },
+    {
+      "id": "01a27b26-cb75-707a-a8cd-4a769a71b727",
+      "name": "Grace Okafor",
+      "jerseyNumber": 10,
+      "photo": null
+    }
+  ],
+  "needsYou": [
+    {
+      "key": "unread-01a27b26-cbf7-703f-b932-ad1e965006e9",
+      "kind": "unread",
+      "title": "New from Jordan Kim",
+      "detail": "Also, is she still in goal for a quarter on Saturday? She's been practicing in the backyard 😄",
+      "id": "01a27b26-cbf7-703f-b932-ad1e965006e9",
+      "webPath": "/dashboard/team/dz8waps/messages/01a27b26-cbf7-703f-b932-ad1e965006e9"
+    },
+    {
+      "key": "ann-01a27b26-cc23-7043-a1ea-f6f67bd035fa",
+      "kind": "announcement",
+      "title": "Winter Kickoff Cup: schedule and what to bring",
+      "detail": "6 of 11 families haven't said Got it",
+      "id": "01a27b26-cc23-7043-a1ea-f6f67bd035fa",
+      "webPath": "/dashboard/team/dz8waps/announcements/01a27b26-cc23-7043-a1ea-f6f67bd035fa"
+    },
+    {
+      "key": "invite",
+      "kind": "invite",
+      "title": "2 of 11 families aren't on the app",
+      "detail": "They get messages by email but can't RSVP",
+      "id": null,
+      "webPath": "/dashboard/team/dz8waps/families"
+    }
+  ]
+}
