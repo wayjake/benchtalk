@@ -1,0 +1,26 @@
+{
+  "open": true,
+  "families": [
+    {
+      "key": "maria.lopez@example.com",
+      "label": "Lopez (Ava, Ruby)",
+      "waitingNames": [
+        "Ruby"
+      ],
+      "onApp": true
+    },
+    {
+      "key": "johan.l@example.com",
+      "label": "Lindqvist (Emma)",
+      "waitingNames": [
+        "Emma"
+      ],
+      "onApp": false
+    }
+  ],
+  "unreachable": [],
+  "subject": "Can you make the game vs Canyon Comets on Tue, Dec 22?",
+  "body": "Hi everyone,\n\nWe haven't heard whether you can make the game vs Canyon Comets on Tue, Dec 22 at 9:00 AM. Arrive by 8:15 AM.\n\nOpen your schedule in the BenchTalk app and tap Yes, No or Maybe so the coaches can plan.",
+  "emailConfigured": false,
+  "testMode": true
+}

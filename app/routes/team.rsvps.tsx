@@ -2,26 +2,18 @@ import type { Route } from "./+types/team.rsvps";
 import { Link, data, useSearchParams } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import { getEventRsvps, getTeamEvent, getTeamPlayers, setRsvp } from "~/utils/schedule.server";
-import { getUserNames } from "~/utils/family.server";
-import { db, guardians } from "~/db";
-import { and, eq } from "drizzle-orm";
-import { grantsAccess } from "~/utils/access-filters.server";
-import { isRsvpStatus, RSVP_LABELS, type RsvpStatus, type ScheduleEvent } from "~/utils/schedule";
-import { formatGameDate, formatGameTime, formatTimeRange, todayISO } from "~/utils/dates";
+import { getTeamEvent } from "~/utils/schedule.server";
+import { RSVP_LABELS, type RsvpStatus } from "~/utils/schedule";
+import { formatGameDate, formatGameTime, formatTimeRange } from "~/utils/dates";
 import { RsvpButtons } from "~/components/RsvpButtons";
 import { Alert, Badge, Card, Page, PageHeader, PlayerAvatar, buttonClass, cx } from "~/components/ui";
 import { BellRinging } from "@phosphor-icons/react";
 import { navMotion } from "~/utils/nav-motion";
-import { teamIdFromCode, teamKindById } from "~/utils/team-access.server";
-import { teamWords } from "~/utils/team-words";
+import { teamIdFromCode } from "~/utils/team-access.server";
 import { useTeamWords } from "~/hooks/useTeamWords";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
-import { arrivePhrase } from "~/utils/arrival";
-import { getTeamStaff } from "~/utils/team-access.server";
-import { addJob, alertAssigned, askForVolunteers, deleteJob, getJob, getSignup, jobsByEvent, releaseSpot, remindHolders, takeSpot, teamFamilies, updateJob } from "~/utils/jobs.server";
-import { readJobForm } from "~/utils/jobs";
+import { loadStaffEvent, staffEventAction } from "~/utils/staff-event.server";
 import { StaffEventJobs } from "~/components/EventJobs";
 
 async function load(request: Request, params: { teamCode: string; eventType: string; eventId: string }) {
@@ -35,121 +27,15 @@ async function load(request: Request, params: { teamCode: string; eventType: str
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { teamId, event } = await load(request, params);
-  const players = await getTeamPlayers(teamId, { on: event.date });
-  const answers = await getEventRsvps(event.type, event.id);
-  const names = await getUserNames([...new Set(answers.map((a) => a.respondedBy))]);
-  const linked = new Set(
-    (await db.select({ playerId: guardians.playerId }).from(guardians).where(and(eq(guardians.teamId, teamId), grantsAccess()))).map((g) => g.playerId)
-  );
-
-  const families = await teamFamilies([teamId]);
-  // Families on the team that day (a guest's only up to their last day)
-  const onTeam = new Set(players.map((p) => p.id));
-  const familyOptions = [...new Map([...families.values()].filter((f) => f.playerIds.some((id) => onTeam.has(id))).map((f) => [f.key, f])).values()]
-    .sort((a, b) => a.label.localeCompare(b.label))
-    .map((f) => ({ value: `player:${f.playerIds[0]}`, label: f.label, playerIds: f.playerIds }));
-  const staffOptions = (await getTeamStaff(teamId)).map((m) => ({ value: `staff:${m.userId}`, label: m.name || m.email.split("@")[0], userId: m.userId }));
-
-  return data({
-    event,
-    jobs: (await jobsByEvent([teamId], families))[event.key] ?? [],
-    familyOptions,
-    staffOptions,
-    today: todayISO(),
-    players: players.map((p) => {
-      const a = answers.find((x) => x.playerId === p.id);
-      return {
-        ...p,
-        status: (a?.status ?? null) as RsvpStatus | null,
-        note: a?.note ?? null,
-        respondedBy: a ? names.get(a.respondedBy) ?? null : null,
-        familyLinked: linked.has(p.id),
-      };
-    }),
-  });
+  return data(await loadStaffEvent(teamId, event));
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { user, teamId, event } = await load(request, params);
   const formData = await request.formData();
   const intent = formData.get("_action");
-
-  if (intent === "rsvp") {
-    const playerId = parseId(formData.get("playerId"));
-    const status = formData.get("status");
-    const players = await getTeamPlayers(teamId, { on: event.date });
-    if (!playerId || !players.some((p) => p.id === playerId) || !isRsvpStatus(status)) {
-      return data({ error: "Can't RSVP for that player" }, { status: 400 });
-    }
-    await setRsvp({ teamId, playerId, eventType: event.type, eventId: event.id, status, respondedBy: user.id });
-    return data({ ok: true });
-  }
-
-  if (typeof intent === "string" && JOB_INTENTS.has(intent)) return jobAction(intent, formData, user.id, teamId, event);
-
-  return data({ error: "Unknown action" }, { status: 400 });
-}
-
-const JOB_INTENTS = new Set(["addJob", "editJob", "deleteJob", "assign", "unassign", "remindJob", "askJob"]);
-
-// Staff managing an event's jobs. Past events can still be corrected, so the
-// season's record stays right; only reminders need the event to be ahead.
-async function jobAction(intent: string, formData: FormData, userId: string, teamId: string, event: ScheduleEvent) {
-  if (intent === "addJob") {
-    const parsed = readJobForm(formData);
-    if ("error" in parsed) return data({ error: parsed.error }, { status: 400 });
-    await addJob(teamId, event, parsed.values, userId);
-    return data({ ok: true });
-  }
-
-  if (intent === "unassign") {
-    const found = await getSignup(parseId(formData.get("signupId")));
-    if (!found || found.job.teamId !== teamId || found.job.eventId !== event.id) return data({ error: "Already off it." }, { status: 400 });
-    await releaseSpot(found.signup.id);
-    return data({ ok: true });
-  }
-
-  const job = await getJob(teamId, parseId(formData.get("jobId")));
-  if (!job || job.eventType !== event.type || job.eventId !== event.id) return data({ error: "That job is gone." }, { status: 404 });
-  const upcoming = !event.cancelled && event.date >= todayISO();
-
-  if (intent === "editJob") {
-    const parsed = readJobForm(formData);
-    if ("error" in parsed) return data({ error: parsed.error }, { status: 400 });
-    await updateJob(job, parsed.values);
-    return data({ ok: true });
-  }
-  if (intent === "deleteJob") {
-    await deleteJob(job);
-    return data({ ok: true });
-  }
-
-  const families = await teamFamilies([teamId]);
-  if (intent === "assign") {
-    const [kind, rawId] = String(formData.get("who") ?? "").split(":");
-    const id = parseId(rawId);
-    if (kind === "player" && id && families.has(id)) {
-      const family = families.get(id)!;
-      if (!(await takeSpot(job, { family, playerId: id }, userId, "coach"))) return data({ error: "It's full, or they're already on it." }, { status: 409 });
-      if (upcoming) await alertAssigned(job, event, family);
-      return data({ ok: true });
-    }
-    if (kind === "staff" && id && (await getTeamStaff(teamId)).some((m) => m.userId === id)) {
-      if (!(await takeSpot(job, { userId: id }, userId, "coach"))) return data({ error: "It's full, or they're already on it." }, { status: 409 });
-      return data({ ok: true });
-    }
-    return data({ error: "Pick a family or someone on staff." }, { status: 400 });
-  }
-
-  if (!upcoming) return data({ error: "This event is over or cancelled." }, { status: 400 });
-  if (intent === "remindJob") {
-    const reached = await remindHolders(job, event, families);
-    return data({ message: reached === 0 ? "No one to remind: nobody on it has joined the app yet." : `Reminded ${reached} ${reached === 1 ? "person" : "people"}.` });
-  }
-  const asked = await askForVolunteers(job, event, families);
-  const w = teamWords(await teamKindById(teamId));
-  const asker = w.kind === "adult" ? ["player", "players"] : ["parent", "parents"];
-  return data({ message: asked === 0 ? `No one to ask: no other ${w.families} have joined the app yet.` : `Asked ${asked} ${asked === 1 ? asker[0] : asker[1]}.` });
+  const result = await staffEventAction(typeof intent === "string" ? intent : "", formData, user.id, teamId, event);
+  return "error" in result ? data({ error: result.error }, { status: result.status }) : data(result);
 }
 
 export function meta({}: Route.MetaArgs) {

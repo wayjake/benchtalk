@@ -26,8 +26,13 @@ struct CoachHome: View {
                     .id(team.id)
             }
             Tab("Schedule", systemImage: "calendar", value: CoachTab.schedule) {
-                CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Schedule", systemImage: "calendar", path: "games",
-                            message: "Adding and editing games, practices and tournaments, the event page and lineups are coming to the app next. Until then, they're on the web.")
+                if app.isOn(.scheduleEvent) {
+                    CoachScheduleView(me: me, team: team, switchTeam: switchTeam)
+                        .id(team.id)
+                } else {
+                    CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Schedule", systemImage: "calendar", path: "games",
+                                message: "Who's coming, the jobs on each event, and adding and editing games and practices are coming to the app. Until then, they're on the web.")
+                }
             }
             Tab("Messages", systemImage: "bubble.left", value: CoachTab.messages) {
                 CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Messages", systemImage: "bubble.left", path: "messages",
@@ -53,6 +58,17 @@ struct CoachHome: View {
     /// Nil with one team: nothing to switch to
     private var switchTeam: (() -> Void)? {
         me.staff.count > 1 && app.isOn(.accountTeams) ? { switching = true } : nil
+    }
+}
+
+extension AppModel {
+    /// A same-site path from the API ("/dashboard/team/…?filter=unread") on the web.
+    func webURL(_ path: String) -> URL? {
+        guard var parts = URLComponents(url: client.apiBase, resolvingAgainstBaseURL: false),
+              let target = URLComponents(string: path) else { return nil }
+        parts.path = target.path
+        parts.query = target.query
+        return parts.url
     }
 }
 

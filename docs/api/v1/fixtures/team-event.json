@@ -1,0 +1,82 @@
+{
+  "today": "2026-12-15",
+  "event": {
+    "key": "game-01a27bbc-74a1-7015-ad4e-ceec79492624",
+    "type": "game",
+    "id": "01a27bbc-74a1-7015-ad4e-ceec79492624",
+    "date": "2026-12-22",
+    "time": "09:00",
+    "endTime": null,
+    "title": "vs Canyon Comets",
+    "location": "Lincoln Park Field 3",
+    "homeAway": "home",
+    "arriveBy": "08:15",
+    "cancelled": false,
+    "notes": "Wear the blue home kit.",
+    "tournament": null
+  },
+  "canAnswer": true,
+  "canRemindJobs": true,
+  "rsvps": {
+    "yes": 1,
+    "no": 0,
+    "maybe": 1,
+    "none": 10
+  },
+  "players": [
+    {
+      "id": "01a27bbc-7443-7019-af8a-8aebad596291",
+      "name": "Ava Lopez",
+      "jerseyNumber": 4,
+      "status": "yes",
+      "answeredBy": "Sam Ortega",
+      "onApp": true
+    },
+    {
+      "id": "01a27bbc-7454-7005-8dfb-c6b56424caa6",
+      "name": "Chloe Nguyen",
+      "jerseyNumber": 2,
+      "status": "maybe",
+      "answeredBy": "Sam Ortega",
+      "onApp": true
+    },
+    {
+      "id": "01a27bbc-745c-7019-bf1b-5afd6fb65c9a",
+      "name": "Emma Lindqvist",
+      "jerseyNumber": 5,
+      "status": null,
+      "answeredBy": null,
+      "onApp": false
+    }
+  ],
+  "jobs": [
+    {
+      "id": "01a27bbc-74a2-7020-acf3-38fc5a256868",
+      "title": "Halftime snacks",
+      "details": "Orange slices and water. Nut-free please.",
+      "timing": "during",
+      "mode": "volunteer",
+      "spots": 1,
+      "openSpots": 1,
+      "holders": []
+    }
+  ],
+  "assignable": [
+    {
+      "key": "player:01a27bbc-7443-7019-af8a-8aebad596291",
+      "kind": "family",
+      "label": "Ava & Ruby's family"
+    },
+    {
+      "key": "player:01a27bbc-7454-7005-8dfb-c6b56424caa6",
+      "kind": "family",
+      "label": "Chloe's family"
+    },
+    {
+      "key": "staff:01a27bbc-7438-7054-8d51-ea18e56c528b",
+      "kind": "staff",
+      "label": "Sam Ortega"
+    }
+  ],
+  "webPath": "/dashboard/team/8tgddrr/rsvps/game/01a27bbc-74a1-7015-ad4e-ceec79492624"
+}
