@@ -1,0 +1,57 @@
+{
+  "kind": "group",
+  "name": "Field day crew",
+  "members": [
+    {
+      "id": "01a27ae5-f5f5-707c-8295-f550b439b8c4",
+      "userId": "01a27ae5-b819-7059-b384-d8328f67cc4a",
+      "name": "Maria Lopez",
+      "detail": "Ava & Ruby's family",
+      "role": null,
+      "pending": false,
+      "you": true,
+      "organizer": true
+    },
+    {
+      "id": "01a27ae6-6c6c-705b-b112-d96889a04f1c",
+      "userId": "01a27ae5-b81c-7077-8c9e-74606b22ff54",
+      "name": "Lin Chen",
+      "detail": "Harper's family",
+      "role": null,
+      "pending": false,
+      "you": false,
+      "organizer": false
+    }
+  ],
+  "canManage": true,
+  "canLeave": true,
+  "addable": [
+    {
+      "key": "u:01a27ae5-b810-7007-ab6b-35de44f24016",
+      "kind": "staff",
+      "name": "Sam Ortega",
+      "detail": "",
+      "role": "coach",
+      "onApp": true,
+      "player": false
+    },
+    {
+      "key": "u:01a27ae5-b812-7060-b8c1-b6829b93c783",
+      "kind": "staff",
+      "name": "Priya Nair",
+      "detail": "",
+      "role": "assistant-coach",
+      "onApp": true,
+      "player": false
+    },
+    {
+      "key": "u:01a27ae5-b813-7037-8197-9bf7408c62f3",
+      "kind": "staff",
+      "name": "Dana Wells",
+      "detail": "",
+      "role": "team-manager",
+      "onApp": true,
+      "player": false
+    }
+  ]
+}

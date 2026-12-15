@@ -15,6 +15,7 @@ struct ThreadView: View {
     @State private var reporting: Message?
     @State private var reported: Message?
     @State private var deleting: Message?
+    @State private var showingPeople = false
     @FocusState private var composing: Bool
 
     /// How often an open thread looks for new messages (no realtime yet).
@@ -32,6 +33,31 @@ struct ThreadView: View {
         .navigationTitle(scope == .conversation ? model?.header?.title ?? "" : "Thread")
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if scope == .conversation, let kind = model?.header?.kind, kind == .group || kind == .channel {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingPeople = true
+                    } label: {
+                        Image(systemName: kind == .group ? "person.2" : "info.circle")
+                    }
+                    .accessibilityLabel(kind == .group ? "People in this group" : "About this channel")
+                    .accessibilityIdentifier("conversationPeople")
+                }
+            }
+        }
+        .sheet(isPresented: $showingPeople) {
+            PeopleSheet(conversationId: conversationId) {
+                Task { await model?.load() }
+            } left: {
+                close()
+            }
+        }
+        .alert("You're not in this conversation anymore", isPresented: Binding(get: { model?.gone == true }, set: { _ in })) {
+            Button("OK") { close() }
+        } message: {
+            Text("You left it, or someone took you out of it.")
+        }
         .task {
             if model == nil { model = ThreadModel(app: app, conversationId: conversationId, scope: scope) }
             await model?.load()
@@ -46,6 +72,11 @@ struct ThreadView: View {
                 await model?.load()
             }
         }
+    }
+
+    /// Back to the list
+    private func close() {
+        if !path.isEmpty { path.removeLast() }
     }
 
     private var subtitle: String {

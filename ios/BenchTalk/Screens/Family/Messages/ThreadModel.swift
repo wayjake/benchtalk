@@ -27,6 +27,9 @@ final class ThreadModel {
     /// Who has read how far, for the ticks and "Seen by"; none on a replies screen
     private(set) var receipts: ReadReceipts?
     private(set) var loadError: String?
+    /// The conversation stopped answering after it had loaded: you left it, or
+    /// were taken out of a group, on another device. The thread closes.
+    private(set) var gone = false
     private(set) var loading = false
     private(set) var loadingOlder = false
     /// Messages on their way, or that didn't go out.
@@ -93,6 +96,7 @@ final class ThreadModel {
             }
         } catch {
             if header == nil { loadError = error.message }
+            else if error.code == .notFound { gone = true }
         }
     }
 

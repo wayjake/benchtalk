@@ -15,6 +15,12 @@ struct MessagesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
     @State private var path: [MessagesRoute] = []
+    @State private var composing = false
+
+    private var teams: [NewMessageView.Team] {
+        var seen = Set<String>()
+        return me.family.compactMap { kid in seen.insert(kid.teamId).inserted ? NewMessageView.Team(id: kid.teamId, name: kid.teamName) : nil }
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -23,7 +29,23 @@ struct MessagesView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Lockup(tile: 32).fixedSize() }
                         .sharedBackgroundVisibility(.hidden)
+                    if app.isOn(.messagesGroups), !teams.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                composing = true
+                            } label: {
+                                Image(systemName: "square.and.pencil")
+                            }
+                            .accessibilityLabel("New message")
+                            .accessibilityIdentifier("newMessage")
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) { AccountMenu(me: me) }
+                }
+                .sheet(isPresented: $composing) {
+                    NewMessageView(teams: teams) { id in
+                        path = [.conversation(id)]
+                    }
                 }
                 .navigationDestination(for: MessagesRoute.self) { route in
                     switch route {

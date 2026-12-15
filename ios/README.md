@@ -49,8 +49,9 @@ xcodebuild test -project BenchTalk.xcodeproj -scheme BenchTalk -destination "$DE
 # UI tests sign in for real: they need a dev server with the demo team (scripts/demo/README.md)
 # and, for PushUITests, the APNs key in the worktree's .env (APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY: see
 # .env.example). The simulator gets real sandbox tokens, so the test push really goes through Apple.
+# Without the key the send-a-test step skips itself.
 # and Resend blanked, as above. They change the demo data (RSVPs, a job, Got it, a sent message,
-# a report, a deleted account), so reseed the demo team (npx tsx scripts/demo/seed.ts, on a worktree's own database)
+# a report, a deleted account, a group chat), so reseed the demo team (npx tsx scripts/demo/seed.ts, on a worktree's own database)
 # before running them again.
 # Posting (ComposeUITests) picks the demo photo and video in the real photo picker and uploads them
 # to UploadThing for real (UPLOADTHING_TOKEN in the worktree's .env); each test deletes what it
