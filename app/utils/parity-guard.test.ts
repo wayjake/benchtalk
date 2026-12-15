@@ -91,6 +91,7 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.jobs.spots.signup.ts": ["schedule.jobs"],
   "routes/api.v1.family.conversations.ts": ["messages.inbox", "messages.groups"],
   "routes/api.v1.family.people.ts": ["messages.groups"],
+  "routes/api.v1.teams.home.ts": ["schedule.overview"],
   "routes/api.v1.conversations.messages.ts": ["messages.thread"],
   "routes/api.v1.conversations.message.ts": ["messages.thread"],
   "routes/api.v1.conversations.replies.ts": ["messages.reactions"],

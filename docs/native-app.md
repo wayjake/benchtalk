@@ -31,13 +31,14 @@ Sources:
 
 4. **Which side ships first.** **Decided 2026-12-08:** the family side first. Families are phone-first and already live in the installed web app (the UX flows call the phone build "the product for them"); coaches work on a laptop and can keep using the web while their side is built. The other order also works, because Phase 0 serves both.
 
-5. **Coach navigation.** **Decide.** The web has 9 coach tabs; an iPhone tab bar holds 5. Proposal: **Home · Schedule · Messages · Finances · Team**.
+5. **Coach navigation.** **Decided 2026-12-15:** **Home · Schedule · Messages · Finances · Team** (the web has 9 coach tabs; an iPhone tab bar holds 5).
    - Home is the Overview with Needs you.
    - Schedule holds games, practices and tournaments, the event page, lineups and Game day.
    - Messages has Announcements as a second segment, as on the web.
    - Team is a list: Roster, Families, Tasks, Jobs by family, Feed, Team settings, each with its badge.
    - The team name at the top opens the team switcher (Slack's workspace sheet).
-   - The alternative puts Tasks or Feed in the tab bar and Finances under Team. That suits a team that doesn't handle money.
+   - Not chosen: Tasks or Feed in the tab bar with Finances under Team.
+   - Built in 0.14.0 (`CoachHome`): Home is in the app; the other tabs and the Team list open the web until their loops land.
 
 6. **Family navigation.** **Decided 2026-12-08:** **Schedule · Messages · Feed · To do · Finances**. Settings moves to the avatar, matching the coach side. With kids on several teams, the lists merge every team, as the web does.
 
@@ -191,12 +192,12 @@ One loop is one group below, in its own worktree: the v1 API (pure JSON module w
 3. ~~Family Finances, with I sent a payment~~ (`finances.family`): iOS 0.6.0.
 4. ~~Feed~~: view (`feed.view`) iOS 0.7.0, post (`feed.post`) iOS 0.8.0. Taking a photo or video with the camera from the composer is still web only.
 5. Family odds and ends, one PR each: ~~household~~ (`roster.household`, iOS 0.11.0), ~~invite links~~ (`auth.join-invite`, iOS 0.10.0), ~~read receipts~~ (`messages.thread`, iOS 0.12.0; Mark unread is staff only on the web and comes with the coach side), ~~group chats~~ (`messages.groups`, iOS 0.13.0: New message, the group's people, rename, add, remove and leave; a channel's topic and members with Leave, though `messages.channels` stays planned until staff can make and manage them on the coach side).
-6. The coach side, Phases 2 and 3 below, once Decision 5 is settled.
+6. The coach side, Phase 2, one PR each: ~~Home and switching teams~~ (`schedule.overview`, `account.teams`, iOS 0.14.0), then Schedule with the event page, Messages with Announcements, Roster and Families, Tasks, and Finances' Payments to confirm. Then Phase 3. Before coach Messages: `/api/v1/conversations/:id/people` treats everyone as a family (`side: "parent"`), so staff need their own side there; and check what the v1 send route does about emailing families not on the app (the web's "Send by email" tick, `familyDelivery`) before any coach can type in the app.
 
-**Waiting on the user, not blocking loops 2 to 5:** Decision 5 (coach navigation) for loop 6; publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.
+**Waiting on the user:** publishing the legal pages for `account.legal` (the app already shows `/config`'s links in the account menu); Decision 9 (realtime) stays open, and the app polls.
 
 ### Also
 
 1. iOS: the Apple side is set up (bundle id, signing team, APNs key, App Store Connect record). A bank account in App Store Connect is only needed for paid apps or in-app purchases.
-2. Settle Decision 5 (coach navigation) before Phase 2.
+2. ~~Settle Decision 5 (coach navigation) before Phase 2.~~ Decided 2026-12-15.
 3. Jake: the items under "Waiting on Jake" above, before the first TestFlight build goes to review.

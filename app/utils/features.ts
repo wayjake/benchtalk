@@ -73,7 +73,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "auth.signup", name: "Coach sign-up and first team", area: "account", who: "staff", screens: ["entry-03-signup"], web: "live", ios: planned, android: planned },
   { id: "auth.join-invite", name: "Join from a family invite (opens the app from the email)", area: "account", who: "family", screens: ["entry-04-join-invite"], web: "live", ios: { status: "beta", since: "0.10.0", note: "Universal Links claim /join/* (and /app/sign-in/*, auth.email-link); pay, Got it and to-do links still open the web" }, android: planned },
   { id: "account.sides", name: "Switch between coach and family", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
-  { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: planned, android: planned },
+  { id: "account.teams", name: "Switch teams", area: "account", who: "staff", screens: [], web: "live", ios: { status: "beta", since: "0.14.0" }, android: planned },
   { id: "account.settings", name: "Account settings: name, notifications, calendar", area: "account", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned },
   { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned, storeRequired: true },
   { id: "account.legal", name: "Privacy policy, terms and support links", area: "account", who: "both", screens: [], web: "planned", ios: planned, android: planned, storeRequired: true },
@@ -82,7 +82,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "account.tours", name: "Guided tours and Help", area: "account", who: "staff", screens: [], web: "live", ios: webOnly("Native screens teach in place instead"), android: webOnly("Native screens teach in place instead") },
 
   // Schedule, RSVPs, jobs
-  { id: "schedule.overview", name: "Team overview: next game, two weeks ahead, Needs you", area: "schedule", who: "staff", screens: ["coach-01-overview"], web: "live", ios: planned, android: planned },
+  { id: "schedule.overview", name: "Team overview: next game, two weeks ahead, Needs you", area: "schedule", who: "staff", screens: ["coach-01-overview"], web: "live", ios: { status: "beta", since: "0.14.0", note: "Needs you rows open on the web until their screens are in the app" }, android: planned },
   { id: "schedule.staff", name: "Schedule: add and edit games, practices, tournaments", area: "schedule", who: "staff", screens: ["coach-02-schedule", "coach-06-tournament"], web: "live", ios: planned, android: planned },
   { id: "schedule.family", name: "Family schedule with arrive-by times and changes marked", area: "schedule", who: "family", screens: ["family-01-schedule"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "schedule.rsvp", name: "RSVP per kid (Going, Maybe, Can't go)", area: "schedule", who: "both", screens: ["family-01-schedule", "coach-03-event"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },

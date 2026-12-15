@@ -367,6 +367,19 @@ The team's staff and BenchTalk are told. After a report, offer to block the pers
 
 Every endpoint that posts text refuses slurs and sexually explicit words with `400`, with a `message` to show as is. That covers messages (`POST /conversations/:id/messages`) and feed comments (`POST /feed/posts/:postId/comments`), and captions once posting comes to the API.
 
+### The coach side (signed in, staff)
+
+Every coach route is `/teams/:teamId/...`, with the team's id from `/me`'s `staff`. It answers `404 not_found` for anyone not on that team's staff (the owner or an active staff member), families included, and for an id that isn't a team, so the answer never says whether a team exists.
+
+#### `GET /teams/:teamId/home`
+
+→ `200 { "team", "words", "today", "nextGame", "laterGames", "hasPastGames", "comingUp", "roster", "needsYou" }`: the team's Home, as the web's overview shows it. Fixture: `team-home.json`.
+- `team` is `{ "id", "code", "name", "kind" }`; `words` has `family` and `families` for the team's kind ("player" and "players" on an adult team).
+- `nextGame` (or null) is `{ "id", "opponent", "date", "time", "field", "homeAway", "lineup", "plannedQuarters", "rsvps" }`: `lineup` is "Ready", "Not started" or "2 of 4 quarters", `plannedQuarters` which quarters have players on the field, `rsvps` `{ "yes", "no", "maybe", "none" }`. `opponent` can be null. `laterGames` are the next few after it, without those three.
+- `comingUp` is the next two weeks of games and practices (not cancelled, the next game left out), each `{ "key", "type", "id", "title", "date", "time", "endTime", "location", "rsvps" }`.
+- `roster` is the current players, `{ "id", "name", "jerseyNumber" }`.
+- `needsYou` is what's waiting on this staff member, in order, each `{ "key", "kind", "title", "detail", "id", "webPath" }`. `kind` is `unread` (a family thread or group with unread messages; `id` is the conversation), `moreUnread`, `announcement` (asked for something and hasn't heard from everyone; `id` is the announcement), `unmatched` (emails to sort), `invite` (families not on the app) or `missingEmail`; show an unknown kind with its title. `webPath` opens the same thing on the web, for what the app doesn't have yet.
+
 ## Tokens
 
 - `bt1_` plus 43 URL-safe characters. Keep it in the Keychain (iOS) or the Keystore (Android), never in user defaults or logs.

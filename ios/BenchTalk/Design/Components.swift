@@ -268,6 +268,7 @@ struct ScreenGround: View {
 struct InitialsTile: View {
     let name: String
     var round = false
+    var size: CGFloat = 44
 
     var initials: String {
         let words = name.split(separator: " ").filter { $0.first?.isLetter == true }
@@ -276,14 +277,14 @@ struct InitialsTile: View {
 
     var body: some View {
         Text(initials)
-            .font(.btLabel)
+            .font(size < 40 ? .btCaption : .btLabel)
             .foregroundStyle(round ? Palette.onPrimary : Palette.primaryInk)
-            .frame(width: 44, height: 44)
+            .frame(width: size, height: size)
             .background {
                 if round {
                     Circle().fill(LinearGradient(colors: [Palette.pitch, Palette.pitchDark], startPoint: .topLeading, endPoint: .bottomTrailing))
                 } else {
-                    RoundedRectangle(cornerRadius: 12).fill(Palette.primarySoft)
+                    RoundedRectangle(cornerRadius: size * 0.27).fill(Palette.primarySoft)
                 }
             }
             .accessibilityHidden(true)

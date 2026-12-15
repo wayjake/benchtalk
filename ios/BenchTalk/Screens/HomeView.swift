@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Signed in, until the coach side is built: where to start, from /me.
-/// "Coaching" lists the teams in `staff` (each opens a placeholder until
-/// Phase 2), "Your family" the kids in `family`, which open the family side.
+/// Signed in, while the coach side or the family side is switched off
+/// (/config): where to start, from /me. "Coaching" lists the teams in `staff`,
+/// "Your family" the kids in `family`. Staff normally land on CoachHome.
 struct HomeView: View {
     let me: Me
     @Environment(AppModel.self) private var model
@@ -282,8 +282,8 @@ struct UpdateAvailableCard: View {
     }
 }
 
-/// Where a pick will lead. Until that side is built it says so and opens the
-/// same place on the web, and the app remembers the pick for next time.
+/// Where a pick leads while that side is switched off (/config): it says so
+/// and opens the same place on the web, and the app remembers the pick.
 struct PickedView: View {
     let pick: Pick
     let me: Me

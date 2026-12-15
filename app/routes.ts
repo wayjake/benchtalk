@@ -51,6 +51,7 @@ export default [
   route("api/v1/jobs/:jobId/spots/:signupId", "routes/api.v1.jobs.spots.signup.ts"),
   route("api/v1/family/conversations", "routes/api.v1.family.conversations.ts"),
   route("api/v1/family/people", "routes/api.v1.family.people.ts"),
+  route("api/v1/teams/:teamId/home", "routes/api.v1.teams.home.ts"),
   route("api/v1/conversations/:conversationId/messages", "routes/api.v1.conversations.messages.ts"),
   route("api/v1/conversations/:conversationId/messages/:messageId", "routes/api.v1.conversations.message.ts"),
   route("api/v1/conversations/:conversationId/messages/:messageId/replies", "routes/api.v1.conversations.replies.ts"),
