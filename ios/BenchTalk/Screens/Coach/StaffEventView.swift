@@ -81,7 +81,7 @@ struct StaffEventView: View {
                             .accessibilityIdentifier("eventNotice")
                     }
                     if let actionError { ErrorBanner(message: actionError) }
-                    jobs(page)
+                    if app.isOn(.scheduleJobs) { jobs(page) }
                     coming(page)
                 }
                 .padding(.horizontal, 16)
@@ -141,7 +141,7 @@ struct StaffEventView: View {
                     Text(holder.label).font(.btSmall).foregroundStyle(Palette.ink)
                     Spacer()
                     Button { removing = (job, holder) } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.subtle).frame(width: 44, height: 32)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.subtle).frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Take \(holder.label) off \(job.title)")
                     .disabled(busy != nil)
@@ -153,7 +153,6 @@ struct StaffEventView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .accessibilityIdentifier("job")
     }
 
     private func jobMenu(_ job: StaffEvent.Job, _ page: StaffEvent) -> some View {

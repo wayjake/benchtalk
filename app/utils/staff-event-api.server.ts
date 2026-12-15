@@ -33,14 +33,19 @@ export const JobBody = z.object({
 
 const CODES = { 400: "bad_request", 404: "not_found", 409: "conflict" } as const;
 
+type Fields = Record<string, unknown>;
+
 /**
  * Runs one of the web event page's actions (staffEventAction) with the app's
  * JSON fields, then answers with the event page, plus `message` when the
- * action has one to show (reminders).
+ * action has one to show (reminders). `fields` can read the body: it runs
+ * after the sign-in and staff checks, so a bad body never answers before them.
  */
-export async function runStaffEventAction(ctx: ApiContext, intent: string, fields: Record<string, unknown>, status = 200) {
+export async function runStaffEventAction(ctx: ApiContext, intent: string, fields: Fields | (() => Promise<Fields>), status = 200) {
   const { user, team, event } = await requireStaffEvent(ctx);
-  const form = { get: (name: string) => (fields[name] === undefined || fields[name] === null ? null : String(fields[name])) };
+  if (typeof fields === "function") fields = await fields();
+  const values = fields;
+  const form = { get: (name: string) => (values[name] === undefined || values[name] === null ? null : String(values[name])) };
   const result = await staffEventAction(intent, form, user.id, team.id, event);
   if ("error" in result) return apiError(result.status, CODES[result.status as keyof typeof CODES] ?? "bad_request", result.error);
   const body = await staffEventBody(team, event);

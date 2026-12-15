@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiError, apiRoute, readBody } from "~/utils/api.server";
-import { runStaffEventAction } from "~/utils/staff-event-api.server";
+import { requireStaffEvent, runStaffEventAction } from "~/utils/staff-event-api.server";
 
 // POST /api/v1/teams/:teamId/events/:eventType/:eventId/jobs/:jobId/reminders
 // { to: "holders" | "volunteers" } -> 200 { message, ...the event page }.
@@ -14,6 +14,8 @@ const Body = z.object({ to: z.enum(["holders", "volunteers"]) });
 
 export const action = apiRoute("teams.event.job.reminders.send", async (ctx) => {
   if (ctx.request.method !== "POST") return apiError(405, "method_not_allowed", "Use POST.");
+  // The staff check first, then the body: which reminder decides the action
+  await requireStaffEvent(ctx);
   const b = await readBody(ctx.request, Body);
   return runStaffEventAction(ctx, b.to === "holders" ? "remindJob" : "askJob", { jobId: ctx.params.jobId });
 });

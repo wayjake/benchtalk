@@ -102,6 +102,7 @@ struct RemindSheet: View {
     @State private var subject = ""
     @State private var message = ""
     @State private var sending = false
+    @State private var confirming = false
     @State private var error: String?
 
     var body: some View {
@@ -120,7 +121,7 @@ struct RemindSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { Task { await send() } } label: {
+                    Button { confirming = true } label: {
                         if sending { ProgressView() } else { Text("Send") }
                     }
                     .disabled(!canSend)
@@ -129,6 +130,13 @@ struct RemindSheet: View {
             }
         }
         .task { await load() }
+        // As the web asks: one tap shouldn't message every waiting family
+        .alert("Send to \(picked.count) \(picked.count == 1 ? (adult ? "player" : "family") : (adult ? "players" : "families")) now?", isPresented: $confirming) {
+            Button("Send") { Task { await send() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text([push ? "a notification" : nil, email ? "an email" : nil, "a message in their thread with you"].compactMap(\.self).joined(separator: ", ").capitalizedFirst)
+        }
     }
 
     private var canSend: Bool {
@@ -149,19 +157,7 @@ struct RemindSheet: View {
                 Section {
                     let labels = reminder.families.map(\.label)
                     ForEach(reminder.families) { family in
-                        Toggle(isOn: Binding { picked.contains(family.key) } set: { isOn in
-                            if isOn { picked.insert(family.key) } else { picked.remove(family.key) }
-                        }) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(family.label).font(.btBodyStrong)
-                                // Two rows with one name are two contact emails: say which
-                                if labels.filter({ $0 == family.label }).count > 1 {
-                                    Text(family.key).font(.btSmall).foregroundStyle(Palette.muted)
-                                }
-                                Text("Waiting on \(family.waitingNames.joined(separator: ", "))\(family.onApp ? "" : " · not on the app")")
-                                    .font(.btSmall).foregroundStyle(Palette.muted)
-                            }
-                        }
+                        familyToggle(family, sharesName: labels.filter { $0 == family.label }.count > 1)
                     }
                 } header: {
                     Text("Who hasn't answered")
@@ -193,6 +189,22 @@ struct RemindSheet: View {
         }
     }
 
+    private func familyToggle(_ family: EventReminder.Family, sharesName: Bool) -> some View {
+        Toggle(isOn: Binding { picked.contains(family.key) } set: { isOn in
+            if isOn { picked.insert(family.key) } else { picked.remove(family.key) }
+        }) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(family.label).font(.btBodyStrong)
+                // Two rows with one name are two contact emails: say which
+                if sharesName {
+                    Text(family.key).font(.btSmall).foregroundStyle(Palette.muted)
+                }
+                Text("Waiting on \(family.waitingNames.joined(separator: ", "))\(family.onApp ? "" : " · not on the app")")
+                    .font(.btSmall).foregroundStyle(Palette.muted)
+            }
+        }
+    }
+
     private func load() async {
         do {
             let loaded = try await app.call { () async throws(APIFailure) in try await app.api.eventReminder(teamId: team.id, route.type, route.id) }
@@ -220,4 +232,8 @@ struct RemindSheet: View {
             self.error = error.message
         }
     }
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

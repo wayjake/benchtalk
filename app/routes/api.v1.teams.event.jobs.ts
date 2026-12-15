@@ -9,6 +9,5 @@ export const loader = apiRoute("teams.event.jobs", async () => apiError(405, "me
 
 export const action = apiRoute("teams.event.jobs.add", async (ctx) => {
   if (ctx.request.method !== "POST") return apiError(405, "method_not_allowed", "Use POST.");
-  const b = await readBody(ctx.request, JobBody);
-  return runStaffEventAction(ctx, "addJob", b, 201);
+  return runStaffEventAction(ctx, "addJob", () => readBody(ctx.request, JobBody), 201);
 });

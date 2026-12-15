@@ -38,7 +38,8 @@ final class CoachScheduleTests: XCTestCase {
         let json = #"""
         {"today":"2026-12-15","upcoming":[
           {"kind":"somethingNew","somethingNew":{"id":"x"}},
-          {"kind":"tournament","tournament":{"id":"t","name":"Cup","startDate":"2026-12-20","endDate":"2026-12-21","location":null,"games":0,"webPath":"/dashboard/team/abc/tournaments/t"}}
+          {"kind":"tournament","tournament":{"id":"t","name":"Cup","startDate":"2026-12-20","endDate":"2026-12-21","location":null,"games":0,
+           "webPath":"/dashboard/team/abc/tournaments/t"}}
         ],"past":[]}
         """#
         let schedule = try JSONDecoder.api.decode(TeamSchedule.self, from: Data(json.utf8))

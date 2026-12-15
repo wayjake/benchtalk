@@ -13,6 +13,5 @@ const Body = z.object({ who: z.string().min(1) });
 
 export const action = apiRoute("teams.event.job.holders.add", async (ctx) => {
   if (ctx.request.method !== "POST") return apiError(405, "method_not_allowed", "Use POST.");
-  const b = await readBody(ctx.request, Body);
-  return runStaffEventAction(ctx, "assign", { who: b.who, jobId: ctx.params.jobId }, 201);
+  return runStaffEventAction(ctx, "assign", async () => ({ who: (await readBody(ctx.request, Body)).who, jobId: ctx.params.jobId }), 201);
 });

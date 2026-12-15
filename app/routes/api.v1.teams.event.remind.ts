@@ -46,7 +46,7 @@ const Body = z.object({
 export const action = apiRoute("teams.event.remind.send", async (ctx) => {
   if (ctx.request.method !== "POST") return apiError(405, "method_not_allowed", "Use POST.");
   const { user, team, event } = await requireStaffEvent(ctx);
-  const b = await readBody(ctx.request, Body);
+  const b = await readBody(ctx.request, Body); // after the staff check, so a bad body never answers first
   const subject = b.subject.trim().slice(0, MAX_SUBJECT);
   const body = b.body.trim().slice(0, MAX_BODY);
   const w = teamWords(teamKindOf(team.kind));

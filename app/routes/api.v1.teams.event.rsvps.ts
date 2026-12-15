@@ -12,6 +12,5 @@ const Body = z.object({ playerId: z.string().uuid(), status: z.enum(["yes", "may
 
 export const action = apiRoute("teams.event.rsvps.set", async (ctx) => {
   if (ctx.request.method !== "PUT") return apiError(405, "method_not_allowed", "Use PUT.");
-  const b = await readBody(ctx.request, Body);
-  return runStaffEventAction(ctx, "rsvp", b);
+  return runStaffEventAction(ctx, "rsvp", () => readBody(ctx.request, Body));
 });

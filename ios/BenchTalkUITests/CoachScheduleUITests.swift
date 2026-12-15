@@ -23,7 +23,36 @@ final class CoachScheduleUITests: BenchTalkUITestCase {
         XCTAssertTrue(app.staticTexts["Halftime snacks"].exists)
         snapshot("74 Event page")
 
-        // A job: add it, then delete it
+        addAssignAndDeleteAJob()
+
+        // Answer for the last player still waiting
+        let waiting = app.buttons.matching(NSPredicate(format: "identifier == 'answerFor' AND label ENDSWITH 'now no reply'"))
+        XCTAssertTrue(appears(waiting.firstMatch))
+        let last = waiting.element(boundBy: waiting.count - 1)
+        let name = last.label.replacingOccurrences(of: "Answer for ", with: "").replacingOccurrences(of: ", now no reply", with: "")
+        last.tap()
+        let maybe = app.buttons["Maybe"].firstMatch
+        XCTAssertTrue(appears(maybe))
+        maybe.tap()
+        XCTAssertTrue(appears(app.buttons["Answer for \(name), now Maybe"]))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Answered by'")).firstMatch.exists)
+
+        // Remind opens with who's waiting; nothing is sent
+        app.buttons["remindWaiting"].tap()
+        XCTAssertTrue(appears(app.navigationBars["Remind"]))
+        XCTAssertTrue(appears(app.switches.firstMatch))
+        snapshot("75 Remind")
+        // Send asks first, as the web does
+        app.buttons["sendReminder"].tap()
+        let ask = app.alerts.firstMatch
+        XCTAssertTrue(appears(ask))
+        XCTAssertTrue(ask.label.hasPrefix("Send to "))
+        ask.buttons["Cancel"].tap()
+        app.buttons["Cancel"].tap()
+    }
+
+    /// A job: add it, put the first family on it, then delete it
+    @MainActor private func addAssignAndDeleteAJob() {
         app.buttons["addJob"].tap()
         let title = app.textFields["jobTitle"]
         XCTAssertTrue(appears(title))
@@ -51,24 +80,5 @@ final class CoachScheduleUITests: BenchTalkUITestCase {
         XCTAssertTrue(appears(confirm))
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Bring the cones"].waitForNonExistence(timeout: 10))
-
-        // Answer for the last player still waiting
-        let waiting = app.buttons.matching(NSPredicate(format: "identifier == 'answerFor' AND label ENDSWITH 'now no reply'"))
-        XCTAssertTrue(appears(waiting.firstMatch))
-        let last = waiting.element(boundBy: waiting.count - 1)
-        let name = last.label.replacingOccurrences(of: "Answer for ", with: "").replacingOccurrences(of: ", now no reply", with: "")
-        last.tap()
-        let maybe = app.buttons["Maybe"].firstMatch
-        XCTAssertTrue(appears(maybe))
-        maybe.tap()
-        XCTAssertTrue(appears(app.buttons["Answer for \(name), now Maybe"]))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Answered by'")).firstMatch.exists)
-
-        // Remind opens with who's waiting; nothing is sent
-        app.buttons["remindWaiting"].tap()
-        XCTAssertTrue(appears(app.navigationBars["Remind"]))
-        XCTAssertTrue(appears(app.switches.firstMatch))
-        snapshot("75 Remind")
-        app.buttons["Cancel"].tap()
     }
 }
