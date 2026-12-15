@@ -268,31 +268,31 @@ struct ThreadView: View {
     }
 
     private func box(_ model: ThreadModel) -> some View {
-            HStack(alignment: .bottom, spacing: 8) {
-                TextField(model.rootId == nil ? model.header?.placeholder ?? "Message" : "Reply", text: $draft, axis: .vertical)
-                    .lineLimit(1...6)
-                    .focused($composing)
-                    .font(.btBody)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 44)
-                    .background(Palette.surface, in: .rect(cornerRadius: 22))
-                    .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(composing ? Palette.primary : Palette.field, lineWidth: composing ? 2 : 1) }
-                    .accessibilityIdentifier("composer")
-                Button {
-                    if app.needsTerms { askingTerms = true } else { Task { await send(model) } }
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(Palette.onPrimary)
-                        .frame(width: 44, height: 44)
-                        .background(Palette.primary, in: .circle)
-                }
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
-                .accessibilityLabel("Send")
-                .accessibilityIdentifier("sendMessage")
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField(model.rootId == nil ? model.header?.placeholder ?? "Message" : "Reply", text: $draft, axis: .vertical)
+                .lineLimit(1...6)
+                .focused($composing)
+                .font(.btBody)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(minHeight: 44)
+                .background(Palette.surface, in: .rect(cornerRadius: 22))
+                .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(composing ? Palette.primary : Palette.field, lineWidth: composing ? 2 : 1) }
+                .accessibilityIdentifier("composer")
+            Button {
+                if app.needsTerms { askingTerms = true } else { Task { await send(model) } }
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Palette.onPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(Palette.primary, in: .circle)
             }
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
+            .accessibilityLabel("Send")
+            .accessibilityIdentifier("sendMessage")
+        }
     }
 
     private func send(_ model: ThreadModel) async {

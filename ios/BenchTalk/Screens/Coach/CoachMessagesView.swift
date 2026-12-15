@@ -73,9 +73,7 @@ struct CoachMessagesView: View {
                 header(model)
                 if model.emailsToSort > 0, let url = model.webPaths?.messages.flatMap(app.webURL) {
                     Link(destination: url) {
-                        NoticeRow(systemImage: "tray.full",
-                                  text: model.emailsToSort == 1 ? "1 email to sort: it came in for no clear family" : "\(model.emailsToSort) emails to sort: they came in for no clear family",
-                                  action: "Sort on the web")
+                        NoticeRow(systemImage: "tray.full", text: Self.toSort(model.emailsToSort), action: "Sort on the web")
                     }
                     .accessibilityIdentifier("emailsToSort")
                 }
@@ -113,6 +111,10 @@ struct CoachMessagesView: View {
             .padding(.bottom, 24)
         }
         .refreshable { await model.load() }
+    }
+
+    static func toSort(_ count: Int) -> String {
+        count == 1 ? "1 email to sort: it came in for no clear family" : "\(count) emails to sort: they came in for no clear family"
     }
 
     private func header(_ model: MessagesModel) -> some View {
