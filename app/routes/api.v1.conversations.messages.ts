@@ -2,15 +2,17 @@ import { z } from "zod";
 import { apiError, apiRoute, readBody, requireApiUser } from "~/utils/api.server";
 import { getMessageForViewer, getThreadPageBefore, postMessage } from "~/utils/messages.server";
 import { conversationHeader, messagesFor, requireConversation } from "~/utils/conversation-api.server";
-import { sendRefusal } from "~/utils/conversation-json";
+import { receiptsJson, sendRefusal } from "~/utils/conversation-json";
+import { getReadReceipts } from "~/utils/read-receipts.server";
 import { OBJECTIONABLE_MESSAGE } from "~/utils/moderation";
 import { parseId } from "~/utils/ids";
 
 // GET /api/v1/conversations/:conversationId/messages?before=<messageId>&limit=30
-//   -> 200 { conversation, messages, hasOlder }
+//   -> 200 { conversation, messages, hasOlder, receipts }
 // The newest top-level messages (replies live under them, see /replies),
 // oldest first. `before` pages back from a message id. Reading doesn't mark
 // anything read: the app posts /read when the person is actually looking.
+// `receipts` is who has read how far, for the ticks and "Seen by".
 export const loader = apiRoute("conversations.messages", async ({ request, params, client }) => {
   const user = await requireApiUser(request, client);
   const found = await requireConversation(user.id, params.conversationId);
@@ -23,6 +25,7 @@ export const loader = apiRoute("conversations.messages", async ({ request, param
     conversation: await conversationHeader(found, user.id),
     messages: await messagesFor(found.conversation, user.id, page.messages),
     hasOlder: page.hasOlder,
+    receipts: receiptsJson(await getReadReceipts(found.conversation)),
   });
 });
 

@@ -107,7 +107,7 @@ export const FEATURES: readonly Feature[] = [
 
   // Messages
   { id: "messages.inbox", name: "Messages: team chat, channels, threads, unread", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: { status: "beta", since: "0.3.0", note: "Family side; the staff side comes in Phase 2" }, android: planned },
-  { id: "messages.thread", name: "Conversation: send, read receipts, Mark unread", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread", "family-08-team-chat"], web: "live", ios: { status: "beta", since: "0.3.0", note: "No read receipts or Mark unread in the app yet" }, android: planned },
+  { id: "messages.thread", name: "Conversation: send, read receipts, Mark unread", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread", "family-08-team-chat"], web: "live", ios: { status: "beta", since: "0.3.0", note: "Read receipts from 0.12.0. Mark unread is staff only on the web, so it comes with the coach side in Phase 2" }, android: planned },
   { id: "messages.reactions", name: "Reactions and threaded replies", area: "messages", who: "both", screens: ["coach-10-thread", "family-07-thread"], web: "live", ios: { status: "beta", since: "0.3.0" }, android: planned },
   { id: "messages.groups", name: "Group chats anyone can start", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: planned, android: planned },
   { id: "messages.channels", name: "Channels (staff make and manage them)", area: "messages", who: "both", screens: ["coach-09-messages"], web: "live", ios: planned, android: planned },

@@ -191,3 +191,26 @@ export function messageJson(m: MessageInput, ctx: MessageContext) {
     canReport: !mine && !m.deleted,
   };
 }
+
+/** The read-receipt summary (read-receipts.server.ts) the apps get with each page of messages */
+export type ReceiptsInput = {
+  kind: ConversationKind;
+  participants: number;
+  readers: { userId: string; name: string; upTo: string; marks: [upTo: string, at: string][] }[];
+};
+
+// One summary per conversation, as the web gets it; the app works out each
+// message's readers (anyone but the sender whose upTo is at or past it, read
+// at the first mark that reached it). Marks become objects rather than tuples.
+export function receiptsJson(r: ReceiptsInput) {
+  return {
+    kind: r.kind,
+    participants: r.participants,
+    readers: r.readers.map((reader) => ({
+      userId: reader.userId,
+      name: reader.name,
+      upTo: reader.upTo,
+      marks: reader.marks.map(([upTo, at]) => ({ upTo, at })),
+    })),
+  };
+}

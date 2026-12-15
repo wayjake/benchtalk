@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conversationJson, conversationRowJson, messageJson, sendRefusal, threadWords, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
+import { conversationJson, conversationRowJson, messageJson, receiptsJson, sendRefusal, threadWords, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
 
 const base: ThreadWordsInput = {
   kind: "team",
@@ -159,4 +159,17 @@ test("messages carry nothing staff-only", () => {
     { viewerId: "u-me", kind: "direct", acknowledged: new Set() }
   );
   for (const key of ["emailError", "fullEmail", "emailedTo", "senderIsCoach"]) assert.equal(key in m, false, key);
+});
+
+test("read receipts go to the apps with marks as objects", () => {
+  const json = receiptsJson({
+    kind: "direct",
+    participants: 2,
+    readers: [{ userId: "u1", name: "Sam", upTo: "m2", marks: [["m1", "2026-12-14 18:00:00"], ["m2", "2026-12-14 18:05:00"]] }],
+  });
+  assert.deepEqual(json, {
+    kind: "direct",
+    participants: 2,
+    readers: [{ userId: "u1", name: "Sam", upTo: "m2", marks: [{ upTo: "m1", at: "2026-12-14 18:00:00" }, { upTo: "m2", at: "2026-12-14 18:05:00" }] }],
+  });
 });

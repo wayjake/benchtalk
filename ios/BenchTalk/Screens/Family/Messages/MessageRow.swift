@@ -2,7 +2,9 @@ import SwiftUI
 
 /// One message: who sent it, the words, an announcement's Got it, a schedule
 /// or task card, reactions, and its replies. Press and hold for reactions,
-/// Reply in thread, Copy, Report and Delete.
+/// Reply in thread, Copy, Report and Delete. Your own messages show one tick
+/// once sent and two once someone has read them; tapping a message shows who
+/// read it and when, as on the web.
 struct MessageRow: View {
     let message: Message
     let showsName: Bool
@@ -10,7 +12,10 @@ struct MessageRow: View {
     let isRoot: Bool
     let header: ConversationHeader?
     let busy: Bool
+    /// Who read it, where that's shown; nil on a replies screen
+    var receipt: MessageReceipt?
     let actions: Actions
+    @State private var showingReads = false
 
     /// What can be done to a message here; nil when it can't.
     struct Actions {
@@ -33,6 +38,13 @@ struct MessageRow: View {
             }
             bubble
                 .contextMenu { menu }
+                .onTapGesture {
+                    guard receipt != nil else { return }
+                    withAnimation(.snappy) { showingReads.toggle() }
+                }
+                .accessibilityAction(named: receipt?.kind == .direct ? "When it was read" : "Who has seen it") {
+                    showingReads.toggle()
+                }
             if !message.reactions.isEmpty { reactions }
             if let thread = message.thread, thread.count >= 1, let open = actions.openThread {
                 Button {
@@ -46,10 +58,18 @@ struct MessageRow: View {
                 .padding(.horizontal, 4)
             }
             if let at = message.createdAt {
-                Text(footer(at))
-                    .font(.btCaption)
-                    .foregroundStyle(Palette.subtle)
-                    .padding(.horizontal, 4)
+                HStack(spacing: 4) {
+                    Text(footer(at))
+                    if let receipt, receipt.mine { Ticks(read: !receipt.readers.isEmpty) }
+                }
+                .font(.btCaption)
+                .foregroundStyle(Palette.subtle)
+                .padding(.horizontal, 4)
+                .accessibilityElement(children: .combine)
+            }
+            if showingReads, let receipt {
+                ReadInfo(receipt: receipt)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: message.mine ? .topTrailing : .topLeading)))
             }
         }
         .frame(maxWidth: .infinity, alignment: message.mine ? .trailing : .leading)
@@ -271,5 +291,116 @@ private struct TaskNoticeCard: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.surface2, in: .rect(cornerRadius: 14))
+    }
+}
+
+// MARK: Read receipts
+
+/// What one message says about who read it (ReadReceipts.applies).
+struct MessageReceipt: Equatable {
+    let kind: ReadReceipts.Kind
+    let mine: Bool
+    let readers: [ReadReceipts.MessageReader]
+
+    init?(_ message: Message, in receipts: ReadReceipts?) {
+        guard let receipts, receipts.applies(to: message) else { return nil }
+        kind = receipts.kind
+        mine = message.mine
+        readers = receipts.readers(of: message.id, senderId: message.sender.id)
+    }
+}
+
+/// One tick once sent, two (in the primary colour) once someone has read it.
+private struct Ticks: View {
+    let read: Bool
+
+    var body: some View {
+        HStack(spacing: -5) {
+            Image(systemName: "checkmark")
+            if read { Image(systemName: "checkmark") }
+        }
+        .font(.system(size: 10, weight: .bold))
+        .foregroundStyle(read ? Palette.primary : Palette.subtle)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(read ? "Read" : "Sent")
+    }
+}
+
+/// Under a tapped message: when the other person read it (a private thread),
+/// or who has seen it and when (a group, channel or the team chat).
+private struct ReadInfo: View {
+    let receipt: MessageReceipt
+    @State private var open: Bool
+
+    init(receipt: MessageReceipt) {
+        self.receipt = receipt
+        _open = State(initialValue: receipt.readers.count <= 5)
+    }
+
+    var body: some View {
+        if receipt.kind == .direct || receipt.readers.isEmpty {
+            Label {
+                Text(pillText)
+            } icon: {
+                Ticks(read: !receipt.readers.isEmpty)
+            }
+                .font(.btCaption)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .raised(Palette.surface, in: .capsule, level: 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(pillText)
+                .accessibilityIdentifier("readInfo")
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    withAnimation(.snappy) { open.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Ticks(read: true).accessibilityHidden(true)
+                        Text("Seen by \(receipt.readers.count)").font(.btLabel).foregroundStyle(Palette.muted)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.down")
+                            .font(.btCaption)
+                            .foregroundStyle(Palette.subtle)
+                            .rotationEffect(.degrees(open ? 180 : 0))
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("readInfo")
+                .accessibilityValue(open ? "Expanded" : "Collapsed")
+                if open {
+                    Divider()
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(receipt.readers) { reader in
+                                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                    Text(reader.name).font(.btSmall).foregroundStyle(Palette.ink).lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    Text(reader.at.map { MessageFormat.readTime($0) } ?? "Read")
+                                        .font(.btCaption).foregroundStyle(Palette.subtle)
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 220)
+                    .fixedSize(horizontal: false, vertical: receipt.readers.count <= 6)
+                }
+            }
+            .frame(width: 260)
+            .raised(Palette.surface, in: .rect(cornerRadius: 14), level: 1)
+        }
+    }
+
+    private var pillText: String {
+        guard let reader = receipt.readers.first else { return receipt.kind == .direct ? "Not read yet" : "Not seen yet" }
+        return reader.at.map { "Read \(MessageFormat.readTime($0))" } ?? "Read"
     }
 }

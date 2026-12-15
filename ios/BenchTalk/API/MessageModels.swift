@@ -100,14 +100,87 @@ nonisolated struct ConversationPage: Decodable, Sendable {
     let conversation: ConversationHeader
     let messages: [Message]
     let hasOlder: Bool
+    /// Who has read how far; nil from a server too old to send it
+    let receipts: ReadReceipts?
 
-    enum CodingKeys: String, CodingKey { case conversation, messages, hasOlder }
+    enum CodingKeys: String, CodingKey { case conversation, messages, hasOlder, receipts }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         conversation = try container.decode(ConversationHeader.self, forKey: .conversation)
         messages = try container.decodeIfPresent(Lossy<Message>.self, forKey: .messages)?.items ?? []
         hasOlder = try container.decodeIfPresent(Bool.self, forKey: .hasOlder) ?? false
+        receipts = try? container.decodeIfPresent(ReadReceipts.self, forKey: .receipts)
+    }
+}
+
+/// Read receipts, as on the web (utils/read-receipts.ts): one summary per
+/// conversation, from which each message's readers are worked out. Ids are
+/// UUIDv7s, so comparing them as text compares when they were sent.
+nonisolated struct ReadReceipts: Decodable, Sendable, Equatable {
+    enum Kind: String, UnknownCaseDecodable { case team, direct, group, channel, unknown }
+
+    let kind: Kind
+    /// People on the app in it, you included; under 2 means nobody else can read
+    let participants: Int
+    let readers: [Reader]
+
+    struct Reader: Decodable, Sendable, Equatable {
+        let userId: String
+        let name: String
+        /// Has read every message up to this id
+        let upTo: String
+        /// Each move of their marker, oldest first
+        let marks: [Mark]
+
+        private enum CodingKeys: String, CodingKey { case userId, name, upTo, marks }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            userId = try container.decode(String.self, forKey: .userId)
+            name = try container.decodeIfPresent(String.self, forKey: .name) ?? "Someone"
+            upTo = try container.decode(String.self, forKey: .upTo)
+            marks = try container.decodeIfPresent(Lossy<Mark>.self, forKey: .marks)?.items ?? []
+        }
+    }
+
+    struct Mark: Decodable, Sendable, Equatable {
+        let upTo: String
+        let at: Date
+    }
+
+    /// Someone who has read a message; `at` is nil when they read it before read times were kept
+    struct MessageReader: Sendable, Equatable, Identifiable {
+        let userId: String
+        let name: String
+        let at: Date?
+        var id: String { userId }
+    }
+
+    private enum CodingKeys: String, CodingKey { case kind, participants, readers }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .unknown
+        participants = try container.decodeIfPresent(Int.self, forKey: .participants) ?? 0
+        readers = try container.decodeIfPresent(Lossy<Reader>.self, forKey: .readers)?.items ?? []
+    }
+
+    /// Whether a message says anything about who read it: only where someone
+    /// else on the app could, and in a private thread only your own messages
+    /// (it has one other reader).
+    func applies(to message: Message) -> Bool {
+        participants > 1 && !message.deleted && (kind != .direct || message.mine)
+    }
+
+    /// Who has read this message, earliest first. The sender never counts.
+    func readers(of messageId: String, senderId: String?) -> [MessageReader] {
+        readers
+            .filter { $0.upTo >= messageId && $0.userId != senderId }
+            .map { reader in
+                MessageReader(userId: reader.userId, name: reader.name, at: reader.marks.first { $0.upTo >= messageId }?.at)
+            }
+            .sorted { ($0.at ?? .distantPast) < ($1.at ?? .distantPast) }
     }
 }
 

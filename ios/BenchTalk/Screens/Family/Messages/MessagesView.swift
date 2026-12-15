@@ -227,4 +227,18 @@ nonisolated enum MessageFormat {
         }
         return "\(date.formatted(.dateTime.month(.abbreviated).day())), \(time)"
     }
+
+    /// When someone read a message, as the web says it: "today at 3:42 PM",
+    /// "yesterday at …", a weekday this week, else "Dec 3 at …".
+    static func readTime(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        let day = switch days {
+        case ...0: "today"
+        case 1: "yesterday"
+        case 2..<7: date.formatted(.dateTime.weekday(.abbreviated))
+        default: date.formatted(.dateTime.month(.abbreviated).day())
+        }
+        return "\(day) at \(time)"
+    }
 }
