@@ -6,6 +6,7 @@ import {
   familyLabels,
   getConversationAccess,
   getOrCreateDirectConversation,
+  isGuardianOnTeam,
   groupSubtitle,
   groupTitle,
   loadGroupMembers,
@@ -60,7 +61,8 @@ export async function threadWordsInput(found: ConversationAccess, userId: string
     other = { name, firstName: firstName(name) };
     staffView = {
       kids: w.kind === "adult" ? "Player" : (label?.kids ?? []).join(" & ") || w.Family,
-      onApp: Boolean(conversation.parentUserId),
+      // As the web: on the app while that parent is still linked to a kid on the team
+      onApp: conversation.parentUserId ? await isGuardianOnTeam(conversation.parentUserId, conversation.teamId) : false,
       family: w.family,
     };
   } else if (conversation.kind === "direct") {

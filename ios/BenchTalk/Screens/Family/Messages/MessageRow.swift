@@ -174,7 +174,9 @@ struct MessageRow: View {
 
     private func footer(_ at: Date) -> String {
         let time = MessageFormat.messageTime(at)
-        return message.viaEmail ? "\(time) · by email" : time
+        if message.viaEmail { return "\(time) · by email" }
+        // Your message's email copy went out too
+        return message.email?.sentTo != nil ? "\(time) · emailed" : time
     }
 }
 

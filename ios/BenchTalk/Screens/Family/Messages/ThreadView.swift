@@ -240,9 +240,19 @@ struct ThreadView: View {
                 if let delivery = emailChoice(model) {
                     Toggle(isOn: Binding(get: { emailOn(model) }, set: { emailIt = $0 })) {
                         Label {
-                            Text(delivery.pushReady ? "Also email it" : "Email it too: they won't see it on the app")
-                                .font(.btSmall)
-                                .foregroundStyle(Palette.muted)
+                            // The web's "Send by email" and its hint
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Send by email to \(delivery.email ?? "")")
+                                    .font(.btSmall)
+                                    .foregroundStyle(Palette.ink)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Text(delivery.pushReady
+                                     ? "They get a push either way. Turn this on to email it too."
+                                     : "No app notifications on their side: without email they won't know until they open the app.")
+                                    .font(.btCaption)
+                                    .foregroundStyle(Palette.muted)
+                            }
                         } icon: {
                             Image(systemName: "envelope").foregroundStyle(Palette.muted)
                         }
