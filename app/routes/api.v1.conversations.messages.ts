@@ -29,15 +29,20 @@ export const loader = apiRoute("conversations.messages", async ({ request, param
   });
 });
 
-// POST /api/v1/conversations/:conversationId/messages { body, clientId?, replyTo? } -> 201 { message }
+// POST /api/v1/conversations/:conversationId/messages { body, clientId?, replyTo?, email? } -> 201 { message }
 // Sends a message, or a reply in the thread under `replyTo`. `clientId` (8 to
 // 64 letters, digits and dashes, one per send) makes a retry post once.
+// `email: true` also emails it to the family, as the web's "Send by email"
+// tick: only staff in a private thread (`delivery` in the header), and never
+// a reply. Anyone else's `email` is ignored. A failed email doesn't fail the
+// send: the message's `email.error` says why, and /email sends it again.
 // 403 forbidden when this person can't post here (`message` says why);
 // 400 for words BenchTalk doesn't allow.
 const Body = z.object({
   body: z.string().max(10_000),
   clientId: z.string().max(64).optional(),
   replyTo: z.string().uuid().optional(),
+  email: z.boolean().optional(),
 });
 
 export const action = apiRoute("conversations.send", async ({ request, params, client }) => {
@@ -49,7 +54,8 @@ export const action = apiRoute("conversations.send", async ({ request, params, c
   const refused = sendRefusal({ kind: found.conversation.kind, canPost: found.canPost, canReply: found.canReply, replyTo, body: b.body });
   if (refused) return apiError(refused === OBJECTIONABLE_MESSAGE ? 400 : 403, refused === OBJECTIONABLE_MESSAGE ? "bad_request" : "forbidden", refused);
   const clientId = b.clientId && /^[A-Za-z0-9-]{8,64}$/.test(b.clientId) ? b.clientId : null;
-  const sent = await postMessage(found.conversation, user, b.body, { replyTo, clientId });
+  const email = b.email === true && found.viewer === "coach" && found.conversation.kind === "direct" && !replyTo;
+  const sent = await postMessage(found.conversation, user, b.body, { replyTo, clientId, email });
   if (!sent) return apiError(400, "bad_request", "Write a message first.");
   const message = await getMessageForViewer(found.conversation.id, sent.id, user.id);
   if (!message) return apiError(500, "server_error", "Something went wrong. Try again.");

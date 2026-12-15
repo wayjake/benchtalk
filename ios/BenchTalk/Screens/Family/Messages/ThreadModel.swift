@@ -42,12 +42,16 @@ final class ThreadModel {
     struct Outgoing: Identifiable, Equatable {
         let clientId: String
         let body: String
+        /// Staff: also email it to the family, kept for a retry
+        var email = false
         var failed: String?
         var id: String { clientId }
     }
 
     private let app: AppModel
     private var lastMarked: String?
+    /// Marked unread on the way out: nothing marks it read again
+    private var leftUnread = false
 
     init(app: AppModel, conversationId: String, scope: Scope = .conversation) {
         self.app = app
@@ -127,7 +131,7 @@ final class ThreadModel {
     /// Everything here counts as read. Called while the thread is on screen,
     /// and only when there's something newer than last time.
     func markRead() async {
-        guard let newest = messages.last?.id, newest != lastMarked else { return }
+        guard !leftUnread, let newest = messages.last?.id, newest != lastMarked else { return }
         lastMarked = newest
         do {
             try await app.call { () async throws(APIFailure) in try await app.api.markRead(conversationId) }
@@ -141,10 +145,11 @@ final class ThreadModel {
 
     /// Shows it at once, then sends it. Words BenchTalk doesn't allow, or a
     /// thread nobody reads any more, come back as the server's message.
-    func send(_ text: String) async {
+    func send(_ text: String, email: Bool = false) async {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty else { return }
-        let outgoing = Outgoing(clientId: UUID().uuidString.lowercased(), body: body)
+        // Only a top-level message goes by email (the server ignores it on replies too)
+        let outgoing = Outgoing(clientId: UUID().uuidString.lowercased(), body: body, email: email && rootId == nil)
         outbox.append(outgoing)
         await deliver(outgoing)
     }
@@ -162,7 +167,7 @@ final class ThreadModel {
     private func deliver(_ outgoing: Outgoing) async {
         do {
             let sent = try await app.call { () async throws(APIFailure) in
-                try await app.api.sendMessage(in: conversationId, body: outgoing.body, clientId: outgoing.clientId, replyTo: rootId)
+                try await app.api.sendMessage(in: conversationId, body: outgoing.body, clientId: outgoing.clientId, replyTo: rootId, email: outgoing.email)
             }
             outbox.removeAll { $0.clientId == outgoing.clientId }
             if let message = sent.message {
@@ -194,6 +199,27 @@ final class ThreadModel {
     func delete(_ message: Message) async {
         await update(message) { () async throws(APIFailure) in
             try await app.api.deleteMessage(in: conversationId, messageId: message.id)
+        }
+    }
+
+    /// Emails your message again after its email didn't go out.
+    func emailAgain(_ message: Message) async {
+        await update(message) { () async throws(APIFailure) in
+            try await app.api.emailAgain(in: conversationId, messageId: message.id)
+        }
+    }
+
+    /// Mark unread, as the web thread's header: it counts as unread until it's
+    /// opened again. True when it worked, and the view goes back to the list.
+    func markUnread() async -> Bool {
+        leftUnread = true
+        do {
+            try await app.call { () async throws(APIFailure) in try await app.api.markUnread(conversationId) }
+            return true
+        } catch {
+            leftUnread = false
+            actionError = error.message
+            return false
         }
     }
 

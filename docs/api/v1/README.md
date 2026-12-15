@@ -128,6 +128,18 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 `{ "teamId", "keys", "name"? }` → `201 { "id" }`, from the New message picker (`GET /family/people`, keys from its `people`): one staff member and no name opens the private thread with them; anyone else, or any pick with a name, is a group chat that only its members read (staff included: coaches don't see a parents-only group). The same people again, unnamed, open the same group; a named group is new each time, so don't retry this call on your own. A refusal (someone no longer on the team, a block, too many people) is `400` with the message to show; `404` for a team without their kids.
 
+#### `GET /teams/:teamId/conversations` (staff)
+
+`200 { "conversations", "emailsToSort", "webPaths" }`: a staff member's Messages list, as the web's (`listCoachConversations`): the team chat and the channels they can read, then their own private threads with families and their groups, by latest message. Never another staff member's private threads. Rows are the same as `/family/conversations`, plus `emailOnly` (true for a family not on the app yet: what's sent there goes by email when ticked; false on the family side). `start` is always null here. `emailsToSort` counts emails that came in for no clear family; they're sorted on the web at `webPaths.messages` (`webPaths.newChannel` makes a channel). Fixture: `team-conversations.json` (Sam Ortega). `404` for anyone not on the team's staff.
+
+#### `POST /teams/:teamId/conversations` (staff)
+
+`{ "keys", "name"? }` → `201 { "id" }`, from `GET /teams/:teamId/people`: one family and no name opens this staff member's private thread with them (made the first time; the same family again opens the same one); anyone else, or any pick with a name, is a group chat only its members can read. A refusal is `400 bad_request` with a message to show. Fixture: `conversation-opened.json`.
+
+#### `GET /teams/:teamId/people` (staff)
+
+→ `200 { "teamId", "people" }`: who a staff member can start a conversation with, the rest of the staff first, then the families (or players). Same shape as `/family/people`; families are keyed by an opaque hash, never an email.
+
 #### `GET /family/people?teamId=<id>`
 
 → `200 { "teamId", "people" }`: who a family can start a conversation with on that team (their first team without `teamId`), the team's staff first, then the other families, or players on an adult team. Fixture: `family-people.json`. Each is `{ "key", "kind": "staff" | "family", "name", "detail", "role", "onApp", "player" }`; a family's `key` is an opaque hash, never an email. A family not on the app (`onApp` false) can be picked: they see the group once they join. `404` for a team without their kids.
@@ -139,6 +151,8 @@ Who's in a group chat or channel, as the web's people panel shows a family. Load
 - A group: `{ "kind": "group", "name", "members", "canManage", "canLeave", "addable" }`. Fixture: `group-people.json`. `name` is null until someone names it (the thread's `title` then lists who's in it). Each member is `{ "id", "userId", "name", "detail", "role", "pending", "you", "organizer" }`; `pending` is a family not on the app yet. Only the organizer (`canManage`: whoever started it while they're in it, otherwise the longest-standing member) renames it and adds or removes people, and only they get `addable` (picker options, as above).
 - A channel: `{ "kind": "channel", "name", "topic", "summary", "staffOnlyPosts", "archived", "members", "canLeave" }`. Fixture: `channel-people.json`. `members` lists the picked families or people in a channel that has them, otherwise it's empty and `summary` says who reads it ("Everyone on the team"). `canLeave` is true only for someone picked into it.
 
+Staff and families both use it; a channel reads as the web's thread shows it on that person's side. Managing a channel (rename, audience, members, archive) is on the web for now: anything but `leave` on a channel is `400` for staff and `403` for families.
+
 `POST` takes `{ "action": "rename", "name" }` (empty clears it), `{ "action": "add", "keys" }`, `{ "action": "remove", "memberId" }` or `{ "action": "leave" }` and answers with the group or channel again, or `{ "left": true }` once you've left (close the thread: its messages answer `404` from then on). In a channel only `leave` works (staff manage channels). `403 forbidden` for a change only the organizer can make; other refusals are `400` with the message to show.
 
 #### `GET /conversations/:id/messages?before=<messageId>&limit=30`
@@ -149,10 +163,13 @@ Who's in a group chat or channel, as the web's people panel shows a family. Load
 - `conversation`: `id`, `kind`, `teamId`, `teamName`, the words to show (`title` and `subtitle` for the top, `placeholder` for the box, `emptyText`), `staffRole` (private threads), `reactions` (the emoji people can pick), and:
   - `canPost`: can start a message. False in a channel where only staff post: show `postNote` instead of the box, and still allow replies in threads.
   - `canReply`: can reply in threads and react. When false, show `readOnly` (their staff member left the team, the channel is archived) instead of the box.
+  - `side`: `staff` or `parent`, which side of the conversation this person is on. A coach who is also a parent on the team is `staff` in the team chat.
+  - `delivery`: staff in a private thread only, else null: `{ "email", "pushReady", "emailConfigured" }`. Offer an Email switch on top-level messages (not replies) when `email` isn't null and `emailConfigured` is true. Start it on when `pushReady` is false (the family wouldn't otherwise see it soon), as the web's "Send by email". Fixture: `conversation-messages-staff.json` (a family not on the app).
 - Each message: `id`, `parentId` (null at the top level), `clientId`, `sender: { id, name, role }` (`id` is null for an email reply from a family not on the app; `role` is their staff role or null), `mine`, `body`, `createdAt`, `deleted` (its sender deleted it: show a placeholder, kept while replies hang under it), `viaEmail`, `reactions: [{ emoji, count, mine, names }]`, `thread: { count, lastAt, names } | null`, and:
   - `announcement: { id, subject, ask, acknowledged } | null`. Show Got it when `ask` is `ack` and `acknowledged` is false.
   - `eventNotice`: a schedule change's card (the event before and after, or cancelled or back on), shaped as `EventNotice` in `app/utils/event-notice.ts`. `taskNotice`: a task reminder's card, `{ items: [{ taskId, title, dueDate, kidNames }], more }`. Both null on other messages.
   - `canDelete` (your own message in a private thread) and `canReport` (anyone else's). Offer Block on a reported message when `sender.id` isn't null.
+  - `email`: your own message's email copy, else null: `{ "sentTo", "error" }`. `sentTo` once it went out; `error` (why) when it didn't. Offer Try again (`POST .../email`) while `error` is set. Never set on anyone else's message.
 - `receipts`: who has read how far, for read receipts (as on the web, `utils/read-receipts.ts`): `{ "kind", "participants", "readers": [{ "userId", "name", "upTo", "marks": [{ "upTo", "at" }] }] }`. One summary for the whole conversation, not per message. A message's readers are everyone but its sender whose `upTo` is at or past its id (ids sort by time as text); each read it at the first mark at or past it, or has no time (`marks` is empty for reads from before times were kept). `at` comes in either of the server's timestamp forms. Show nothing when `participants` is under 2 (nobody else on the app could read it). Your own messages get one tick once sent and two once someone has read them. Tapping a message shows "Read today at 3:42 PM" (or "Not read yet") in a private thread, on your own messages only, and "Seen by N" with each name and time in a group, channel or the team chat, on any message. Replies show none.
 - Loading doesn't mark anything read: see `/read`. Your own read shows in `receipts` only after `/read`, so load the page again once it's answered.
 
@@ -162,7 +179,8 @@ Who's in a group chat or channel, as the web's people panel shows a family. Load
 
 #### `POST /conversations/:id/messages`
 
-`{ "body", "clientId"?, "replyTo"? }` → `201 { "message" }`. Fixture: `message-sent.json` (a reply under the announcement).
+`{ "body", "clientId"?, "replyTo"?, "email"? }` → `201 { "message" }`. Fixture: `message-sent.json` (a reply under the announcement).
+- `email: true` also emails it to the family (the header's `delivery`): staff in a private thread, top-level messages only; ignored for anyone else and for replies. A failed email doesn't fail the send: the message comes back with `email.error`.
 - `replyTo` puts it in the thread under that message.
 - `clientId` (8 to 64 letters, digits and dashes, new for each message, kept across retries) makes a retried send post once: the server answers with the message it already has.
 - Errors: `403 forbidden` when `canPost` (or for a reply, `canReply`) is false; `400 bad_request` for an empty message or words BenchTalk doesn't allow. Show `message`.
@@ -179,6 +197,14 @@ Who's in a group chat or channel, as the web's people panel shows a family. Load
 #### `DELETE /conversations/:id/messages/:messageId`
 
 → `200 { "message" }`: deletes your own message (`canDelete`). `message` is its placeholder while replies hang under it, or null once it's gone.
+
+#### `POST /conversations/:id/messages/:messageId/email`
+
+→ `200 { "message" }`: emails your message again after its email didn't go out (`email.error`), as the web's Try again. The message comes back with `email` as it is now. `404` for anyone else's message, a reply, or one already emailed.
+
+#### `POST /conversations/:id/unread`
+
+→ `204`. Mark unread: the conversation counts as unread for you everywhere until the next `/read`. It never moves your read marker, so others' read receipts stay. Leave the thread without posting `/read` after it.
 
 #### `POST /conversations/:id/read`
 

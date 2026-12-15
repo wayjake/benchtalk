@@ -24,6 +24,8 @@ struct MessageRow: View {
         var gotIt: ((Message) -> Void)?
         var report: ((Message) -> Void)?
         var delete: (Message) -> Void
+        /// Staff: email your message again after its email didn't go out
+        var emailAgain: ((Message) -> Void)?
     }
 
     var body: some View {
@@ -66,6 +68,9 @@ struct MessageRow: View {
                 .foregroundStyle(Palette.subtle)
                 .padding(.horizontal, 4)
                 .accessibilityElement(children: .combine)
+            }
+            if let error = message.email?.error, message.email?.sentTo == nil {
+                EmailFailed(error: error) { actions.emailAgain?(message) }
             }
             if showingReads, let receipt {
                 ReadInfo(receipt: receipt)
@@ -402,5 +407,26 @@ private struct ReadInfo: View {
     private var pillText: String {
         guard let reader = receipt.readers.first else { return receipt.kind == .direct ? "Not read yet" : "Not seen yet" }
         return reader.at.map { "Read \(MessageFormat.readTime($0))" } ?? "Read"
+    }
+}
+
+/// Your message went out, but its email copy didn't: why, and Try again.
+private struct EmailFailed: View {
+    let error: String
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "envelope.badge.shield.half.filled").foregroundStyle(Palette.warning)
+            Text("Email didn't go out: \(error)")
+                .font(.btCaption)
+                .foregroundStyle(Palette.muted)
+            Button("Try again", action: retry)
+                .font(.btCaption.weight(.semibold))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("emailAgain")
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .contain)
     }
 }

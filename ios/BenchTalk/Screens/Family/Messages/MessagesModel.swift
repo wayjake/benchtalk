@@ -1,11 +1,22 @@
 import Foundation
 import Observation
 
-/// The family Messages tab's list. Calls go through `AppModel.call`, so a 401
-/// or 426 signs out or shows the update screen like everywhere else.
+/// The Messages tab's list: the family's, or a staff member's on one team.
+/// Calls go through `AppModel.call`, so a 401 or 426 signs out or shows the
+/// update screen like everywhere else.
 @Observable
 final class MessagesModel {
+    enum Source: Equatable {
+        case family
+        /// A staff member's list on this team (GET /teams/:teamId/conversations)
+        case team(String)
+    }
+
+    let source: Source
     private(set) var list: ConversationList?
+    /// Staff: emails that came in for no clear family (sorted on the web)
+    private(set) var emailsToSort = 0
+    private(set) var webPaths: StaffConversationList.WebPaths?
     private(set) var loadError: String?
     private(set) var loading = false
     /// The last action that didn't work, shown until dismissed.
@@ -15,7 +26,10 @@ final class MessagesModel {
 
     private let app: AppModel
 
-    init(app: AppModel) { self.app = app }
+    init(app: AppModel, source: Source = .family) {
+        self.app = app
+        self.source = source
+    }
 
     /// On first show, pull to refresh, coming back to the foreground, and
     /// coming back from a thread. A failure keeps what's on screen.
@@ -24,7 +38,15 @@ final class MessagesModel {
         loading = true
         defer { loading = false }
         do {
-            list = try await app.call { () async throws(APIFailure) in try await app.api.familyConversations() }
+            switch source {
+            case .family:
+                list = try await app.call { () async throws(APIFailure) in try await app.api.familyConversations() }
+            case .team(let teamId):
+                let staffList = try await app.call { () async throws(APIFailure) in try await app.api.teamConversations(teamId) }
+                list = ConversationList(conversations: staffList.conversations)
+                emailsToSort = staffList.emailsToSort
+                webPaths = staffList.webPaths
+            }
             loadError = nil
         } catch {
             if list == nil { loadError = error.message }
@@ -65,11 +87,9 @@ final class MessagesModel {
         guard let list else { return }
         self.list = ConversationList(conversations: list.conversations.map { row in
             guard row.id == conversationId, row.unread > 0 else { return row }
-            return ConversationRow(
-                id: row.id, kind: row.kind, teamId: row.teamId, teamName: row.teamName, title: row.title, subtitle: row.subtitle,
-                staffRole: row.staffRole, audience: row.audience, lastMessageAt: row.lastMessageAt,
-                lastMessagePreview: row.lastMessagePreview, unread: 0, start: row.start
-            )
+            var seen = row
+            seen.unread = 0
+            return seen
         })
     }
 }

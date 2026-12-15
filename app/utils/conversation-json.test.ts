@@ -105,7 +105,7 @@ test("list rows carry nothing web-only", () => {
     // What a ConversationSummary also has
     ...({ needsReply: true, emailOnly: true, href: "/family/messages/with/x/y" } as object),
   });
-  assert.deepEqual(Object.keys(row).sort(), ["audience", "id", "kind", "lastMessageAt", "lastMessagePreview", "staffRole", "start", "subtitle", "teamId", "teamName", "title", "unread"]);
+  assert.deepEqual(Object.keys(row).sort(), ["audience", "emailOnly", "id", "kind", "lastMessageAt", "lastMessagePreview", "staffRole", "start", "subtitle", "teamId", "teamName", "title", "unread"]);
 });
 
 test("conversation header: words, posting and the reaction choices", () => {
@@ -209,4 +209,38 @@ test("a channel as a family sees it", () => {
 
 test("picker options say whether someone is a player on an adult team", () => {
   assert.equal(pickerOptionJson({ key: "u:1", kind: "staff", name: "Sam", detail: "", role: "coach", onApp: true }).player, false);
+});
+
+test("the staff side of a private thread", () => {
+  const onApp = threadWords({ ...base, kind: "direct", other: { name: "Maria Lopez", firstName: "Maria" }, staffView: { kids: "Ava & Ruby", onApp: true, family: "family" } });
+  assert.equal(onApp.title, "Maria Lopez");
+  assert.equal(onApp.subtitle, "Ava & Ruby · private: only you and this family");
+  assert.equal(onApp.placeholder, "Message Maria");
+  const byEmail = threadWords({ ...base, kind: "direct", other: null, staffView: { kids: "Emma", onApp: false, family: "family" } });
+  assert.equal(byEmail.title, "Family");
+  assert.equal(byEmail.subtitle, "Emma · by email, not on the app yet · only you see this");
+  assert.match(byEmail.emptyText, /by email/);
+});
+
+test("delivery goes only to staff in a private thread", () => {
+  const delivery = { email: "maria@example.com", pushReady: false, emailConfigured: true };
+  const header = { ...base, kind: "direct" as const, id: "c1", teamId: "t1", staffRole: null, reactions: [] };
+  assert.deepEqual(conversationJson({ ...header, side: "staff", delivery }).delivery, delivery);
+  assert.equal(conversationJson({ ...header, side: "parent", delivery }).delivery, null);
+  assert.equal(conversationJson({ ...header, kind: "team", side: "staff", delivery }).delivery, null);
+  assert.equal(conversationJson(header).side, "parent");
+});
+
+test("your own message's email copy, never anyone else's", () => {
+  const ctx = { viewerId: "u-me", kind: "direct" as const, acknowledged: new Set<string>() };
+  assert.deepEqual(messageJson(message({ senderId: "u-me", emailError: "Bounced" }), ctx).email, { sentTo: null, error: "Bounced" });
+  assert.deepEqual(messageJson(message({ senderId: "u-me", emailedTo: "m@x.com" }), ctx).email, { sentTo: "m@x.com", error: null });
+  assert.equal(messageJson(message({ senderId: "u-me" }), ctx).email, null);
+  assert.equal(messageJson(message({ emailError: "Bounced", emailedTo: "m@x.com" }), ctx).email, null);
+});
+
+test("rows say when a family is email only", () => {
+  const row = { id: "c1", kind: "direct" as const, teamId: "t", teamName: "R", title: "Emma's family", subtitle: "", lastMessageAt: null, lastMessagePreview: null, unread: 0 };
+  assert.equal(conversationRowJson(row).emailOnly, false);
+  assert.equal(conversationRowJson({ ...row, emailOnly: true }).emailOnly, true);
 });

@@ -2,6 +2,8 @@ import { db, teams, users, type Conversation } from "~/db";
 import { eq } from "drizzle-orm";
 import { apiError } from "~/utils/api.server";
 import {
+  familyDelivery,
+  familyLabels,
   getConversationAccess,
   getOrCreateDirectConversation,
   groupSubtitle,
@@ -18,6 +20,8 @@ import { acknowledgedMessageIds } from "~/utils/announcements.server";
 import { REACTIONS } from "~/utils/reactions";
 import { conversationJson, messageJson, type ThreadWordsInput } from "~/utils/conversation-json";
 import { parseId } from "~/utils/ids";
+import { isEmailConfigured } from "~/utils/email.server";
+import { teamWords, teamKindOf } from "~/utils/team-words";
 
 // The Messages endpoints of the native apps' API (docs/api/v1/README.md,
 // "Messages"). Access is the web's (getConversationAccess); the JSON shape is
@@ -42,7 +46,24 @@ export async function threadWordsInput(found: ConversationAccess, userId: string
 
   let other: ThreadWordsInput["other"] = null;
   let staffRole: ReturnType<typeof roleOf> = null;
-  if (conversation.kind === "direct") {
+  let staffView: ThreadWordsInput["staffView"] = null;
+  if (conversation.kind === "direct" && viewer === "coach") {
+    // The family, named as the web coach thread names it: the parent on the
+    // app, else the names on the contacts for the thread's email
+    const [parent] = conversation.parentUserId
+      ? await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, conversation.parentUserId)).limit(1)
+      : [];
+    const familyEmail = conversation.familyEmail ?? parent?.email.toLowerCase() ?? null;
+    const label = familyEmail ? (await familyLabels(conversation.teamId, [familyEmail])).get(familyEmail) : undefined;
+    const w = teamWords(teamKindOf(team?.kind));
+    const name = parent?.name || label?.names[0] || (w.kind === "adult" ? label?.kids[0] : undefined) || parent?.email || familyEmail || w.Family;
+    other = { name, firstName: firstName(name) };
+    staffView = {
+      kids: w.kind === "adult" ? "Player" : (label?.kids ?? []).join(" & ") || w.Family,
+      onApp: Boolean(conversation.parentUserId),
+      family: w.family,
+    };
+  } else if (conversation.kind === "direct") {
     // The person on the other side: the staff member for a parent, the parent for staff
     const otherId = viewer === "parent" ? conversation.staffUserId : conversation.parentUserId;
     const [person] = otherId ? await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, otherId)).limit(1) : [];
@@ -73,6 +94,7 @@ export async function threadWordsInput(found: ConversationAccess, userId: string
     canPost: found.canPost,
     canReply: found.canReply,
     staffRole,
+    staffView,
   };
 }
 
@@ -83,7 +105,19 @@ function roleOf(role: string | null | undefined) {
 /** The conversation object every thread response starts with */
 export async function conversationHeader(found: ConversationAccess, userId: string) {
   const input = await threadWordsInput(found, userId);
-  return conversationJson({ ...input, id: found.conversation.id, teamId: found.conversation.teamId, reactions: REACTIONS });
+  const staff = found.viewer === "coach";
+  // The staff member's choice to email a message: where it goes, and whether the family would see it anyway
+  const delivery = staff && found.conversation.kind === "direct"
+    ? { ...(await familyDelivery(found.conversation)), emailConfigured: isEmailConfigured() }
+    : null;
+  return conversationJson({
+    ...input,
+    id: found.conversation.id,
+    teamId: found.conversation.teamId,
+    reactions: REACTIONS,
+    side: staff ? "staff" : "parent",
+    delivery,
+  });
 }
 
 /** Turns server messages into the apps' JSON, with this person's Got it answers */

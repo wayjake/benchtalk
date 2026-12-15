@@ -3,6 +3,8 @@ import SwiftUI
 /// New message, as on the web: pick a coach for a private message, or other
 /// families and staff for a group chat that only the people in it see. One
 /// staff member and no name opens the private thread; the server decides.
+/// Staff (`staff: true`) pick from their own team the other way round: one
+/// family opens their private thread with that family.
 struct NewMessageView: View {
     struct Team: Hashable, Identifiable {
         let id: String
@@ -10,6 +12,8 @@ struct NewMessageView: View {
     }
 
     let teams: [Team]
+    /// Staff starting it from the coach side of one team
+    let staff: Bool
     let open: (String) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -22,8 +26,9 @@ struct NewMessageView: View {
     @State private var starting = false
     @State private var error: String?
 
-    init(teams: [Team], open: @escaping (String) -> Void) {
+    init(teams: [Team], staff: Bool = false, open: @escaping (String) -> Void) {
         self.teams = teams
+        self.staff = staff
         self.open = open
         _teamId = State(initialValue: teams.first?.id ?? "")
     }
@@ -32,7 +37,7 @@ struct NewMessageView: View {
         picked.compactMap { key in people?.first { $0.key == key } }
     }
 
-    private var privateThread: Bool { NewMessage.opensPrivateThread(pickedOptions, name: name) }
+    private var privateThread: Bool { NewMessage.opensPrivateThread(pickedOptions, name: name, staff: staff) }
 
     var body: some View {
         NavigationStack {
@@ -70,7 +75,9 @@ struct NewMessageView: View {
                     }
                     .accessibilityIdentifier("newMessageTeam")
                 }
-                Text("Pick a coach for a private message, or other families and staff for a group chat. Only the people in a group see it.")
+                Text(staff
+                     ? "Pick one family for a private message, or several people for a group chat. Only the people in a group see it."
+                     : "Pick a coach for a private message, or other families and staff for a group chat. Only the people in a group see it.")
                     .font(.btSmall)
                     .foregroundStyle(Palette.muted)
             }
@@ -130,7 +137,7 @@ struct NewMessageView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(pickedOptions.map { $0.name.split(separator: " ").first.map(String.init) ?? $0.name }.joined(separator: ", "))
                 .font(.btSmall).foregroundStyle(Palette.muted).lineLimit(2)
-            if !(pickedOptions.count == 1 && pickedOptions[0].kind == .staff) || !name.isEmpty {
+            if !(pickedOptions.count == 1 && pickedOptions[0].kind == (staff ? .family : .staff)) || !name.isEmpty {
                 TextField("Group name (optional)", text: $name)
                     .fieldFrame()
                     .onChange(of: name) { if name.count > NewMessage.maxName { name = String(name.prefix(NewMessage.maxName)) } }
@@ -156,7 +163,9 @@ struct NewMessageView: View {
         picked = []
         loadError = nil
         do {
-            people = try await app.call { () async throws(APIFailure) in try await app.api.peopleToMessage(teamId: teamId) }.people
+            people = try await app.call { () async throws(APIFailure) in
+                staff ? try await app.api.teamPeople(teamId) : try await app.api.peopleToMessage(teamId: teamId)
+            }.people
         } catch {
             loadError = error.message
         }
@@ -168,7 +177,9 @@ struct NewMessageView: View {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         do {
             let opened = try await app.call { () async throws(APIFailure) in
-                try await app.api.startConversation(StartBody(teamId: teamId, keys: picked, name: trimmed.isEmpty ? nil : trimmed))
+                staff
+                    ? try await app.api.startTeamConversation(teamId, keys: picked, name: trimmed.isEmpty ? nil : trimmed)
+                    : try await app.api.startConversation(StartBody(teamId: teamId, keys: picked, name: trimmed.isEmpty ? nil : trimmed))
             }
             dismiss()
             open(opened.id)

@@ -238,6 +238,31 @@ struct APIClient: Sendable {
         try await send(eventPath(teamId, type, eventId) + "/remind", method: "POST", body: body, signedIn: true)
     }
 
+    // MARK: The coach's Messages (messages.staff)
+
+    func teamConversations(_ teamId: String) async throws(APIFailure) -> StaffConversationList {
+        try await send("teams/\(teamId)/conversations", signedIn: true)
+    }
+
+    func teamPeople(_ teamId: String) async throws(APIFailure) -> PeopleToMessage {
+        try await send("teams/\(teamId)/people", signedIn: true)
+    }
+
+    /// One family and no name opens the private thread with them; anything else is a group.
+    func startTeamConversation(_ teamId: String, keys: [String], name: String?) async throws(APIFailure) -> ConversationOpened {
+        try await send("teams/\(teamId)/conversations", method: "POST", body: StaffStartBody(keys: keys, name: name), signedIn: true)
+    }
+
+    /// Counts as unread until it's opened again. Leave without posting /read after it.
+    func markUnread(_ conversationId: String) async throws(APIFailure) {
+        let _: Empty = try await send("conversations/\(conversationId)/unread", method: "POST", signedIn: true)
+    }
+
+    /// Emails your message to the family again after its email didn't go out.
+    func emailAgain(in conversationId: String, messageId: String) async throws(APIFailure) -> MessageUpdated {
+        try await send("conversations/\(conversationId)/messages/\(messageId)/email", method: "POST", signedIn: true)
+    }
+
     // MARK: Group chats (messages.groups)
 
     func peopleToMessage(teamId: String) async throws(APIFailure) -> PeopleToMessage {
@@ -269,10 +294,10 @@ struct APIClient: Sendable {
     }
 
     /// `clientId` stays the same across retries, so a retried send posts once.
-    func sendMessage(in conversationId: String, body: String, clientId: String, replyTo: String?) async throws(APIFailure) -> MessageUpdated {
-        var fields = ["body": body, "clientId": clientId]
-        if let replyTo { fields["replyTo"] = replyTo }
-        return try await send("conversations/\(conversationId)/messages", method: "POST", body: fields, signedIn: true)
+    /// `email`: staff in a private thread also email it to the family (ignored for anyone else and for replies).
+    func sendMessage(in conversationId: String, body: String, clientId: String, replyTo: String?, email: Bool = false) async throws(APIFailure) -> MessageUpdated {
+        try await send("conversations/\(conversationId)/messages", method: "POST",
+                       body: SendBody(body: body, clientId: clientId, replyTo: replyTo, email: email ? true : nil), signedIn: true)
     }
 
     /// Adds the reaction, or takes it back.

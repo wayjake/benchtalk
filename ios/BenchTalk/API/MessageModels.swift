@@ -53,8 +53,11 @@ nonisolated struct ConversationRow: Decodable, Sendable, Equatable, Identifiable
     let audience: String?
     let lastMessageAt: Date?
     let lastMessagePreview: String?
-    let unread: Int
+    /// Opening a thread reads it, so the list clears this without a reload.
+    var unread: Int
     let start: Start?
+    /// Staff lists: a family not on the app yet, reached by email. Nil from an older server.
+    let emailOnly: Bool?
 
     struct Start: Decodable, Sendable, Equatable {
         let teamId: String
@@ -68,6 +71,28 @@ nonisolated struct ConversationRow: Decodable, Sendable, Equatable, Identifiable
 
     /// The team chat and channels; the rest are direct messages and groups.
     var isChannel: Bool { kind == .team || kind == .channel }
+}
+
+/// A staff member's Messages list (GET /teams/:teamId/conversations)
+nonisolated struct StaffConversationList: Decodable, Sendable, Equatable {
+    let conversations: [ConversationRow]
+    /// Emails that came in for no clear family, sorted on the web
+    let emailsToSort: Int
+    let webPaths: WebPaths
+
+    struct WebPaths: Decodable, Sendable, Equatable {
+        let messages: String?
+        let newChannel: String?
+    }
+
+    enum CodingKeys: String, CodingKey { case conversations, emailsToSort, webPaths }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        conversations = try container.decodeIfPresent(Lossy<ConversationRow>.self, forKey: .conversations)?.items ?? []
+        emailsToSort = try container.decodeIfPresent(Int.self, forKey: .emailsToSort) ?? 0
+        webPaths = (try? container.decodeIfPresent(WebPaths.self, forKey: .webPaths)) ?? WebPaths(messages: nil, newChannel: nil)
+    }
 }
 
 nonisolated struct ConversationOpened: Decodable, Sendable {
@@ -94,6 +119,23 @@ nonisolated struct ConversationHeader: Decodable, Sendable, Equatable {
     let canReply: Bool
     /// The reactions people can pick.
     let reactions: [String]
+    /// `staff` or `parent`: which side of the conversation this person is on. Nil from an older server.
+    let side: String?
+    /// Staff in a private thread: where an email copy of a message goes. Nil for everyone else.
+    let delivery: Delivery?
+
+    struct Delivery: Decodable, Sendable, Equatable {
+        /// The family's address; nil when there's none to send to
+        let email: String?
+        /// On the app with notifications on, so they'd see it without the email
+        let pushReady: Bool
+        let emailConfigured: Bool
+
+        /// Whether the Email switch shows at all
+        var canEmail: Bool { email != nil && emailConfigured }
+    }
+
+    var isStaff: Bool { side == "staff" }
 }
 
 nonisolated struct ConversationPage: Decodable, Sendable {
@@ -222,6 +264,13 @@ nonisolated struct Message: Decodable, Sendable, Equatable, Identifiable {
     let thread: ThreadSummary?
     let canDelete: Bool
     let canReport: Bool
+    /// Your own message's email copy: where it went, or why it didn't. Nil for anyone else's.
+    let email: EmailCopy?
+
+    struct EmailCopy: Decodable, Sendable, Equatable {
+        let sentTo: String?
+        let error: String?
+    }
 
     struct Sender: Decodable, Sendable, Equatable {
         /// Null for an email reply from a family not on the app.
@@ -261,7 +310,7 @@ nonisolated struct Message: Decodable, Sendable, Equatable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, parentId, clientId, sender, mine, body, createdAt, deleted, viaEmail
-        case announcement, eventNotice, taskNotice, reactions, thread, canDelete, canReport
+        case announcement, eventNotice, taskNotice, reactions, thread, canDelete, canReport, email
     }
 
     init(from decoder: Decoder) throws {
@@ -283,6 +332,7 @@ nonisolated struct Message: Decodable, Sendable, Equatable, Identifiable {
         thread = try? container.decodeIfPresent(ThreadSummary.self, forKey: .thread)
         canDelete = try container.decodeIfPresent(Bool.self, forKey: .canDelete) ?? false
         canReport = try container.decodeIfPresent(Bool.self, forKey: .canReport) ?? false
+        email = try? container.decodeIfPresent(EmailCopy.self, forKey: .email)
     }
 }
 

@@ -16,6 +16,9 @@ struct ThreadView: View {
     @State private var reported: Message?
     @State private var deleting: Message?
     @State private var showingPeople = false
+    /// Staff in a private thread: also email the message. Nil until touched,
+    /// then it starts on when the family wouldn't see it on the app.
+    @State private var emailIt: Bool?
     @FocusState private var composing: Bool
 
     /// How often an open thread looks for new messages (no realtime yet).
@@ -34,6 +37,17 @@ struct ThreadView: View {
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if scope == .conversation, model?.header?.isStaff == true {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { if await model?.markUnread() == true { close() } }
+                    } label: {
+                        Image(systemName: "envelope.badge")
+                    }
+                    .accessibilityLabel("Mark unread")
+                    .accessibilityIdentifier("markUnread")
+                }
+            }
             if scope == .conversation, let kind = model?.header?.kind, kind == .group || kind == .channel {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -201,15 +215,59 @@ struct ThreadView: View {
             openThread: model.scope == .conversation ? { message in path.append(.replies(conversationId: conversationId, rootId: message.id)) } : nil,
             gotIt: app.isOn(.announcementsGotIt) ? { message in Task { await model.gotIt(message) } } : nil,
             report: app.isOn(.messagesReportBlock) ? { message in reporting = message } : nil,
-            delete: { message in deleting = message }
+            delete: { message in deleting = message },
+            emailAgain: { message in Task { await model.emailAgain(message) } }
         )
     }
 
     // MARK: The box
 
+    /// The Email switch shows for staff writing a new message in a private thread
+    private func emailChoice(_ model: ThreadModel) -> ConversationHeader.Delivery? {
+        guard model.rootId == nil, let delivery = model.header?.delivery, delivery.canEmail else { return nil }
+        return delivery
+    }
+
+    private func emailOn(_ model: ThreadModel) -> Bool {
+        guard let delivery = emailChoice(model) else { return false }
+        return emailIt ?? !delivery.pushReady
+    }
+
     @ViewBuilder
     private func composer(_ model: ThreadModel) -> some View {
         if model.canSend {
+            VStack(alignment: .leading, spacing: 6) {
+                if let delivery = emailChoice(model) {
+                    Toggle(isOn: Binding(get: { emailOn(model) }, set: { emailIt = $0 })) {
+                        Label {
+                            Text(delivery.pushReady ? "Also email it" : "Email it too: they won't see it on the app")
+                                .font(.btSmall)
+                                .foregroundStyle(Palette.muted)
+                        } icon: {
+                            Image(systemName: "envelope").foregroundStyle(Palette.muted)
+                        }
+                    }
+                    .toggleStyle(.switch)
+                    .padding(.horizontal, 6)
+                    .accessibilityIdentifier("emailToggle")
+                }
+                box(model)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.bar)
+        } else if let note = model.cantSendNote {
+            Text(note)
+                .font(.btSmall)
+                .foregroundStyle(Palette.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(.bar)
+        }
+    }
+
+    private func box(_ model: ThreadModel) -> some View {
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(model.rootId == nil ? model.header?.placeholder ?? "Message" : "Reply", text: $draft, axis: .vertical)
                     .lineLimit(1...6)
@@ -235,24 +293,12 @@ struct ThreadView: View {
                 .accessibilityLabel("Send")
                 .accessibilityIdentifier("sendMessage")
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.bar)
-        } else if let note = model.cantSendNote {
-            Text(note)
-                .font(.btSmall)
-                .foregroundStyle(Palette.muted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(16)
-                .background(.bar)
-        }
     }
 
     private func send(_ model: ThreadModel) async {
         let text = draft
         draft = ""
-        await model.send(text)
+        await model.send(text, email: emailOn(model))
     }
 
     /// A name over a message unless the one before is from the same person within five minutes.

@@ -52,6 +52,8 @@ final class ContractTests: XCTestCase {
         "family-conversations": { try JSONDecoder.api.decode(ConversationList.self, from: $0) },
         "conversation-opened": { try JSONDecoder.api.decode(ConversationOpened.self, from: $0) },
         "conversation-messages": { try JSONDecoder.api.decode(ConversationPage.self, from: $0) },
+        "conversation-messages-staff": { try JSONDecoder.api.decode(ConversationPage.self, from: $0) },
+        "team-conversations": { try JSONDecoder.api.decode(StaffConversationList.self, from: $0) },
         "conversation-replies": { try JSONDecoder.api.decode(ThreadReplies.self, from: $0) },
         "message-sent": { try JSONDecoder.api.decode(MessageUpdated.self, from: $0) },
         "message-reacted": { try JSONDecoder.api.decode(MessageUpdated.self, from: $0) },

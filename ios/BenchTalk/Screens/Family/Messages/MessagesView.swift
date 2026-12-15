@@ -164,6 +164,7 @@ struct ConversationRowView: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     if let role = row.staffRole?.label { Chip(text: role, tone: .primary) }
+                    if row.emailOnly == true { Chip(text: "By email", tone: .neutral, systemImage: "envelope") }
                     Spacer(minLength: 4)
                     if let at = row.lastMessageAt {
                         Text(MessageFormat.listTime(at)).font(.btCaption).foregroundStyle(Palette.subtle)
