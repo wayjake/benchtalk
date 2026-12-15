@@ -51,7 +51,7 @@ final class PushUITests: BenchTalkUITestCase {
         XCTAssertTrue(app.staticTexts["Can't wait for Saturday"].firstMatch.exists, "Back in the thread")
     }
 
-    @MainActor func testTurnOnAndSendATest() {
+    @MainActor func testTurnOnAndSendATest() throws {
         signIn("jordan.kim@example.com")
         openSettings()
 
@@ -77,6 +77,9 @@ final class PushUITests: BenchTalkUITestCase {
             test.tap()
             _ = result.waitForExistence(timeout: 10)
             if sent.evaluate(with: result) { break }
+            if result.label.contains("can't send notifications") {
+                throw XCTSkip("This dev server has no APNs key (APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY; ios/README.md)")
+            }
             sleep(2)
         }
         snapshot("61 Test sent")

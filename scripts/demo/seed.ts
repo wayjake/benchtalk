@@ -167,6 +167,16 @@ await db.insert(eventJobSignups).values([
 const [checkIn] = await db.insert(eventJobs).values({ teamId: team.id, eventType: "game", eventId: cup1.id, title: "Tournament check-in", details: "Bring the player cards to the tent by 7:30.", timing: "before", mode: "assigned", spots: 1, createdBy: dana.id }).returning();
 await db.insert(eventJobs).values({ teamId: team.id, eventType: "game", eventId: cup1.id, title: "Halftime snacks", details: "Orange slices and water. Nut-free please.", timing: "during", mode: "volunteer", spots: 1, createdBy: dana.id });
 await db.insert(eventJobSignups).values({ jobId: checkIn.id, teamId: team.id, playerId: P["Ava Lopez"].id, signedUpBy: dana.id, via: "coach" });
+
+// A game a week from whenever this runs, with an open snack job, so the
+// family schedule always has a next game once the dated ones above are past
+// (the app's UI tests answer it and take the job). It sorts after every
+// dated event until then, so the scripted screens are unchanged.
+const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+const rolling = await g(inAWeek, "09:00", "Canyon Comets", "Lincoln Park Field 3", "home", "scheduled", {
+  familyNotes: "Wear the blue home kit.",
+});
+await db.insert(eventJobs).values({ teamId: team.id, eventType: "game", eventId: rolling.id, title: "Halftime snacks", details: "Orange slices and water. Nut-free please.", timing: "during", mode: "volunteer", spots: 1, createdBy: dana.id });
 const prac10 = practiceRows.find((p) => p.practiceDate === "2026-12-10")!;
 await db.insert(eventChanges).values({ teamId: team.id, eventType: "practice", eventId: prac10.id, createdBy: sam.id, before: JSON.stringify({ date: "2026-12-10", start: "17:30", end: "19:00", location: "Lincoln Park Field 1", arriveBy: "17:20" }) });
 await db.update(practices).set({ startTime: "18:00", endTime: "19:30", location: "Lincoln Park Field 3" }).where(eq(practices.id, prac10.id));
