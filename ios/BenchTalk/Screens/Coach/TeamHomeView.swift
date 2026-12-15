@@ -20,6 +20,9 @@ struct TeamHomeView: View {
             content
                 .background(ScreenGround())
                 .toolbar { CoachToolbar(me: me, team: team, switchTeam: switchTeam) }
+                .navigationDestination(for: StaffEventRoute.self) { route in
+                    StaffEventView(team: team, route: route) { Task { await load() } }
+                }
         }
         .task { await load() }
         .onChange(of: scenePhase) { _, now in
@@ -33,10 +36,10 @@ struct TeamHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if app.updateAvailable { UpdateAvailableCard() }
-                    NextGameCard(game: home.nextGame, today: home.today, hasPastGames: home.hasPastGames, web: web)
+                    NextGameCard(game: home.nextGame, today: home.today, hasPastGames: home.hasPastGames, eventsOn: app.isOn(.scheduleEvent), web: web)
                     NeedsYouCard(items: home.needsYou) { item in open(item.webPath) }
                     if !home.comingUp.isEmpty || !home.laterGames.isEmpty {
-                        ComingUpCard(events: home.comingUp, later: home.laterGames, today: home.today)
+                        ComingUpCard(events: home.comingUp, later: home.laterGames, today: home.today, eventsOn: app.isOn(.scheduleEvent))
                     }
                     RosterCard(players: home.roster) { open("/dashboard/team/\(team.code)/roster") }
                 }
@@ -64,11 +67,7 @@ struct TeamHomeView: View {
     }
 
     private func open(_ path: String) {
-        guard var parts = URLComponents(url: app.client.apiBase, resolvingAgainstBaseURL: false),
-              let target = URLComponents(string: path) else { return }
-        parts.path = target.path
-        parts.query = target.query
-        if let url = parts.url { openURL(url) }
+        if let url = app.webURL(path) { openURL(url) }
     }
 
     private func load() async {
@@ -91,6 +90,8 @@ private struct NextGameCard: View {
     let game: TeamHome.Game?
     let today: String
     let hasPastGames: Bool
+    /// The event page is in the app (schedule.event)
+    let eventsOn: Bool
     let web: (String) -> URL
 
     var body: some View {
@@ -123,6 +124,13 @@ private struct NextGameCard: View {
                     if let rsvps = game.rsvps {
                         Label(rsvps.summary, systemImage: "person.2").font(.btSmall).foregroundStyle(Palette.ink)
                             .accessibilityIdentifier("nextGameRsvps")
+                    }
+                    if eventsOn {
+                        NavigationLink(value: StaffEventRoute(type: .game, id: game.id, title: game.title)) {
+                            Label("Who's coming and jobs", systemImage: "person.2.badge.gearshape")
+                        }
+                        .buttonStyle(.btRaised)
+                        .accessibilityIdentifier("nextGameEvent")
                     }
                     Link(destination: web("games/\(game.id)/lineup")) {
                         Label("Plan the lineup", systemImage: "safari")
@@ -234,6 +242,7 @@ private struct ComingUpCard: View {
     let events: [TeamHome.Event]
     let later: [TeamHome.Game]
     let today: String
+    let eventsOn: Bool
 
     var body: some View {
         Card {
@@ -242,22 +251,34 @@ private struct ComingUpCard: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { Divider().overlay(Palette.line).padding(.leading, 86) }
-                HStack(alignment: .top, spacing: 14) {
-                    DateTile(iso: row.date, kind: row.kind)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(row.title).font(.btBodyStrong).foregroundStyle(Palette.ink)
-                        Text(row.when).font(.btSmall).foregroundStyle(Palette.muted)
-                        if let place = row.place { Text(place).font(.btSmall).foregroundStyle(Palette.muted).lineLimit(1) }
-                        if let rsvps = row.rsvps { Text(rsvps.summary).font(.btCaption).foregroundStyle(Palette.subtle) }
-                    }
-                    Spacer(minLength: 0)
+                if eventsOn, let route = row.route {
+                    NavigationLink(value: route) { line(row, chevron: true) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("comingUp")
+                } else {
+                    line(row, chevron: false)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
             }
             Spacer(minLength: 6)
         }
+    }
+
+    private func line(_ row: Row, chevron: Bool) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            DateTile(iso: row.date, kind: row.kind)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.title).font(.btBodyStrong).foregroundStyle(Palette.ink)
+                Text(row.when).font(.btSmall).foregroundStyle(Palette.muted)
+                if let place = row.place { Text(place).font(.btSmall).foregroundStyle(Palette.muted).lineLimit(1) }
+                if let rsvps = row.rsvps { Text(rsvps.summary).font(.btCaption).foregroundStyle(Palette.subtle) }
+            }
+            Spacer(minLength: 0)
+            if chevron { Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle).padding(.top, 4) }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 
     private struct Row: Identifiable {
@@ -268,6 +289,7 @@ private struct ComingUpCard: View {
         let when: String
         let place: String?
         let rsvps: TeamHome.Counts?
+        let route: StaffEventRoute?
     }
 
     /// The next two weeks, then later games not already in them
@@ -276,12 +298,13 @@ private struct ComingUpCard: View {
         let near = events.map { event in
             Row(id: event.key, date: event.date, kind: event.type == .practice ? .practice : .game, title: event.title,
                 when: [ScheduleFormat.shortDate(event.date), ScheduleFormat.timeRange(event.time, event.endTime)].compactMap { $0 }.joined(separator: " · "),
-                place: event.location, rsvps: event.rsvps)
+                place: event.location, rsvps: event.rsvps,
+                route: event.type == .unknown ? nil : StaffEventRoute(type: event.type, id: event.id, title: event.title))
         }
         let far = later.filter { !listed.contains($0.id) }.map { game in
             Row(id: "later-\(game.id)", date: game.date, kind: .game, title: game.title,
                 when: [ScheduleFormat.shortDate(game.date), ScheduleFormat.time(game.time)].compactMap { $0 }.joined(separator: " · "),
-                place: game.field, rsvps: nil)
+                place: game.field, rsvps: nil, route: StaffEventRoute(type: .game, id: game.id, title: game.title))
         }
         return near + far
     }

@@ -380,6 +380,33 @@ Every coach route is `/teams/:teamId/...`, with the team's id from `/me`'s `staf
 - `roster` is the current players, `{ "id", "name", "jerseyNumber" }`.
 - `needsYou` is what's waiting on this staff member, in order, each `{ "key", "kind", "title", "detail", "id", "webPath" }`. `kind` is `unread` (a family thread or group with unread messages; `id` is the conversation), `moreUnread`, `announcement` (asked for something and hasn't heard from everyone; `id` is the announcement), `unmatched` (emails to sort), `invite` (families not on the app) or `missingEmail`; show an unknown kind with its title. `webPath` opens the same thing on the web, for what the app doesn't have yet.
 
+#### `GET /teams/:teamId/schedule`
+
+→ `200 { "today", "upcoming", "past", "webPaths" }`: the staff Schedule, as the web's Schedule page shows it. Fixture: `team-schedule.json`.
+- `upcoming` is in order, each item `{ "kind": "event", "event" }` or `{ "kind": "tournament", "tournament" }`; skip an unknown kind. A tournament sits above its first day's games, or at the top once it's under way, and is `{ "id", "name", "startDate", "endDate", "location", "games", "webPath" }`.
+- An `event` is a game or practice from today on: `{ "key", "type", "id", "date", "time", "endTime", "title", "location", "homeAway", "arriveBy", "cancelled", "weekly", "familyNotes", "coachNotes", "tournament", "rsvps", "jobs", "expenses", "webPath", "editPath", "lineupPath" }`. `coachNotes` are the coach's own (staff only); `familyNotes` are what families see. `rsvps` is `{ "yes", "no", "maybe", "none" }`, null when cancelled. `jobs` are `{ "id", "title", "holders" (labels), "openSpots" }`; `expenses` (games) `{ "itemId", "name", "cents" }`. `webPath` is the event page on the web; `editPath` and `lineupPath` (games) open those on the web.
+- `past` is games before today, the most recent first: `{ "key", "id", "date", "time", "title", "location", "homeAway", "coachNotes", "lineupPath" }`.
+- `webPaths` has `addGame`, `addPractice`, `addTournament` and `jobsByFamily`, for what the app doesn't have yet.
+
+#### The event page: `/teams/:teamId/events/:eventType/:eventId`
+
+`eventType` is `game` or `practice`. Every route here answers `404 not_found` when the event isn't on the team's schedule, and the ones that change something answer with the event page as it is now (the `GET` shape), so the app redraws from one response.
+
+- `GET` → `200 { "today", "event", "canAnswer", "canRemindJobs", "rsvps", "players", "jobs", "assignable", "webPath" }`. Fixture: `team-event.json`.
+  - `event` is `{ "key", "type", "id", "date", "time", "endTime", "title", "location", "homeAway", "arriveBy", "cancelled", "notes", "tournament" }` (`notes` are what families see).
+  - `canAnswer` (answering for a family, Remind) and `canRemindJobs` are false once the event is past or cancelled. Jobs can still be changed then, so the season's record stays right.
+  - `players` are the players on the team that day (a guest only up to their last day): Going, then Maybe, then Can't go, then no reply, each `{ "id", "name", "jerseyNumber", "status" (null = no reply), "answeredBy" (a name or null), "onApp" }`.
+  - `jobs` are `{ "id", "title", "details", "timing", "mode", "spots", "openSpots", "holders" }`, each holder `{ "signupId", "kind" ("family" or "staff"), "label" }`.
+  - `assignable` is who a job can be given to: families on the team that day, then staff, each `{ "key", "kind", "label" }`.
+- `PUT .../rsvps { "playerId", "status" }` → `200`: staff answering for a family (`yes`, `maybe`, `no`). `400` for a player not on the team that day.
+- `POST .../jobs { "title", "details"?, "timing"?, "mode"?, "spots"? }` → `201`. `timing` is `before`, `during` or `after`; `mode` `volunteer` (families take spots, the default) or `assigned` (staff put people on); `spots` 1 to 20, default 1. `400` with the web form's message otherwise.
+- `PATCH .../jobs/:jobId` with the same fields (the whole job) → `200`; `DELETE .../jobs/:jobId` → `200`, the job and its spots gone.
+- `POST .../jobs/:jobId/holders { "who" }` → `201`: `who` is a key from `assignable`. A family put on an upcoming job gets a push. `409 conflict` when it's full or they're already on it.
+- `DELETE .../jobs/:jobId/holders/:signupId` → `200`: takes anyone off.
+- `POST .../jobs/:jobId/reminders { "to": "holders" | "volunteers" }` → `200 { "message", ...the event page }`: pushes the people on the job, or asks families to take the open spots. App pushes only, so families not on the app aren't reached; `message` says how many were. `400` once the event is over or cancelled.
+- `GET .../remind` → `200 { "open", "families", "unreachable", "subject", "body", "emailConfigured", "testMode" }`: Remind who hasn't answered. Fixture: `team-event-remind.json`. `families` are the ones with a player still waiting, `{ "key", "label", "waitingNames", "onApp" }`; `key` is the family's email (staff see it on the web too). `unreachable` names waiting players with no contact email. `subject` and `body` are the suggested words. `testMode`: outside production the email goes to the sender instead.
+- `POST .../remind { "subject", "body", "push", "email", "families": [key] }` → `200 { "messaged", "failed", "message" }` (fixture `team-event-reminded.json`): each family gets the message in its private thread with the sender, plus a push and/or an email. `400` when the event is over or cancelled, nothing is picked, email is picked but not set up, or none of those families is still waiting.
+
 ## Tokens
 
 - `bt1_` plus 43 URL-safe characters. Keep it in the Keychain (iOS) or the Keystore (Android), never in user defaults or logs.

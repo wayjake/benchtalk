@@ -1,0 +1,151 @@
+{
+  "today": "2026-12-15",
+  "upcoming": [
+    {
+      "kind": "event",
+      "event": {
+        "key": "practice-01a27bbc-746d-700c-83ec-e74de241d0ae",
+        "type": "practice",
+        "id": "01a27bbc-746d-700c-83ec-e74de241d0ae",
+        "date": "2026-12-15",
+        "time": "17:30",
+        "endTime": "19:00",
+        "title": "Practice",
+        "location": "Lincoln Park Field 1",
+        "homeAway": null,
+        "arriveBy": "17:20",
+        "cancelled": false,
+        "weekly": true,
+        "familyNotes": null,
+        "coachNotes": null,
+        "tournament": null,
+        "rsvps": {
+          "yes": 0,
+          "no": 0,
+          "maybe": 0,
+          "none": 12
+        },
+        "jobs": [],
+        "expenses": [],
+        "webPath": "/dashboard/team/8tgddrr/rsvps/practice/01a27bbc-746d-700c-83ec-e74de241d0ae",
+        "editPath": "/dashboard/team/8tgddrr/practices/01a27bbc-746d-700c-83ec-e74de241d0ae/edit",
+        "lineupPath": null
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "key": "practice-01a27bbc-746e-7062-9077-e19b6d9fabdd",
+        "type": "practice",
+        "id": "01a27bbc-746e-7062-9077-e19b6d9fabdd",
+        "date": "2026-12-17",
+        "time": "17:30",
+        "endTime": "19:00",
+        "title": "Practice",
+        "location": "Lincoln Park Field 1",
+        "homeAway": null,
+        "arriveBy": "17:20",
+        "cancelled": true,
+        "weekly": true,
+        "familyNotes": null,
+        "coachNotes": null,
+        "tournament": null,
+        "rsvps": null,
+        "jobs": [],
+        "expenses": [],
+        "webPath": "/dashboard/team/8tgddrr/rsvps/practice/01a27bbc-746e-7062-9077-e19b6d9fabdd",
+        "editPath": "/dashboard/team/8tgddrr/practices/01a27bbc-746e-7062-9077-e19b6d9fabdd/edit",
+        "lineupPath": null
+      }
+    },
+    {
+      "kind": "tournament",
+      "tournament": {
+        "id": "01a27bbc-7480-7000-8000-00000000c0de",
+        "name": "Holiday Classic",
+        "startDate": "2026-12-22",
+        "endDate": "2026-12-23",
+        "location": "Lincoln Park",
+        "games": 1,
+        "webPath": "/dashboard/team/8tgddrr/tournaments/01a27bbc-7480-7000-8000-00000000c0de"
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "key": "game-01a27bbc-74a1-7015-ad4e-ceec79492624",
+        "type": "game",
+        "id": "01a27bbc-74a1-7015-ad4e-ceec79492624",
+        "date": "2026-12-22",
+        "time": "09:00",
+        "endTime": null,
+        "title": "vs Canyon Comets",
+        "location": "Lincoln Park Field 3",
+        "homeAway": "home",
+        "arriveBy": "08:15",
+        "cancelled": false,
+        "weekly": false,
+        "familyNotes": "Wear the blue home kit.",
+        "coachNotes": "Start Mia in goal",
+        "tournament": {
+          "id": "01a27bbc-7480-7000-8000-00000000c0de",
+          "name": "Holiday Classic"
+        },
+        "rsvps": {
+          "yes": 1,
+          "no": 0,
+          "maybe": 1,
+          "none": 10
+        },
+        "jobs": [
+          {
+            "id": "01a27bbc-74a2-7020-acf3-38fc5a256868",
+            "title": "Halftime snacks",
+            "holders": [],
+            "openSpots": 1
+          }
+        ],
+        "expenses": [
+          {
+            "itemId": "01a27bbc-7481-7000-8000-0000000e0e0e",
+            "name": "Referee fees",
+            "cents": 8500
+          }
+        ],
+        "webPath": "/dashboard/team/8tgddrr/rsvps/game/01a27bbc-74a1-7015-ad4e-ceec79492624",
+        "editPath": "/dashboard/team/8tgddrr/games/01a27bbc-74a1-7015-ad4e-ceec79492624/edit",
+        "lineupPath": "/dashboard/team/8tgddrr/games/01a27bbc-74a1-7015-ad4e-ceec79492624/lineup"
+      }
+    }
+  ],
+  "past": [
+    {
+      "key": "game-01a27bbc-7467-7079-b159-198b0bccac1d",
+      "id": "01a27bbc-7467-7079-b159-198b0bccac1d",
+      "date": "2026-12-13",
+      "time": "10:00",
+      "title": "vs Coastal Rays",
+      "location": "Oak Valley Field 5",
+      "homeAway": "home",
+      "coachNotes": null,
+      "lineupPath": "/dashboard/team/8tgddrr/games/01a27bbc-7467-7079-b159-198b0bccac1d/lineup"
+    },
+    {
+      "key": "game-01a27bbc-7467-7078-85bf-283814e31bea",
+      "id": "01a27bbc-7467-7078-85bf-283814e31bea",
+      "date": "2026-12-12",
+      "time": "13:00",
+      "title": "vs North County FC",
+      "location": "Oak Valley Field 2",
+      "homeAway": "away",
+      "coachNotes": null,
+      "lineupPath": "/dashboard/team/8tgddrr/games/01a27bbc-7467-7078-85bf-283814e31bea/lineup"
+    }
+  ],
+  "webPaths": {
+    "addGame": "/dashboard/team/8tgddrr/games/new",
+    "addPractice": "/dashboard/team/8tgddrr/practices/new",
+    "addTournament": "/dashboard/team/8tgddrr/tournaments/new",
+    "jobsByFamily": "/dashboard/team/8tgddrr/jobs"
+  }
+}

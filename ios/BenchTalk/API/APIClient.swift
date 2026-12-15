@@ -187,6 +187,57 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/home", signedIn: true)
     }
 
+    func teamSchedule(_ teamId: String) async throws(APIFailure) -> TeamSchedule {
+        try await send("teams/\(teamId)/schedule", signedIn: true)
+    }
+
+    private func eventPath(_ teamId: String, _ type: EventType, _ eventId: String) -> String {
+        "teams/\(teamId)/events/\(type.rawValue)/\(eventId)"
+    }
+
+    func staffEvent(_ teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId), signedIn: true)
+    }
+
+    /// Staff answering for a family
+    func answerFor(_ playerId: String, status: RSVPStatus, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/rsvps", method: "PUT", body: ["playerId": playerId, "status": status.rawValue], signedIn: true)
+    }
+
+    func addJob(_ job: JobFields, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/jobs", method: "POST", body: job, signedIn: true)
+    }
+
+    func editJob(_ jobId: String, _ job: JobFields, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/jobs/\(jobId)", method: "PATCH", body: job, signedIn: true)
+    }
+
+    func deleteJob(_ jobId: String, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/jobs/\(jobId)", method: "DELETE", signedIn: true)
+    }
+
+    /// `who` is a key from the event's `assignable`
+    func assignJob(_ jobId: String, to who: String, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/jobs/\(jobId)/holders", method: "POST", body: ["who": who], signedIn: true)
+    }
+
+    func unassignJob(_ jobId: String, signupId: String, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/jobs/\(jobId)/holders/\(signupId)", method: "DELETE", signedIn: true)
+    }
+
+    /// "holders": remind the people on it; "volunteers": ask families to take the open spots
+    func remindJob(_ jobId: String, to: String, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> StaffEvent {
+        try await send(eventPath(teamId, type, eventId) + "/jobs/\(jobId)/reminders", method: "POST", body: ["to": to], signedIn: true)
+    }
+
+    func eventReminder(teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> EventReminder {
+        try await send(eventPath(teamId, type, eventId) + "/remind", signedIn: true)
+    }
+
+    func sendReminder(_ body: RemindBody, teamId: String, _ type: EventType, _ eventId: String) async throws(APIFailure) -> Reminded {
+        try await send(eventPath(teamId, type, eventId) + "/remind", method: "POST", body: body, signedIn: true)
+    }
+
     // MARK: Group chats (messages.groups)
 
     func peopleToMessage(teamId: String) async throws(APIFailure) -> PeopleToMessage {

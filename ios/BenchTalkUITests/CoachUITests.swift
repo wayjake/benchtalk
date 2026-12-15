@@ -19,6 +19,14 @@ final class CoachUITests: BenchTalkUITestCase {
         XCTAssertFalse(app.buttons["teamSwitcher"].exists, "One team: its name, no switcher")
         snapshot("70 Coach home")
 
+        // The next game opens its event page, and back
+        let event = app.buttons["nextGameEvent"]
+        XCTAssertTrue(appears(event))
+        event.tap()
+        XCTAssertTrue(appears(app.staticTexts["No reply yet"], timeout: 15))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(appears(app.buttons["nextGameEvent"]))
+
         app.swipeUp()
         XCTAssertTrue(appears(app.staticTexts["Roster"]))
         snapshot("71 Coach home, lower")

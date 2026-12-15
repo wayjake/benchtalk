@@ -1,13 +1,12 @@
 import { useTeamWords } from "~/hooks/useTeamWords";
-import { withinCutoff } from "~/utils/guests";
 import type { Route } from "./+types/team.games";
 import { Link, data } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { canAccessTeam } from "~/utils/team-access.server";
-import { db, teams, games, practices, players, rsvps } from "~/db";
-import { eq, and, gte, asc } from "drizzle-orm";
-import { formatGameDate, formatGameTime, formatTimeRange, relativeGameDay, todayISO } from "~/utils/dates";
-import { countRsvps, type RsvpCounts } from "~/utils/schedule";
+import { db, teams } from "~/db";
+import { eq, and } from "drizzle-orm";
+import { formatGameDate, formatGameTime, formatTimeRange, relativeGameDay } from "~/utils/dates";
+import type { RsvpCounts } from "~/utils/schedule";
 import { gameNotesText } from "~/utils/game-notes";
 import { Badge, Card, CardHeader, DateTile, EmptyState, HomeAwayBadge, Page, PageHeader, buttonClass } from "~/components/ui";
 import {
@@ -30,15 +29,12 @@ import {
   Timer,
 } from "@phosphor-icons/react";
 
-import { expensesByGame } from "~/utils/billing.server";
-import { jobsByEvent } from "~/utils/jobs.server";
-import { getTournaments } from "~/utils/tournaments.server";
+import { getTeamSchedule } from "~/utils/team-schedule.server";
 import { tournamentDates } from "~/utils/tournaments";
 import { openSpots, type JobView } from "~/utils/jobs";
 import { formatCents } from "~/utils/money";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { arriveTime, resolveArrive } from "~/utils/arrival";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
@@ -55,57 +51,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     throw new Response("Team not found", { status: 404 });
   }
   
-  // Get all games for this team
-  const teamGames = await db
-    .select({
-      id: games.id,
-      opponent: games.opponent,
-      gameDate: games.gameDate,
-      gameTime: games.gameTime,
-      field: games.field,
-      homeAway: games.homeAway,
-      notes: games.notes,
-      familyNotes: games.familyNotes,
-      arriveMinutes: games.arriveMinutes,
-      tournamentId: games.tournamentId,
-    })
-    .from(games)
-    .where(eq(games.teamId, teamId))
-    .orderBy(games.gameDate);
-  
-  // Only upcoming practices: past ones are noise on this page
-  const today = todayISO();
-  const teamPractices = await db
-    .select()
-    .from(practices)
-    .where(and(eq(practices.teamId, teamId), gte(practices.practiceDate, today)))
-    .orderBy(asc(practices.practiceDate), asc(practices.startTime));
-
-  // Who's coming, per event
-  const roster = await db.select({ id: players.id, guestUntil: players.guestUntil }).from(players).where(eq(players.teamId, teamId));
-  // Guests count only for events up to their last day
-  const onTeam = (date: string) => roster.filter((p) => withinCutoff(date, p.guestUntil)).map((p) => p.id);
-  const dates = new Map<string, string>([...teamGames.map((g) => [`game-${g.id}`, g.gameDate] as const), ...teamPractices.map((p) => [`practice-${p.id}`, p.practiceDate] as const)]);
-  const answers = await db
-    .select({ playerId: rsvps.playerId, eventType: rsvps.eventType, eventId: rsvps.eventId, status: rsvps.status })
-    .from(rsvps)
-    .where(eq(rsvps.teamId, teamId));
-  const counts: Record<string, RsvpCounts> = {};
-  const keys = [...teamGames.map((g) => `game-${g.id}`), ...teamPractices.map((p) => `practice-${p.id}`)];
-  for (const key of keys) {
-    counts[key] = countRsvps(onTeam(dates.get(key)!), answers.filter((a) => `${a.eventType}-${a.eventId}` === key));
-  }
-
-  return data({
-    team,
-    games: teamGames.map((g) => ({ ...g, arriveBy: arriveTime(g.gameTime, resolveArrive(g.arriveMinutes, team.gameArriveMinutes)) })),
-    practices: teamPractices.map((p) => ({ ...p, arriveBy: arriveTime(p.startTime, resolveArrive(p.arriveMinutes, team.practiceArriveMinutes)) })),
-    counts,
-    today,
-    expenses: await expensesByGame(teamId),
-    jobs: await jobsByEvent([teamId]),
-    tournaments: (await getTournaments([teamId])).map((t) => ({ id: t.id, name: t.name, startDate: t.startDate, endDate: t.endDate, location: t.location })),
-  });
+  return data({ team, ...(await getTeamSchedule(team)) });
 }
 
 export function meta({ params }: Route.MetaArgs) {

@@ -35,7 +35,7 @@ const REVIEWED: Record<string, string> = {
   "utils/ledger.server.ts": "Finances keeps past guests",
   "utils/payment-accounts.server.ts": "matching a Venmo or Zelle payment to a family, past guests included",
   "routes/team.messages.thread.tsx": "kids' names on a thread, for staff",
-  "routes/team.rsvps.tsx": "on-the-app marks from granting rows, for players already limited to that day",
+  "utils/staff-event.server.ts": "on-the-app marks from granting rows, for players already limited to that day (moved from team.rsvps.tsx)",
 };
 
 const READS = /\b(?:from|innerJoin|leftJoin|insert)\(guardians\b|selectDistinct\(\{[^}]*guardians\./;
