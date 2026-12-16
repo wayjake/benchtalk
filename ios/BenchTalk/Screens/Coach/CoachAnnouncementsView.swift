@@ -140,6 +140,7 @@ struct ComposeAnnouncementView: View {
     @State private var busy: Busy?
     @State private var confirming = false
     @State private var askingTerms = false
+    @State private var agreedToTerms = false
     @State private var error: String?
     @State private var tested: String?
     /// A send whose answer never came: it may have gone out, so no second Send from here
@@ -173,12 +174,16 @@ struct ComposeAnnouncementView: View {
         }
         .interactiveDismissDisabled(busy == .send || !subject.isEmpty || !message.isEmpty)
         .task { if form == nil { await load() } }
-        .sheet(isPresented: $askingTerms) {
+        // The confirm comes once the terms sheet is gone: an alert asked for while it closes is lost
+        .sheet(isPresented: $askingTerms, onDismiss: {
+            if agreedToTerms { confirming = true }
+            agreedToTerms = false
+        }, content: {
             TermsSheet { agreed in
+                agreedToTerms = agreed
                 askingTerms = false
-                if agreed { confirming = true }
             }
-        }
+        })
     }
 
     private func load() async {

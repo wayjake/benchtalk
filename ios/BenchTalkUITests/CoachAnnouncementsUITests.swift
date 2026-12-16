@@ -89,6 +89,13 @@ final class CoachAnnouncementsUITests: BenchTalkUITestCase {
         XCTAssertTrue(appears(row))
         row.tap()
         XCTAssertTrue(appears(app.buttons["openThread"]))
-        XCTAssertTrue(app.buttons["markDone"].exists)
+        // Mark done flips both ways; leave it as it was
+        let done = app.buttons["markDone"]
+        XCTAssertTrue(done.exists)
+        let before = done.label
+        done.tap()
+        XCTAssertTrue(appears(app.buttons.matching(NSPredicate(format: "identifier == 'markDone' AND label != %@", before)).firstMatch, timeout: 10), "Mark done changed")
+        app.buttons["markDone"].tap()
+        XCTAssertTrue(appears(app.buttons.matching(NSPredicate(format: "identifier == 'markDone' AND label == %@", before)).firstMatch, timeout: 10))
     }
 }

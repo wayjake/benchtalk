@@ -10,14 +10,17 @@ import { parseId } from "~/utils/ids";
 import { teamKindOf, teamWords } from "~/utils/team-words";
 import { ASKS, MAX_BODY, MAX_SUBJECT, type Ask } from "~/utils/announcements";
 
-/** An announcement to send, or to send as a test (the same fields) */
-export const Send = z.object({
+/** An announcement for Send a test: who it's for only changes the preview's words, so nobody picked is fine */
+export const Draft = z.object({
   subject: z.string().trim().min(1).max(MAX_SUBJECT),
   body: z.string().trim().min(1).max(MAX_BODY),
   ask: z.enum(ASKS as [Ask, ...Ask[]]),
   /** From GET .../announcements/new: every family's email is "everyone", which also posts it in the team chat */
-  familyEmails: z.array(z.string().max(320)).min(1).max(500),
+  familyEmails: z.array(z.string().max(320)).max(500),
 });
+
+/** An announcement to send: to at least one family */
+export const Send = Draft.extend({ familyEmails: z.array(z.string().max(320)).min(1).max(500) });
 
 /** A staff member of the team in the path, with their whole user row (sending needs their own address) */
 export async function requireAnnouncer(request: Request, client: Client, teamIdParam: string | undefined) {

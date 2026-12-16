@@ -66,7 +66,8 @@ struct CoachMessagesView: View {
             if now.isEmpty { Task { await reload() } }
         }
         .onChange(of: segment) { _, now in
-            if now == .announcements { Task { await announcements?.load() } }
+            // Either can be stale: an announcement to everyone lands in the team chat
+            Task { if now == .announcements { await announcements?.load() } else { await model?.load() } }
         }
     }
 

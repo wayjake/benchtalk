@@ -4,8 +4,9 @@
 //
 // Built field by field, never by spreading the server's rows: a recipient row
 // carries its Got it link's token and the email provider's id. The web's
-// tracker works a few things out in the page (which filter a family is in,
-// the state's wording); they're worked out here once, so both read the same.
+// tracker works a few things out in its page (which filter a family is in,
+// the state's wording); the apps get them worked out here instead. The two
+// copies must agree: change team.announcements.detail.tsx with this file.
 import { ASKS, MAX_BODY, MAX_SUBJECT, type Ask } from "./announcements.ts";
 
 export type RecipientState = "failed" | "bounced" | "replied" | "acknowledged" | "opened" | "delivered" | "sent" | "pending";

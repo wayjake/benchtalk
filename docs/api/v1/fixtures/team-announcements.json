@@ -1,33 +1,7 @@
 {
   "announcements": [
     {
-      "id": "01a27fcf-f209-7068-9d22-49f0d3542bd8",
-      "subject": "Everyone",
-      "ask": "reply",
-      "askLabel": "Asked for a reply",
-      "createdAt": "2026-12-16 17:04:24",
-      "total": 12,
-      "responded": 0,
-      "respondedLabel": "0 of 12 responded",
-      "replied": 0,
-      "failed": 0,
-      "bounced": 0
-    },
-    {
-      "id": "01a27fcf-a40d-700d-8202-207699469b7c",
-      "subject": "Picture day",
-      "ask": "ack",
-      "askLabel": "Asked for “Got it”",
-      "createdAt": "2026-12-16 17:04:04",
-      "total": 1,
-      "responded": 0,
-      "respondedLabel": "0 of 1 responded",
-      "replied": 0,
-      "failed": 0,
-      "bounced": 0
-    },
-    {
-      "id": "01a27fce-aaee-7051-976a-e01abcf7cedd",
+      "id": "01a27ff8-04ab-7008-9aa6-fd0bb3a3eec1",
       "subject": "Winter Kickoff Cup: schedule and what to bring",
       "ask": "ack",
       "askLabel": "Asked for “Got it”",
@@ -40,5 +14,5 @@
       "bounced": 0
     }
   ],
-  "webPath": "/dashboard/team/33nnxek/announcements"
+  "webPath": "/dashboard/team/2mrr92n/announcements"
 }
