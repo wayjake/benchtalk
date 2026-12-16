@@ -57,7 +57,11 @@ final class CoachAnnouncementsUITests: BenchTalkUITestCase {
             return
         }
 
-        // Email set up (the stand-in): to Emma's family only
+        sendToEmmasFamily(send)
+    }
+
+    /// Email set up (the stand-in): to Emma's family only, then its tracker
+    @MainActor private func sendToEmmasFamily(_ send: XCUIElement) {
         for _ in 0..<4 where !(app.buttons["audience"].exists && app.buttons["audience"].isHittable) { app.collectionViews.firstMatch.swipeDown() }
         app.buttons["audience"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick'")).firstMatch.tap()
