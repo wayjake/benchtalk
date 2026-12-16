@@ -253,6 +253,44 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/conversations", method: "POST", body: StaffStartBody(keys: keys, name: name), signedIn: true)
     }
 
+    // MARK: Announcements (coach)
+
+    func announcements(_ teamId: String) async throws(APIFailure) -> AnnouncementList {
+        try await send("teams/\(teamId)/announcements", signedIn: true)
+    }
+
+    func announcementCompose(_ teamId: String) async throws(APIFailure) -> AnnouncementCompose {
+        try await send("teams/\(teamId)/announcements/new", signedIn: true)
+    }
+
+    /// Emails every family picked: never retried on its own, since a second
+    /// call is a second announcement. One email per family takes a while.
+    func sendAnnouncement(_ teamId: String, _ draft: AnnouncementDraft) async throws(APIFailure) -> AnnouncementSent {
+        try await send("teams/\(teamId)/announcements", method: "POST", body: draft, signedIn: true, timeout: 120)
+    }
+
+    /// "Send a test to me": the email, to your own inbox. Nothing is recorded.
+    func sendAnnouncementTest(_ teamId: String, _ draft: AnnouncementDraft) async throws(APIFailure) -> AnnouncementTestSent {
+        try await send("teams/\(teamId)/announcements/test", method: "POST", body: draft, signedIn: true, timeout: 60)
+    }
+
+    func announcementTracker(_ teamId: String, _ id: String) async throws(APIFailure) -> AnnouncementTracker {
+        try await send("teams/\(teamId)/announcements/\(id)", signedIn: true)
+    }
+
+    func remindAnnouncement(_ teamId: String, _ id: String) async throws(APIFailure) -> AnnouncementReminded {
+        try await send("teams/\(teamId)/announcements/\(id)/remind", method: "POST", signedIn: true, timeout: 120)
+    }
+
+    func retryAnnouncement(_ teamId: String, _ id: String) async throws(APIFailure) -> AnnouncementRetried {
+        try await send("teams/\(teamId)/announcements/\(id)/retry", method: "POST", signedIn: true, timeout: 120)
+    }
+
+    /// Mark done (clears "Reply waiting") or not, in your private thread with a family.
+    func markDone(_ conversationId: String, done: Bool) async throws(APIFailure) {
+        let _: Empty = try await send("conversations/\(conversationId)/done", method: "POST", body: DoneBody(done: done), signedIn: true)
+    }
+
     /// Counts as unread until it's opened again. Leave without posting /read after it.
     func markUnread(_ conversationId: String) async throws(APIFailure) {
         let _: Empty = try await send("conversations/\(conversationId)/unread", method: "POST", signedIn: true)
@@ -421,11 +459,12 @@ struct APIClient: Sendable {
     nonisolated private struct Empty: Decodable, Sendable {}
 
     func request(
-        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false
+        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false,
+        timeout: TimeInterval = 20
     ) -> URLRequest {
         var url = client.apiBase.appending(path: "api/v1").appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
-        var request = URLRequest(url: url, timeoutInterval: 20)
+        var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
         request.setValue(client.header, forHTTPHeaderField: "BenchTalk-Client")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -440,12 +479,13 @@ struct APIClient: Sendable {
     }
 
     private func send<T: Decodable & Sendable>(
-        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false
+        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: (any Encodable & Sendable)? = nil, signedIn: Bool = false,
+        timeout: TimeInterval = 20
     ) async throws(APIFailure) -> T {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request(path, method: method, query: query, body: body, signedIn: signedIn))
+            (data, response) = try await session.data(for: request(path, method: method, query: query, body: body, signedIn: signedIn, timeout: timeout))
         } catch {
             throw .offline
         }

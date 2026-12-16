@@ -1,0 +1,214 @@
+{
+  "announcement": {
+    "id": "01a27fce-aaee-7051-976a-e01abcf7cedd",
+    "subject": "Winter Kickoff Cup: schedule and what to bring",
+    "body": "Hi Rockets families,\n\nWe play three games at the Winter Kickoff Cup on Dec 12–13 at Oak Valley Sports Complex. Please arrive 45 minutes before each game.\n\nBring: both kits, shin guards, water, a chair and snacks for the day.\n\nTap Got it so I know you've seen this. Thanks!\n\nCoach Sam",
+    "ask": "ack",
+    "askLabel": "Asked for “Got it”",
+    "createdAt": "2026-12-01 18:00:00"
+  },
+  "senderName": "Sam Ortega",
+  "sentByMe": true,
+  "shared": true,
+  "words": {
+    "family": "family",
+    "families": "families"
+  },
+  "summary": {
+    "responded": 5,
+    "total": 11,
+    "percent": 45,
+    "label": "responded (Got it or a reply)",
+    "delivered": 11,
+    "opened": 9,
+    "replied": 1,
+    "acknowledged": 5,
+    "failed": 0,
+    "bounced": 0,
+    "note": null
+  },
+  "filters": [
+    {
+      "value": "needs",
+      "label": "Needs you",
+      "count": 2
+    },
+    {
+      "value": "quiet",
+      "label": "Waiting",
+      "count": 6
+    },
+    {
+      "value": "replied",
+      "label": "Replied",
+      "count": 1
+    },
+    {
+      "value": "ack",
+      "label": "Got it",
+      "count": 5
+    },
+    {
+      "value": "all",
+      "label": "All",
+      "count": 11
+    }
+  ],
+  "defaultFilter": "needs",
+  "recipients": [
+    {
+      "id": "01a27fce-aaf6-7007-8175-9fb0d494ab45",
+      "label": "Brooks (Lily)",
+      "email": "erin.brooks@example.com",
+      "testCopyTo": null,
+      "onApp": true,
+      "pushReady": false,
+      "state": "acknowledged",
+      "badge": {
+        "text": "Got it",
+        "tone": "success"
+      },
+      "needsYou": false,
+      "needsYouReason": null,
+      "needsReply": false,
+      "quiet": false,
+      "replied": false,
+      "acknowledged": true,
+      "lastReply": null,
+      "error": null,
+      "bounceReason": null,
+      "sentAt": "2026-12-01 18:00:05",
+      "remindedAt": null,
+      "acknowledgedAt": "2026-12-01 19:12:00",
+      "acknowledgedBy": "Erin Brooks",
+      "timeline": [
+        {
+          "label": "Sent",
+          "at": "2026-12-01 18:00:05",
+          "problem": false
+        },
+        {
+          "label": "Delivered",
+          "at": "2026-12-01 18:00:09",
+          "problem": false
+        },
+        {
+          "label": "Opened",
+          "at": "2026-12-01 19:10:00",
+          "problem": false
+        },
+        {
+          "label": "Got it from Erin Brooks (in the app)",
+          "at": "2026-12-01 19:12:00",
+          "problem": false
+        }
+      ],
+      "conversationId": "01a27fce-aaaf-7064-b7f8-abac9bb69015",
+      "messageId": "01a27fce-aaee-7052-ac43-e1b8e8ca1629",
+      "mine": false,
+      "inTeamChat": true
+    },
+    {
+      "id": "01a27fce-aaf4-706b-a128-5d44945895fe",
+      "label": "Lopez (Ava, Ruby)",
+      "email": "maria.lopez@example.com",
+      "testCopyTo": null,
+      "onApp": true,
+      "pushReady": false,
+      "state": "acknowledged",
+      "badge": {
+        "text": "Got it",
+        "tone": "success"
+      },
+      "needsYou": false,
+      "needsYouReason": null,
+      "needsReply": false,
+      "quiet": false,
+      "replied": false,
+      "acknowledged": true,
+      "lastReply": null,
+      "error": null,
+      "bounceReason": null,
+      "sentAt": "2026-12-01 18:00:05",
+      "remindedAt": null,
+      "acknowledgedAt": "2026-12-01 19:12:00",
+      "acknowledgedBy": "Maria Lopez",
+      "timeline": [
+        {
+          "label": "Sent",
+          "at": "2026-12-01 18:00:05",
+          "problem": false
+        },
+        {
+          "label": "Delivered",
+          "at": "2026-12-01 18:00:09",
+          "problem": false
+        },
+        {
+          "label": "Opened",
+          "at": "2026-12-01 19:10:00",
+          "problem": false
+        },
+        {
+          "label": "Got it from Maria Lopez (in the app)",
+          "at": "2026-12-01 19:12:00",
+          "problem": false
+        }
+      ],
+      "conversationId": "01a27fce-aaaf-7064-b7f8-abac9bb69015",
+      "messageId": "01a27fce-aaee-7052-ac43-e1b8e8ca1629",
+      "mine": false,
+      "inTeamChat": true
+    },
+    {
+      "id": "01a27fce-aaf5-700f-85dd-9e0cd63f7dc9",
+      "label": "Chen (Harper)",
+      "email": "lin.chen@example.com",
+      "testCopyTo": null,
+      "onApp": true,
+      "pushReady": false,
+      "state": "delivered",
+      "badge": {
+        "text": "Delivered",
+        "tone": "neutral"
+      },
+      "needsYou": true,
+      "needsYouReason": "No response after 48 hours",
+      "needsReply": false,
+      "quiet": true,
+      "replied": false,
+      "acknowledged": false,
+      "lastReply": null,
+      "error": null,
+      "bounceReason": null,
+      "sentAt": "2026-12-01 18:00:05",
+      "remindedAt": null,
+      "acknowledgedAt": null,
+      "acknowledgedBy": null,
+      "timeline": [
+        {
+          "label": "Sent",
+          "at": "2026-12-01 18:00:05",
+          "problem": false
+        },
+        {
+          "label": "Delivered",
+          "at": "2026-12-01 18:00:09",
+          "problem": false
+        }
+      ],
+      "conversationId": "01a27fce-aaaf-7064-b7f8-abac9bb69015",
+      "messageId": "01a27fce-aaee-7052-ac43-e1b8e8ca1629",
+      "mine": false,
+      "inTeamChat": true
+    }
+  ],
+  "retry": null,
+  "remind": {
+    "count": 6,
+    "label": "Remind 6 families who haven't responded"
+  },
+  "othersNote": null,
+  "familiesLabel": "11 families",
+  "webPath": "/dashboard/team/33nnxek/announcements/01a27fce-aaee-7051-976a-e01abcf7cedd"
+}
