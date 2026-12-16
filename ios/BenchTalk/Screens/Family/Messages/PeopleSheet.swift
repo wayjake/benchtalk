@@ -215,7 +215,8 @@ struct PeopleSheet: View {
             }
             return nil
         } catch {
-            self.error = error.message
+            // The edit sheet shows its own error; don't leave it here too
+            if !editing { self.error = error.message }
             return error.message
         }
     }
