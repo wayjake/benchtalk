@@ -33,8 +33,37 @@ final class GroupTests: XCTestCase {
         XCTAssertEqual(channel.kind, .channel)
         XCTAssertFalse(channel.canLeave, "Everyone on the team reads it")
         XCTAssertTrue(channel.staffOnlyPosts)
+        XCTAssertFalse(channel.canManage, "A family doesn't manage a channel")
+        XCTAssertNil(channel.audience, "Nor is told its settings")
+        XCTAssertTrue(channel.audiences.isEmpty)
         let left = try JSONDecoder.api.decode(ConversationPeople.self, from: Data(#"{"left":true}"#.utf8))
         XCTAssertTrue(left.left)
+    }
+
+    @MainActor func testAChannelAsStaffManageIt() throws {
+        let channel = try JSONDecoder.api.decode(ConversationPeople.self, from: fixture("channel-people-staff"))
+        XCTAssertTrue(channel.canManage)
+        XCTAssertEqual(channel.audience, "families")
+        XCTAssertNotNil(channel.audienceLabel)
+        XCTAssertEqual(channel.audiences.map(\.value), ["everyone", "staff", "families", "private"])
+        XCTAssertTrue(channel.audiences.allSatisfy { $0.picks == ($0.value == "families" || $0.value == "private") })
+        XCTAssertFalse(channel.addable.isEmpty, "Staff get families to add")
+        XCTAssertTrue(channel.addable.allSatisfy { $0.kind == .family }, "A 'families' channel adds families only")
+        XCTAssertFalse(channel.members.isEmpty)
+    }
+
+    @MainActor func testTheNewChannelForm() throws {
+        let form = try JSONDecoder.api.decode(ChannelForm.self, from: fixture("team-channels"))
+        XCTAssertEqual(form.audiences.count, 4)
+        XCTAssertEqual(form.audiences.first { $0.familiesOnly }?.value, "families")
+        XCTAssertEqual(form.limits.name, 60)
+        XCTAssertEqual(form.limits.topic, 140)
+        let body = NewChannelBody(name: "carpool", topic: "", audience: "families", staffOnlyPosts: false, keys: ["f:abc"])
+        let json = try XCTUnwrap(String(data: JSONEncoder().encode(body), encoding: .utf8))
+        XCTAssertTrue(json.contains(#""staffOnlyPosts":false"#))
+        let save = PeopleChange(action: .save, name: "carpool", topic: "", audience: "private", staffOnlyPosts: true)
+        let saved = try XCTUnwrap(String(data: JSONEncoder().encode(save), encoding: .utf8))
+        XCTAssertTrue(saved.contains(#""action":"save""#) && saved.contains(#""audience":"private""#))
     }
 
     func testWhatAPickOpens() throws {

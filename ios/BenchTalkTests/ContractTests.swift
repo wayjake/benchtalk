@@ -32,6 +32,8 @@ final class ContractTests: XCTestCase {
         "team-event-reminded": { try JSONDecoder.api.decode(Reminded.self, from: $0) },
         "group-people": { try JSONDecoder.api.decode(ConversationPeople.self, from: $0) },
         "channel-people": { try JSONDecoder.api.decode(ConversationPeople.self, from: $0) },
+        "channel-people-staff": { try JSONDecoder.api.decode(ConversationPeople.self, from: $0) },
+        "team-channels": { try JSONDecoder.api.decode(ChannelForm.self, from: $0) },
         "push-test": { try JSONDecoder.api.decode(PushTestResult.self, from: $0) },
         "invite": { try JSONDecoder.api.decode(InviteAnswer.self, from: $0) },
         "invite-accepted": { try JSONDecoder.api.decode(InviteAccepted.self, from: $0) },

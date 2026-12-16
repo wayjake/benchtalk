@@ -54,6 +54,7 @@ export default [
   route("api/v1/teams/:teamId/home", "routes/api.v1.teams.home.ts"),
   route("api/v1/teams/:teamId/schedule", "routes/api.v1.teams.schedule.ts"),
   route("api/v1/teams/:teamId/conversations", "routes/api.v1.teams.conversations.ts"),
+  route("api/v1/teams/:teamId/channels", "routes/api.v1.teams.channels.ts"),
   route("api/v1/teams/:teamId/announcements", "routes/api.v1.teams.announcements.ts"),
   route("api/v1/teams/:teamId/announcements/new", "routes/api.v1.teams.announcements.new.ts"),
   route("api/v1/teams/:teamId/announcements/test", "routes/api.v1.teams.announcements.send-test.ts"),

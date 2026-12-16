@@ -17,6 +17,8 @@ final class MessagesModel {
     /// Staff: emails that came in for no clear family (sorted on the web)
     private(set) var emailsToSort = 0
     private(set) var webPaths: StaffConversationList.WebPaths?
+    /// Staff: archived channels, listed apart
+    private(set) var archivedChannels: [StaffConversationList.ArchivedChannel] = []
     private(set) var loadError: String?
     private(set) var loading = false
     /// The last action that didn't work, shown until dismissed.
@@ -46,6 +48,7 @@ final class MessagesModel {
                 list = ConversationList(conversations: staffList.conversations)
                 emailsToSort = staffList.emailsToSort
                 webPaths = staffList.webPaths
+                archivedChannels = staffList.archivedChannels
             }
             loadError = nil
         } catch {

@@ -79,19 +79,27 @@ nonisolated struct StaffConversationList: Decodable, Sendable, Equatable {
     /// Emails that came in for no clear family, sorted on the web
     let emailsToSort: Int
     let webPaths: WebPaths
+    /// Read-only channels this person can see, listed apart; opening one offers Unarchive
+    let archivedChannels: [ArchivedChannel]
+
+    struct ArchivedChannel: Decodable, Sendable, Equatable, Identifiable {
+        let id: String
+        let name: String
+    }
 
     struct WebPaths: Decodable, Sendable, Equatable {
         let messages: String?
         let newChannel: String?
     }
 
-    enum CodingKeys: String, CodingKey { case conversations, emailsToSort, webPaths }
+    enum CodingKeys: String, CodingKey { case conversations, emailsToSort, webPaths, archivedChannels }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         conversations = try container.decodeIfPresent(Lossy<ConversationRow>.self, forKey: .conversations)?.items ?? []
         emailsToSort = try container.decodeIfPresent(Int.self, forKey: .emailsToSort) ?? 0
         webPaths = (try? container.decodeIfPresent(WebPaths.self, forKey: .webPaths)) ?? WebPaths(messages: nil, newChannel: nil)
+        archivedChannels = try container.decodeIfPresent(Lossy<ArchivedChannel>.self, forKey: .archivedChannels)?.items ?? []
     }
 }
 

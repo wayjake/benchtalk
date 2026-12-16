@@ -244,6 +244,14 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/conversations", signedIn: true)
     }
 
+    func channelForm(_ teamId: String) async throws(APIFailure) -> ChannelForm {
+        try await send("teams/\(teamId)/channels", signedIn: true)
+    }
+
+    func createChannel(_ teamId: String, _ body: NewChannelBody) async throws(APIFailure) -> ConversationOpened {
+        try await send("teams/\(teamId)/channels", method: "POST", body: body, signedIn: true)
+    }
+
     func teamPeople(_ teamId: String) async throws(APIFailure) -> PeopleToMessage {
         try await send("teams/\(teamId)/people", signedIn: true)
     }

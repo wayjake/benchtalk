@@ -15,6 +15,7 @@ final class CoachMessagesTests: XCTestCase {
         XCTAssertTrue(list.conversations.allSatisfy { $0.id != nil && $0.start == nil }, "Staff rows are all conversations already")
         XCTAssertNotNil(list.webPaths.messages)
         XCTAssertEqual(list.emailsToSort, 0)
+        XCTAssertEqual(list.archivedChannels.first?.name, "last-season", "Archived channels are listed apart")
         // Every row says whether the family is on the app
         XCTAssertTrue(list.conversations.allSatisfy { $0.emailOnly != nil })
     }

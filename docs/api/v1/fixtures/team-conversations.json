@@ -77,6 +77,12 @@
     }
   ],
   "emailsToSort": 0,
+  "archivedChannels": [
+    {
+      "id": "01a280c5-68e6-7055-9a99-1df751ceb0ad",
+      "name": "last-season"
+    }
+  ],
   "webPaths": {
     "messages": "/dashboard/team/wprtb3s/messages",
     "newChannel": "/dashboard/team/wprtb3s/messages/channels/new"
