@@ -1,0 +1,18 @@
+{
+  "announcements": [
+    {
+      "id": "01a27ff8-04ab-7008-9aa6-fd0bb3a3eec1",
+      "subject": "Winter Kickoff Cup: schedule and what to bring",
+      "ask": "ack",
+      "askLabel": "Asked for “Got it”",
+      "createdAt": "2026-12-01 18:00:00",
+      "total": 11,
+      "responded": 6,
+      "respondedLabel": "6 of 11 responded",
+      "replied": 1,
+      "failed": 0,
+      "bounced": 0
+    }
+  ],
+  "webPath": "/dashboard/team/2mrr92n/announcements"
+}

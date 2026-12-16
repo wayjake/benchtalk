@@ -206,9 +206,45 @@ Staff and families both use it; a channel reads as the web's thread shows it on 
 
 → `204`. Mark unread: the conversation counts as unread for you everywhere until the next `/read`. It never moves your read marker, so others' read receipts stay. Leave the thread without posting `/read` after it.
 
+#### `POST /conversations/:id/done` (staff)
+
+`{ "done": true|false }` → `204`. Mark done, as the announcement tracker's family card: `true` clears the family's "Reply waiting", `false` brings it back. Only for staff in their own private thread with a family; `404` otherwise.
+
 #### `POST /conversations/:id/read`
 
 → `204`. Everything in the conversation, replies too, counts as read. Call it when the person is looking at the thread (on opening it, and when new messages arrive while it's on screen), never from a background refresh.
+
+### Announcements (staff, signed in)
+
+Every route is under `/teams/:teamId/announcements` and answers `404` to anyone not on the team's staff. Sending, Send a test, Remind and Send again all email, so each answers `503 server_error` when email isn't set up on the server (the compose form's `emailConfigured` says so first). Locally, try them against `scripts/dev/fake-resend.mjs`, never a real key.
+
+#### `GET /teams/:teamId/announcements`
+
+→ `200 { "announcements": [...], "webPath" }`, newest first, as the web's list: `askLabel` ("Asked for “Got it”"), `respondedLabel` ("6 of 11 responded"), `replied`, `failed`, `bounced`. Any staff member. Fixture: `team-announcements.json`.
+
+#### `GET /teams/:teamId/announcements/new`
+
+→ `200 { "families", "from", "hasOwnAddress", "emailConfigured", "redirectedTo", "words", "asks", "limits" }`, what the compose form needs: every family with an email on file (`email`, `label`, `onApp`), the From line, the asks with their words, and `limits.subject`/`limits.body`. `redirectedTo`, outside production, is where every family's copy goes instead (the sender's own address); show it. Fixture: `announcement-compose.json`.
+
+#### `POST /teams/:teamId/announcements`
+
+`{ "subject", "body", "ask": "none"|"ack"|"reply", "familyEmails": [...] }` → `201 { "id" }`. Emails each family and puts the copy in the app, as the web's Send: every family's email means the team chat (replies there are public, under it), fewer means each family's private thread with the sender. One email per family takes seconds. **Never retry it on your own**: a second call is a second announcement, so on no answer tell the person to check the list. `400` for a missing field, a word the app doesn't allow, or no family on the team among those emails.
+
+#### `POST /teams/:teamId/announcements/test`
+
+The same body → `200 { "sentTo" }`: the email families would get, to the sender's own inbox. Nothing is recorded. `502 server_error` when the email didn't go (`message` says why).
+
+#### `GET /teams/:teamId/announcements/:announcementId`
+
+→ `200` the tracker, as the web's: `announcement` (with `body`), `senderName`, `sentByMe`, `shared` (in the team chat), `summary` (`responded` of `total`, `percent`, `label`, the counts; `opened` is null until any email open is reported, `acknowledged` only when Got it was asked), `filters` with their counts and `defaultFilter`, and `recipients`. Each recipient has its `badge` (`text`, `tone`), `needsYou`/`needsYouReason`, `quiet` (hasn't done what was asked), the email's `timeline`, `lastReply`, and where it is in the app: `conversationId` (your private thread with them, or the team chat; null for someone else's private copy) and `messageId` (the team chat copy, whose replies are in the thread under it). `remind` and `retry` (`count`, `label`) are there only for the sender, when there's someone to remind or an email that didn't go. Fixture: `announcement-tracker.json`.
+
+#### `POST /teams/:teamId/announcements/:announcementId/remind`
+
+→ `200 { "reminded" }`. Emails a reminder to each family who hasn't done what was asked. Only the sender: `403` for anyone else (replies land in the sender's private threads).
+
+#### `POST /teams/:teamId/announcements/:announcementId/retry`
+
+→ `200 { "resent", "stillFailed" }`. Sends again to the families whose email didn't go out. Only the sender (`403` otherwise). Rows are claimed first, so a second call while one runs sends each family once.
 
 ### To do (signed in)
 

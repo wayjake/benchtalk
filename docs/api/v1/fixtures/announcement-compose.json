@@ -1,0 +1,48 @@
+{
+  "families": [
+    {
+      "email": "maria.lopez@example.com",
+      "label": "Lopez (Ava, Ruby)",
+      "onApp": true
+    },
+    {
+      "email": "thao.nguyen@example.com",
+      "label": "Nguyen (Chloe)",
+      "onApp": true
+    },
+    {
+      "email": "johan.l@example.com",
+      "label": "Lindqvist (Emma)",
+      "onApp": false
+    }
+  ],
+  "from": "\"Sam Ortega\" <sam.riverside-rockets.33nnxek-8d35a1da@localhost>",
+  "hasOwnAddress": false,
+  "emailConfigured": true,
+  "redirectedTo": "coach@demo.benchtalk.app",
+  "words": {
+    "family": "family",
+    "families": "families"
+  },
+  "asks": [
+    {
+      "value": "none",
+      "title": "Nothing",
+      "hint": "Just sharing information"
+    },
+    {
+      "value": "ack",
+      "title": "A “Got it” tap",
+      "hint": "One button in the email. The surest way to know they read it"
+    },
+    {
+      "value": "reply",
+      "title": "A reply",
+      "hint": "Their answer lands in your messages, one thread per family"
+    }
+  ],
+  "limits": {
+    "subject": 150,
+    "body": 5000
+  }
+}

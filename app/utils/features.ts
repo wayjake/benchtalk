@@ -117,8 +117,8 @@ export const FEATURES: readonly Feature[] = [
   { id: "messages.reports", name: "Staff review reports: remove or dismiss", area: "messages", who: "staff", screens: [], web: "live", ios: planned, android: planned },
 
   // Announcements
-  { id: "announcements.compose", name: "New announcement", area: "announcements", who: "staff", screens: ["coach-11-announcement-new"], web: "live", ios: planned, android: planned },
-  { id: "announcements.tracker", name: "Announcement tracker", area: "announcements", who: "staff", screens: ["coach-12-announcement-tracker"], web: "live", ios: planned, android: planned },
+  { id: "announcements.compose", name: "New announcement", area: "announcements", who: "staff", screens: ["coach-11-announcement-new"], web: "live", ios: { status: "beta", since: "0.17.0" }, android: planned },
+  { id: "announcements.tracker", name: "Announcement tracker", area: "announcements", who: "staff", screens: ["coach-12-announcement-tracker"], web: "live", ios: { status: "beta", since: "0.17.0", note: "Family notes stay on the web (messages.email-sorting)" }, android: planned },
   { id: "announcements.got-it", name: "Got it on an announcement", area: "announcements", who: "family", screens: ["family-08-team-chat"], web: "live", ios: { status: "beta", since: "0.3.0" }, android: planned },
 
   // Tasks

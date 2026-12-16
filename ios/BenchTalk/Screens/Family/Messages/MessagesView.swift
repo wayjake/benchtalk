@@ -4,6 +4,8 @@ import SwiftUI
 nonisolated enum MessagesRoute: Hashable {
     case conversation(String)
     case replies(conversationId: String, rootId: String)
+    /// Staff: an announcement's tracker (CoachMessagesView)
+    case announcement(String)
 }
 
 /// The family Messages tab: the team chat and channels, then private threads
@@ -54,6 +56,8 @@ struct MessagesView: View {
                             .onAppear { model.markSeen(id) }
                     case .replies(let id, let rootId):
                         ThreadView(conversationId: id, scope: .replies(rootId: rootId), path: $path)
+                    case .announcement:
+                        EmptyView()
                     }
                 }
         }
