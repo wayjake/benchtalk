@@ -147,6 +147,17 @@ async function liveDeviceTokens(where: SQL) {
     .where(and(where, isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, new Date().toISOString())));
 }
 
+/** Of these people, the ones with an app install whose sign-in is still live (they'd get an app push) */
+export async function usersWithLiveDevice(userIds: string[]) {
+  if (userIds.length === 0) return new Set<string>();
+  const rows = await db
+    .selectDistinct({ userId: devicePushTokens.userId })
+    .from(devicePushTokens)
+    .innerJoin(apiSessions, eq(devicePushTokens.sessionId, apiSessions.id))
+    .where(and(inArray(devicePushTokens.userId, userIds), isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, new Date().toISOString())));
+  return new Set(rows.map((r) => r.userId));
+}
+
 async function deliverToDevices(devices: { token: string; environment: string; platform: string }[], payload: PushPayload): Promise<PushResult> {
   const result: PushResult = { sent: 0, failed: [], removed: 0 };
   const gone: string[] = [];

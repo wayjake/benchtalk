@@ -50,9 +50,10 @@ nonisolated struct PeopleToMessage: Decodable, Sendable, Equatable {
 
 nonisolated enum NewMessage {
     /// What picking these people opens, as the server decides it (groups.ts
-    /// opensPrivateThread): one staff member and no name is the private thread.
-    static func opensPrivateThread(_ picked: [PickerOption], name: String) -> Bool {
-        picked.count == 1 && picked[0].kind == .staff && name.trimmingCharacters(in: .whitespaces).isEmpty
+    /// opensPrivateThread): one person on the other side and no name is the
+    /// private thread. For a family that's a staff member; for staff, a family.
+    static func opensPrivateThread(_ picked: [PickerOption], name: String, staff: Bool = false) -> Bool {
+        picked.count == 1 && picked[0].kind == (staff ? .family : .staff) && name.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     static let maxName = 60
@@ -66,6 +67,19 @@ nonisolated enum NewMessage {
             return words.allSatisfy { text.contains($0) }
         }
     }
+}
+
+nonisolated struct StaffStartBody: Encodable, Sendable {
+    let keys: [String]
+    let name: String?
+}
+
+/// A message to send. `email` is left out unless it's true, as before it existed.
+nonisolated struct SendBody: Encodable, Sendable {
+    let body: String
+    let clientId: String
+    let replyTo: String?
+    let email: Bool?
 }
 
 nonisolated struct StartBody: Encodable, Sendable {

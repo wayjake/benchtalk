@@ -1,0 +1,84 @@
+{
+  "conversations": [
+    {
+      "id": "01a27bfc-ca68-7028-8ad5-891e86264271",
+      "kind": "team",
+      "teamId": "01a27bfc-ca0b-7043-bf1d-610ffbf7a651",
+      "teamName": "Riverside Rockets",
+      "title": "Team chat",
+      "subtitle": "Coaches and all families on the app",
+      "staffRole": null,
+      "audience": null,
+      "lastMessageAt": "2026-12-01 18:00:00",
+      "lastMessagePreview": "Winter Kickoff Cup: schedule and what to bring\n\nHi Rockets families,\n\nWe play three games at the Winter Kickoff Cup on D",
+      "unread": 2,
+      "emailOnly": false,
+      "start": null
+    },
+    {
+      "id": "01a27bfc-ca99-7074-b9ae-734ffc230f47",
+      "kind": "channel",
+      "teamId": "01a27bfc-ca0b-7043-bf1d-610ffbf7a651",
+      "teamName": "Riverside Rockets",
+      "title": "tournament-weekend",
+      "subtitle": "Everyone on the team",
+      "staffRole": null,
+      "audience": "everyone",
+      "lastMessageAt": "2026-12-03 15:55:00",
+      "lastMessagePreview": "Field map: Fields 2 and 5 are by the north lot. Tent is next to Field 5.",
+      "unread": 0,
+      "emailOnly": false,
+      "start": null
+    },
+    {
+      "id": "01a27bfd-033e-7072-8d1e-0c0f1536b67c",
+      "kind": "direct",
+      "teamId": "01a27bfc-ca0b-7043-bf1d-610ffbf7a651",
+      "teamName": "Riverside Rockets",
+      "title": "Johan Lindqvist",
+      "subtitle": "Emma's family",
+      "staffRole": null,
+      "audience": null,
+      "lastMessageAt": "2026-12-15 23:15:20",
+      "lastMessagePreview": "↳ and shin guards",
+      "unread": 0,
+      "emailOnly": true,
+      "start": null
+    },
+    {
+      "id": "01a27bfc-ca8b-700f-8dc9-303dfa0e0da0",
+      "kind": "direct",
+      "teamId": "01a27bfc-ca0b-7043-bf1d-610ffbf7a651",
+      "teamName": "Riverside Rockets",
+      "title": "Maria Lopez",
+      "subtitle": "Ava & Ruby's family",
+      "staffRole": null,
+      "audience": null,
+      "lastMessageAt": "2026-12-15 23:15:19",
+      "lastMessagePreview": "Thanks coach",
+      "unread": 0,
+      "emailOnly": false,
+      "start": null
+    },
+    {
+      "id": "01a27bfc-ca80-703c-82bb-2750476c25b6",
+      "kind": "direct",
+      "teamId": "01a27bfc-ca0b-7043-bf1d-610ffbf7a651",
+      "teamName": "Riverside Rockets",
+      "title": "Jordan Kim",
+      "subtitle": "Mia's family",
+      "staffRole": null,
+      "audience": null,
+      "lastMessageAt": "2026-12-03 16:05:00",
+      "lastMessagePreview": "Also, is she still in goal for a quarter on Saturday? She's been practicing in the backyard 😄",
+      "unread": 1,
+      "emailOnly": false,
+      "start": null
+    }
+  ],
+  "emailsToSort": 0,
+  "webPaths": {
+    "messages": "/dashboard/team/wprtb3s/messages",
+    "newChannel": "/dashboard/team/wprtb3s/messages/channels/new"
+  }
+}

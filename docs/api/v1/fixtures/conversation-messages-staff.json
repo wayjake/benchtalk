@@ -1,0 +1,87 @@
+{
+  "conversation": {
+    "id": "01a27bfd-033e-7072-8d1e-0c0f1536b67c",
+    "kind": "direct",
+    "teamId": "01a27bfc-ca0b-7043-bf1d-610ffbf7a651",
+    "teamName": "Riverside Rockets",
+    "title": "Johan Lindqvist",
+    "subtitle": "Emma · by email, not on the app yet · only you see this",
+    "emptyText": "Johan isn't on the app yet: what you send here reaches them by email when you tick Email.",
+    "placeholder": "Message Johan",
+    "readOnly": null,
+    "postNote": null,
+    "staffRole": null,
+    "canPost": true,
+    "canReply": true,
+    "reactions": [
+      "❤️",
+      "👍",
+      "😂",
+      "😮",
+      "🎉",
+      "😢"
+    ],
+    "side": "staff",
+    "delivery": {
+      "email": "johan.l@example.com",
+      "pushReady": false,
+      "emailConfigured": false
+    }
+  },
+  "messages": [
+    {
+      "id": "01a27bfd-2d07-700a-8ac8-120302947d86",
+      "parentId": null,
+      "clientId": "test-email-0001",
+      "sender": {
+        "id": "01a27bfc-ca06-7032-89ee-f917ca38d240",
+        "name": "Sam Ortega",
+        "role": "coach"
+      },
+      "mine": true,
+      "body": "Hi Johan, cleats for Saturday?",
+      "createdAt": "2026-12-15 23:15:19",
+      "deleted": false,
+      "viaEmail": false,
+      "email": {
+        "sentTo": null,
+        "error": "Email is not configured"
+      },
+      "announcement": null,
+      "eventNotice": null,
+      "taskNotice": null,
+      "reactions": [],
+      "thread": {
+        "count": 1,
+        "lastAt": "2026-12-15 23:15:20",
+        "names": [
+          "Sam"
+        ]
+      },
+      "canDelete": true,
+      "canReport": false
+    }
+  ],
+  "hasOlder": false,
+  "receipts": {
+    "kind": "direct",
+    "participants": 1,
+    "readers": [
+      {
+        "userId": "01a27bfc-ca06-7032-89ee-f917ca38d240",
+        "name": "Sam Ortega",
+        "upTo": "01a27bfd-2f61-7029-b7d4-cc75804a00a6",
+        "marks": [
+          {
+            "upTo": "01a27bfd-2d07-700a-8ac8-120302947d86",
+            "at": "2026-12-15T23:15:19.434Z"
+          },
+          {
+            "upTo": "01a27bfd-2f61-7029-b7d4-cc75804a00a6",
+            "at": "2026-12-15T23:15:20.035Z"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -25,7 +25,7 @@ import { getStaffRoles, getTeamStaff } from "~/utils/team-access.server";
 import type { StaffRole } from "~/utils/team-roles";
 import type { GroupMember } from "~/utils/groups";
 import { audienceSummary, channelPosting, compareChannels, type ChannelAudience } from "~/utils/channels";
-import { sendPush } from "~/utils/push.server";
+import { sendPush, usersWithLiveDevice } from "~/utils/push.server";
 import { isReaction } from "~/utils/reactions";
 import { isId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
@@ -229,7 +229,8 @@ async function claimGroupMemberships(teamId: string, familyEmail: string, userId
   }
 }
 
-async function isGuardianOnTeam(userId: string, teamId: string) {
+/** Still a parent of a current player on the team (guest access over counts as not) */
+export async function isGuardianOnTeam(userId: string, teamId: string) {
   const [row] = await db
     .select({ id: guardians.id })
     .from(guardians)
@@ -1188,14 +1189,16 @@ export async function setNeedsReply(conversationId: string, needsReply: boolean)
 type Sender = { id: string; name: string | null; email: string; sendingEmail?: string | null };
 
 /** Which of these users have at least one device subscribed to push */
+// Who would get a push: a browser subscription, or the iPhone app signed in
+// (a token whose sign-in is still live, as sendPush counts them)
 export async function usersWithPush(userIds: string[]) {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return new Set<string>();
-  const rows = await db
-    .selectDistinct({ userId: pushSubscriptions.userId })
-    .from(pushSubscriptions)
-    .where(inArray(pushSubscriptions.userId, ids));
-  return new Set(rows.map((r) => r.userId));
+  const [rows, apps] = await Promise.all([
+    db.selectDistinct({ userId: pushSubscriptions.userId }).from(pushSubscriptions).where(inArray(pushSubscriptions.userId, ids)),
+    usersWithLiveDevice(ids),
+  ]);
+  return new Set([...rows.map((r) => r.userId), ...apps]);
 }
 
 export type FamilyDelivery = {

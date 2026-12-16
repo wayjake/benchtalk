@@ -14,18 +14,19 @@ import { db, conversations } from "~/db";
 // GET  /api/v1/conversations/:id/people -> 200 the group or channel
 // POST /api/v1/conversations/:id/people
 //      group:   { action: "rename", name } | { action: "add", keys } | { action: "remove", memberId } | { action: "leave" }
-//      channel: { action: "leave" } (staff manage channels on the coach side)
+//      channel: { action: "leave" } (managing a channel is on the web for now)
 //      -> 200 the group or channel again, or { left: true }. Only a group's
 //         organizer renames, adds and removes (403 otherwise); a refusal is 400.
 // Other conversations are 404: a private thread or the team chat has no panel.
 
 type Conversation = typeof conversations.$inferSelect;
 type Viewer = { id: string; name: string | null; email: string };
+type Side = "coach" | "parent";
 
-async function about(conversation: Conversation, viewer: Viewer) {
+async function about(conversation: Conversation, viewer: Viewer, side: Side) {
   if (conversation.kind === "group") return groupAboutJson(await groupView(conversation, viewer.id), viewer.id);
-  // As the web's family thread sees a channel
-  return channelAboutJson(await channelView(conversation, { id: viewer.id, side: "parent" }), viewer.id);
+  // As the web thread on this person's side sees a channel
+  return channelAboutJson(await channelView(conversation, { id: viewer.id, side }), viewer.id);
 }
 
 async function panelConversation(request: Request, client: Parameters<typeof requireApiUser>[1], id: string | undefined) {
@@ -33,12 +34,12 @@ async function panelConversation(request: Request, client: Parameters<typeof req
   const found = await requireConversation(user.id, id);
   const kind = found.conversation.kind;
   if (kind !== "group" && kind !== "channel") throw apiError(404, "not_found", "Only group chats and channels have people to show.");
-  return { user, conversation: found.conversation };
+  return { user, conversation: found.conversation, side: found.viewer };
 }
 
 export const loader = apiRoute("conversations.people", async ({ request, params, client }) => {
-  const { user, conversation } = await panelConversation(request, client, params.conversationId);
-  return Response.json(await about(conversation, user));
+  const { user, conversation, side } = await panelConversation(request, client, params.conversationId);
+  return Response.json(await about(conversation, user, side));
 });
 
 const Body = z.discriminatedUnion("action", [
@@ -50,17 +51,21 @@ const Body = z.discriminatedUnion("action", [
 
 export const action = apiRoute("conversations.people.change", async ({ request, params, client }) => {
   if (request.method !== "POST") return apiError(405, "method_not_allowed", "Use POST.");
-  const { user, conversation } = await panelConversation(request, client, params.conversationId);
+  const { user, conversation, side } = await panelConversation(request, client, params.conversationId);
   const b = await readBody(request, Body);
 
   if (conversation.kind === "channel") {
-    if (b.action !== "leave") return apiError(403, "forbidden", "Only staff can change a channel.");
+    if (b.action !== "leave") {
+      return side === "coach"
+        ? apiError(400, "bad_request", "Change a channel on the web for now.")
+        : apiError(403, "forbidden", "Only staff can change a channel.");
+    }
     // Only someone picked into it can leave; everyone else reads it by its audience
-    const view = await channelView(conversation, { id: user.id, side: "parent" });
+    const view = await channelView(conversation, { id: user.id, side });
     if (!view.canLeave) return apiError(400, "bad_request", "You're in this channel as part of the team, so you can't leave it.");
     const form = new FormData();
     form.set("_action", "channelLeave");
-    await handleChannelAction(form, conversation, { id: user.id, side: "parent" });
+    await handleChannelAction(form, conversation, { id: user.id, side });
     return Response.json({ left: true });
   }
 
@@ -87,5 +92,5 @@ export const action = apiRoute("conversations.people.change", async ({ request, 
   }
   // Read again: a rename changed the row
   const [fresh] = await db.select().from(conversations).where(eq(conversations.id, conversation.id)).limit(1);
-  return Response.json(await about(fresh ?? conversation, user));
+  return Response.json(await about(fresh ?? conversation, user, side));
 });

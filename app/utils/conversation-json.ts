@@ -24,6 +24,12 @@ export type ThreadWordsInput = {
   channel: { name: string; topic: string | null; summary: string } | null;
   canPost: boolean;
   canReply: boolean;
+  /**
+   * A private thread seen by its staff member: whose family it is ("Ava &
+   * Ruby", or "Player" on an adult team) and whether they're on the app or
+   * only reachable by email. Null on the family side.
+   */
+  staffView?: { kids: string; onApp: boolean; family: string } | null;
 };
 
 export type ThreadWords = {
@@ -39,7 +45,21 @@ export type ThreadWords = {
 
 export function threadWords(c: ThreadWordsInput): ThreadWords {
   const { kind, teamName, other, group, channel } = c;
-  const direct = kind === "direct" ? other ?? { name: "Coach", firstName: "Coach" } : null;
+  const direct = kind === "direct" ? other ?? { name: c.staffView ? "Family" : "Coach", firstName: c.staffView ? "Family" : "Coach" } : null;
+  // The staff side of a private thread, in the web coach thread's words
+  if (direct && c.staffView) {
+    const { kids, onApp, family } = c.staffView;
+    return {
+      title: direct.name,
+      subtitle: `${kids} · ${onApp ? `private: only you and this ${family}` : "by email, not on the app yet · only you see this"}`,
+      emptyText: onApp
+        ? `Only you and ${direct.firstName} see what's written here.`
+        : `${direct.firstName} isn't on the app yet: what you send here reaches them by email when you tick Email.`,
+      placeholder: `Message ${direct.firstName}`,
+      readOnly: null,
+      postNote: null,
+    };
+  }
   const title = group ? group.title : channel ? `# ${channel.name}` : direct ? direct.name : "Team chat";
   const subtitle = group
     ? `${teamName} · ${group.subtitle} · only they can see it`
@@ -94,6 +114,8 @@ export type ConversationRowInput = {
   staffRole?: StaffRoleName | null;
   /** A staff member they haven't written to yet: no thread until it's opened */
   staffUserId?: string | null;
+  /** Staff lists: the family isn't on the app, so it's email only */
+  emailOnly?: boolean;
 };
 
 export function conversationRowJson(c: ConversationRowInput) {
@@ -110,6 +132,7 @@ export function conversationRowJson(c: ConversationRowInput) {
     lastMessageAt: c.lastMessageAt,
     lastMessagePreview: c.lastMessagePreview,
     unread: c.unread,
+    emailOnly: c.emailOnly ?? false,
     start: unstarted && c.staffUserId ? { teamId: c.teamId, staffId: c.staffUserId } : null,
   };
 }
@@ -124,6 +147,14 @@ export type ConversationHeaderInput = ThreadWordsInput & {
   staffRole: StaffRoleName | null;
   /** Reactions people can pick (utils/reactions.ts) */
   reactions: readonly string[];
+  /** Who's looking: the conversation's staff side or its family side */
+  side?: "staff" | "parent";
+  /**
+   * Staff in a private thread: where an email copy of a message goes, whether
+   * the family would see it anyway (on the app with notifications on), and
+   * whether email can be sent at all. Null for everyone else.
+   */
+  delivery?: { email: string | null; pushReady: boolean; emailConfigured: boolean } | null;
 };
 
 export function conversationJson(c: ConversationHeaderInput) {
@@ -137,6 +168,8 @@ export function conversationJson(c: ConversationHeaderInput) {
     canPost: c.canPost,
     canReply: c.canReply,
     reactions: [...c.reactions],
+    side: c.side ?? "parent",
+    delivery: c.kind === "direct" && c.side === "staff" && c.delivery ? { ...c.delivery } : null,
   };
 }
 
@@ -149,6 +182,10 @@ export type MessageInput = {
   body: string;
   createdAt: string;
   viaEmail: boolean;
+  /** A coach message that was also emailed, and where */
+  emailedTo?: string | null;
+  /** A coach message whose email didn't go out: why */
+  emailError?: string | null;
   clientId: string | null;
   announcement: { id: string; subject: string; ask: "none" | "ack" | "reply" } | null;
   eventNotice: unknown;
@@ -178,6 +215,11 @@ export function messageJson(m: MessageInput, ctx: MessageContext) {
     createdAt: m.createdAt,
     deleted: m.deleted,
     viaEmail: m.viaEmail,
+    // Your own message's email copy (a coach's "Email" tick), so a failed one
+    // can be sent again. Never anyone else's: it names the family's address.
+    email: mine && !m.deleted && (m.emailedTo || m.emailError)
+      ? { sentTo: m.emailedTo ?? null, error: m.emailedTo ? null : m.emailError ?? null }
+      : null,
     announcement: m.announcement && !m.deleted
       ? { id: m.announcement.id, subject: m.announcement.subject, ask: m.announcement.ask, acknowledged: ctx.acknowledged.has(m.id) }
       : null,

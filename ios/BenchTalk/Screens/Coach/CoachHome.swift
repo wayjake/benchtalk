@@ -35,8 +35,13 @@ struct CoachHome: View {
                 }
             }
             Tab("Messages", systemImage: "bubble.left", value: CoachTab.messages) {
-                CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Messages", systemImage: "bubble.left", path: "messages",
-                            message: "The team chat, your threads with families and announcements are coming to the app soon. Until then, they're on the web.")
+                if app.isOn(.messagesStaff) {
+                    CoachMessagesView(me: me, team: team, switchTeam: switchTeam)
+                        .id(team.id)
+                } else {
+                    CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Messages", systemImage: "bubble.left", path: "messages",
+                                message: "The team chat, your threads with families and announcements are coming to the app soon. Until then, they're on the web.")
+                }
             }
             Tab("Finances", systemImage: "creditcard", value: CoachTab.finances) {
                 CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Finances", systemImage: "creditcard", path: "finances",

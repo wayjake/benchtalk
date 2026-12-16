@@ -44,6 +44,10 @@ final class GroupTests: XCTestCase {
         XCTAssertFalse(NewMessage.opensPrivateThread([sam], name: "Snacks"), "A name asks for a group")
         XCTAssertFalse(NewMessage.opensPrivateThread([lin], name: ""), "A family as a parent is a group")
         XCTAssertFalse(NewMessage.opensPrivateThread([sam, lin], name: " "))
+        // Staff: one family is the private thread, one staff member a group
+        XCTAssertTrue(NewMessage.opensPrivateThread([lin], name: "", staff: true))
+        XCTAssertFalse(NewMessage.opensPrivateThread([sam], name: "", staff: true))
+        XCTAssertFalse(NewMessage.opensPrivateThread([lin], name: "Carpool", staff: true))
     }
 
     func testSearchByNameOrKids() throws {
