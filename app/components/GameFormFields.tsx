@@ -3,10 +3,11 @@ import { AirplaneTilt, House } from "@phosphor-icons/react";
 import { GameDatePicker, GameTimePicker } from "~/components/GameDateTimePickers";
 import { hintClass, inputClass, labelClass } from "~/components/ui";
 import { tournamentDates } from "~/utils/tournaments";
-import { readEventArrive } from "~/utils/arrival";
+import { FAMILY_NOTES_MAX } from "~/utils/schedule-forms";
 import { ArriveSelect } from "~/components/ArriveSelect";
 
-// The fields shared by the new-game and edit-game forms
+// The fields shared by the new-game and edit-game forms. The rules that read
+// them (readGameForm) are in utils/schedule-forms.ts, shared with the apps.
 
 export type GameFormDefaults = {
   opponent?: string | null;
@@ -20,51 +21,7 @@ export type GameFormDefaults = {
   tournamentId?: string | null;
 };
 
-export const FAMILY_NOTES_MAX = 1000;
-
 export type TournamentChoice = { id: string; name: string; startDate: string; endDate: string };
-
-type GameFormValues = {
-  opponent: string;
-  gameDate: string;
-  gameTime: string | null;
-  field: string | null;
-  homeAway: "home" | "away";
-  familyNotes: string | null;
-  arriveMinutes: number | null;
-};
-
-// Reads and validates the fields for an action. Notes come back separately
-// because they're merged into the JSON in games.notes (see game-notes.ts).
-export function readGameForm(
-  formData: FormData
-): { error: string } | { values: GameFormValues; notesText: string } {
-  const text = (key: string) => ((formData.get(key) as string | null) ?? "").trim();
-  const opponent = text("opponent");
-  const gameDate = text("gameDate");
-  const gameTime = text("gameTime");
-  const homeAway = text("homeAway");
-
-  if (!opponent) return { error: "Opponent is required" };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(gameDate)) return { error: "Game date is required" };
-  if (gameTime && !/^\d{2}:\d{2}$/.test(gameTime)) return { error: "Game time must look like 09:30" };
-  if (homeAway !== "home" && homeAway !== "away") return { error: "Home/Away selection is required" };
-  const arriveMinutes = readEventArrive(formData.get("arriveMinutes"));
-  if (arriveMinutes === undefined) return { error: "Pick when to arrive" };
-
-  return {
-    values: {
-      opponent,
-      gameDate,
-      gameTime: gameTime || null,
-      field: text("field") || null,
-      homeAway,
-      familyNotes: text("familyNotes").slice(0, FAMILY_NOTES_MAX) || null,
-      arriveMinutes,
-    },
-    notesText: text("notes"),
-  };
-}
 
 const Required = () => (
   <span className="text-danger" aria-hidden="true">

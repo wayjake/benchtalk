@@ -2,37 +2,21 @@ import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.games-new";
 import { Form, Link, data, redirect } from "react-router";
 import { getUser } from "~/utils/auth.server";
-import { canAccessTeam } from "~/utils/team-access.server";
-import { db, teams, games } from "~/db";
-import { eq, and } from "drizzle-orm";
-import { GameFormFields, readGameForm } from "~/components/GameFormFields";
-import { serializeGameNotes } from "~/utils/game-notes";
-import { notifyFamilies } from "~/utils/schedule.server";
-import { formatGameDateTime } from "~/utils/dates";
+import { requireTeamAccess } from "~/utils/team-access.server";
+import { GameFormFields } from "~/components/GameFormFields";
+import { createGame } from "~/utils/schedule-edit.server";
 import { Alert, Card, Page, PageHeader, buttonClass } from "~/components/ui";
 import { CalendarCheck, Lightbulb } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { checkGameTournament, getTournament, tournamentChoices } from "~/utils/tournaments.server";
+import { getTournament, tournamentChoices } from "~/utils/tournaments.server";
 import { parseId } from "~/utils/ids";
 import { todayISO } from "~/utils/dates";
-import { arrivePhrase, resolveArrive } from "~/utils/arrival";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
-  const teamId = (await teamIdFromCode(params.teamCode));
-  
-  // Get team details
-  const [team] = await db
-    .select()
-    .from(teams)
-    .where(and(eq(teams.id, teamId), canAccessTeam(user.id)))
-    .limit(1);
-  
-  if (!team) {
-    throw new Response("Team not found", { status: 404 });
-  }
-  
+  const teamId = await teamIdFromCode(params.teamCode);
+  const { team } = await requireTeamAccess(teamId, user.id);
   // Coming from a tournament's page: start in it, on its first day
   const picked = await getTournament(teamId, parseId(new URL(request.url).searchParams.get("tournament")));
   return data({
@@ -44,52 +28,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
-  const formData = await request.formData();
-  const teamId = (await teamIdFromCode(params.teamCode));
-  
-  // Verify team ownership
-  const [team] = await db
-    .select()
-    .from(teams)
-    .where(and(eq(teams.id, teamId), canAccessTeam(user.id)))
-    .limit(1);
-  
-  if (!team) {
-    throw new Response("Team not found", { status: 404 });
-  }
-  
-  const parsed = readGameForm(formData);
-  if ("error" in parsed) {
-    return data({ error: parsed.error }, { status: 400 });
-  }
-
-  const inTournament = await checkGameTournament(teamId, formData.get("tournamentId"), parsed.values.gameDate);
-  if ("error" in inTournament) return data({ error: inTournament.error }, { status: 400 });
-
-  try {
-    // Create game
-    const [newGame] = await db.insert(games).values({
-      teamId: teamId,
-      ...parsed.values,
-      tournamentId: inTournament.tournamentId,
-      notes: serializeGameNotes({ text: parsed.notesText }),
-    }).returning();
-
-    await notifyFamilies(teamId, {
-      title: `Game added: vs ${newGame.opponent}`,
-      body: `${formatGameDateTime(newGame.gameDate, newGame.gameTime)}${newGame.field ? ` at ${newGame.field}` : ""}.${arrivePhrase(newGame.gameTime, resolveArrive(newGame.arriveMinutes, team.gameArriveMinutes))} Tap to RSVP.`,
-      tag: `game-${newGame.id}`,
-    }, [newGame.gameDate]);
-    
-    // Redirect to lineup planning page for the new game
-    return redirect(`${teamPath(params.teamCode)}/games/${newGame.id}/lineup`);
-  } catch (error) {
-    console.error("Error creating game:", error);
-    return data(
-      { error: "Failed to create game. Please try again." },
-      { status: 500 }
-    );
-  }
+  const teamId = await teamIdFromCode(params.teamCode);
+  const { team } = await requireTeamAccess(teamId, user.id);
+  const result = await createGame(team, await request.formData());
+  if ("error" in result) return data({ error: result.error }, { status: 400 });
+  // Plan the lineup next
+  return redirect(`${teamPath(params.teamCode)}/games/${result.game.id}/lineup`);
 }
 
 export function meta({}: Route.MetaArgs) {

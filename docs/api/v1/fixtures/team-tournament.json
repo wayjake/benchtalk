@@ -1,0 +1,47 @@
+{
+  "tournament": {
+    "id": "01a28684-a47f-701f-8a5d-500faf1b24d4",
+    "name": "Winter Kickoff Cup",
+    "startDate": "2026-12-12",
+    "endDate": "2026-12-13",
+    "dates": "Sat, Dec 12 \u2013 Sun, Dec 13",
+    "location": "Oak Valley Sports Complex",
+    "notes": "Check-in opens 7:30 AM Saturday at the tournament tent. Team photo after the first game."
+  },
+  "games": [
+    {
+      "id": "01a28684-a47f-7020-915e-01c1d69b8758",
+      "title": "vs Valley United",
+      "opponent": "Valley United",
+      "date": "2026-12-12",
+      "time": "08:30",
+      "location": "Oak Valley Field 5",
+      "cancelled": false
+    },
+    {
+      "id": "01a28684-a480-7040-b608-dcf9cd97b659",
+      "title": "vs North County FC",
+      "opponent": "North County FC",
+      "date": "2026-12-12",
+      "time": "13:00",
+      "location": "Oak Valley Field 2",
+      "cancelled": false
+    },
+    {
+      "id": "01a28684-a480-7041-8acc-12b8965e2a5f",
+      "title": "vs Coastal Rays",
+      "opponent": "Coastal Rays",
+      "date": "2026-12-13",
+      "time": "10:00",
+      "location": "Oak Valley Field 5",
+      "cancelled": false
+    }
+  ],
+  "files": 0,
+  "limits": {
+    "name": 100,
+    "notes": 1000,
+    "days": 14
+  },
+  "webPath": "/dashboard/team/kdz4gvw/tournaments/01a28684-a47f-701f-8a5d-500faf1b24d4"
+}

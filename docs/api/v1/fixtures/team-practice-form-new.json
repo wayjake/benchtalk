@@ -1,0 +1,73 @@
+{
+  "id": null,
+  "values": {
+    "date": "2026-12-17",
+    "startTime": "17:30",
+    "endTime": "19:00",
+    "location": null,
+    "notes": null,
+    "arriveMinutes": null
+  },
+  "series": {
+    "repeat": "weekly",
+    "weekdays": [
+      2,
+      4
+    ],
+    "endDate": "2027-02-07",
+    "max": 80
+  },
+  "cancelled": false,
+  "weekly": false,
+  "laterInSeries": 0,
+  "arriveOptions": [
+    {
+      "minutes": null,
+      "label": "Team default (10 min early)"
+    },
+    {
+      "minutes": 0,
+      "label": "No arrival time"
+    },
+    {
+      "minutes": 5,
+      "label": "5 min early"
+    },
+    {
+      "minutes": 10,
+      "label": "10 min early"
+    },
+    {
+      "minutes": 15,
+      "label": "15 min early"
+    },
+    {
+      "minutes": 20,
+      "label": "20 min early"
+    },
+    {
+      "minutes": 30,
+      "label": "30 min early"
+    },
+    {
+      "minutes": 45,
+      "label": "45 min early"
+    },
+    {
+      "minutes": 60,
+      "label": "1 hr early"
+    },
+    {
+      "minutes": 90,
+      "label": "1 hr 30 min early"
+    }
+  ],
+  "notify": null,
+  "statusChange": null,
+  "limits": {
+    "location": 200,
+    "notes": 1000,
+    "noticeTitle": 60,
+    "noticeBody": 240
+  }
+}

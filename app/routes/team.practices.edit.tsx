@@ -1,64 +1,36 @@
-import { teamWords } from "~/utils/team-words";
 import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.practices.edit";
 import { useState } from "react";
 import { Form, Link, data, redirect, useNavigation } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import { db, practices } from "~/db";
-import { and, eq, gte, sql } from "drizzle-orm";
 import { GameDatePicker } from "~/components/GameDateTimePickers";
-import { PracticeDetailFields, readPracticeDetails } from "~/components/PracticeFormFields";
-import { deletePractices } from "~/utils/practices.server";
+import { PracticeDetailFields } from "~/components/PracticeFormFields";
+import { findPractice, notifyReach, removePractices, seriesFrom, setPracticeStatus, updatePractice } from "~/utils/schedule-edit.server";
 import { describePractice } from "~/utils/schedule";
-import { getEvents, getTeamEvent, noticeFor, notifyFamilies, postScheduleNotice } from "~/utils/schedule.server";
-import { getParentUserIds } from "~/utils/family.server";
-import { usersWithPush } from "~/utils/messages.server";
 import { Alert, Badge, Button, Card, Page, PageHeader, buttonClass, cx, hintClass, inputClass, labelClass } from "~/components/ui";
 import { Sheet, SheetTitle } from "~/components/Sheet";
 import { ArrowCounterClockwise, Bell, BellSlash, Check, Prohibit, Trash, UsersThree } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
-import { recordChanges, snapshotOf } from "~/utils/event-changes.server";
-import { changeSentence } from "~/utils/event-changes";
 import { NotifyChangeBox } from "~/components/NotifyChangeBox";
 
 async function loadPractice(request: Request, params: { teamCode: string; practiceId: string }) {
   const user = await getUser(request);
-  const teamId = (await teamIdFromCode(params.teamCode));
+  const teamId = await teamIdFromCode(params.teamCode);
   const { team } = await requireTeamAccess(teamId, user.id);
-  const [practice] = await db
-    .select()
-    .from(practices)
-    .where(and(eq(practices.id, parseId(params.practiceId) ?? ""), eq(practices.teamId, teamId)))
-    .limit(1);
+  const practice = await findPractice(teamId, parseId(params.practiceId));
   if (!practice) throw new Response("Practice not found", { status: 404 });
   return { user, team, practice };
 }
 
-// This practice and the later ones in its series
-function laterInSeries(practice: typeof practices.$inferSelect) {
-  return and(
-    eq(practices.teamId, practice.teamId),
-    eq(practices.seriesId, practice.seriesId!),
-    gte(practices.practiceDate, practice.practiceDate)
-  );
-}
-
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { team, practice } = await loadPractice(request, params);
-  const following = practice.seriesId
-    ? (await db.select({ id: practices.id }).from(practices).where(laterInSeries(practice))).length
-    : 0;
+  const following = practice.seriesId ? (await seriesFrom(practice)).length : 0;
   // Who a cancel or restore notification would reach: parents on the app with notifications on
-  const parents = await getParentUserIds(team.id);
-  const withPush = (await usersWithPush(parents)).size;
-  return data({ team, practice, following, reach: { parents: parents.length, withPush } });
+  return data({ team, practice, following, reach: await notifyReach(team.id) });
 }
-
-const MAX_NOTICE_TITLE = 60;
-const MAX_NOTICE_BODY = 240;
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { user, team, practice } = await loadPractice(request, params);
@@ -66,97 +38,17 @@ export async function action({ request, params }: Route.ActionArgs) {
   const intent = formData.get("_action");
   const scheduleUrl = `${teamPath(team)}/games`;
 
-  if (intent === "update") {
-    const details = readPracticeDetails(formData);
-    if ("error" in details) return data({ error: details.error }, { status: 400 });
-    const practiceDate = String(formData.get("practiceDate") ?? "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(practiceDate)) return data({ error: "Pick a date" }, { status: 400 });
-
-    const applyToSeries = practice.seriesId && formData.get("applyToSeries") === "on";
-    const affected = applyToSeries
-      ? (await db.select({ id: practices.id }).from(practices).where(laterInSeries(practice))).map((p) => p.id)
-      : [practice.id];
-    const snapshots = async () =>
-      new Map(
-        (await getEvents([team.id], { from: practice.practiceDate < practiceDate ? practice.practiceDate : practiceDate }))
-          .filter((e) => e.type === "practice" && affected.includes(e.id))
-          .map((e) => [e.id, e])
-      );
-    const beforeEvents = await snapshots();
-
-    if (applyToSeries) {
-      // Time, place and notes for the rest of the series; the date only moves this one
-      await db
-        .update(practices)
-        .set({ ...details.values, updatedAt: sql`CURRENT_TIMESTAMP` })
-        .where(laterInSeries(practice));
-    }
-    await db
-      .update(practices)
-      .set({ practiceDate, ...details.values, updatedAt: sql`CURRENT_TIMESTAMP` })
-      .where(eq(practices.id, practice.id));
-
-    // Families hear about it only when staff ticked Notify families
-    if (formData.get("notifyFamilies") === "1" && practice.status === "scheduled") {
-      const afterEvents = await snapshots();
-      const changed: { eventId: string; before: ReturnType<typeof snapshotOf> }[] = [];
-      for (const [id, was] of beforeEvents) {
-        const now = afterEvents.get(id);
-        if (!now || now.cancelled) continue;
-        if (changeSentence(snapshotOf(was), snapshotOf(now), "practice")) changed.push({ eventId: id, before: snapshotOf(was) });
-      }
-      await recordChanges(team.id, "practice", changed, user.id);
-      const was = beforeEvents.get(practice.id);
-      const now = afterEvents.get(practice.id);
-      const sentence = was && now ? changeSentence(snapshotOf(was), snapshotOf(now), "practice", { andLater: Boolean(applyToSeries) }) : null;
-      const title = sentence ? (applyToSeries ? "Practice schedule changed" : "Practice changed") : "Practice updated";
-      const summary = `${describePractice({ practiceDate, ...details.values })}.`;
-      await notifyFamilies(team.id, {
-        title,
-        body: sentence ?? `${summary} Tap for the details.`,
-        tag: `practice-${practice.id}`,
-      },
-        // A whole series runs on past any guest's last day, so only regular families hear about it
-        applyToSeries ? [] : [practiceDate]);
-      await postScheduleNotice(
-        team.id,
-        user,
-        sentence ?? summary,
-        noticeFor("changed", now, { before: was ? snapshotOf(was) : null, laterInSeries: applyToSeries ? affected.length - 1 : 0 })
-      );
-    }
-    return redirect(scheduleUrl);
-  }
-
-  // Families are only told when the coach chose to, with the text they saw and edited
-  if (intent === "cancel" || intent === "restore") {
-    const notify = formData.get("notify") === "1";
-    const title = String(formData.get("title") ?? "").trim().replace(/\s+/g, " ");
-    const body = String(formData.get("body") ?? "").trim();
-    if (notify && (!title || !body)) return data({ error: `Write a title and a message, or untick Notify ${teamWords(team.kind).families}` }, { status: 400 });
-    if (title.length > MAX_NOTICE_TITLE || body.length > MAX_NOTICE_BODY) {
-      return data({ error: `Keep the title under ${MAX_NOTICE_TITLE} characters and the message under ${MAX_NOTICE_BODY}` }, { status: 400 });
-    }
-    const status = intent === "cancel" ? "cancelled" : "scheduled";
-    await db.update(practices).set({ status, updatedAt: sql`CURRENT_TIMESTAMP` }).where(eq(practices.id, practice.id));
-    if (notify) {
-      await notifyFamilies(team.id, { title, body, tag: `practice-${practice.id}` }, [practice.practiceDate]);
-      const event = await getTeamEvent(team.id, "practice", practice.id);
-      await postScheduleNotice(team.id, user, body, noticeFor(intent === "cancel" ? "cancelled" : "restored", event));
-    }
-    return redirect(scheduleUrl);
-  }
-
-  if (intent === "delete" || intent === "deleteSeries") {
-    const ids =
-      intent === "deleteSeries" && practice.seriesId
-        ? (await db.select({ id: practices.id }).from(practices).where(laterInSeries(practice))).map((p) => p.id)
-        : [practice.id];
-    await deletePractices(team.id, ids);
-    return redirect(scheduleUrl);
-  }
-
-  return data({ error: "Unknown action" }, { status: 400 });
+  const result =
+    intent === "update"
+      ? await updatePractice(team, user, practice, formData)
+      : // Families are only told when the coach chose to, with the text they saw and edited
+        intent === "cancel" || intent === "restore"
+        ? await setPracticeStatus(team, user, practice, intent === "cancel" ? "cancelled" : "scheduled", formData)
+        : intent === "delete" || intent === "deleteSeries"
+          ? (await removePractices(team, practice, intent === "deleteSeries"), { ok: true as const })
+          : { error: "Unknown action" };
+  if ("error" in result) return data({ error: result.error }, { status: 400 });
+  return redirect(scheduleUrl);
 }
 
 export function meta({}: Route.MetaArgs) {
