@@ -225,7 +225,11 @@ struct TeamTabView: View {
 
     private var rows: [Row] {
         let adult = team.kind == .adult
-        return [
+        // The Roster is in the app unless /config turns it off
+        let roster = app.isOn(.rosterPlayers) ? [] : [
+            Row(title: "Roster", detail: "Players, photos and positions", systemImage: "person.crop.rectangle.stack", path: "roster"),
+        ]
+        return roster + [
             Row(title: adult ? "Players on the app" : "Families",
                 detail: adult ? "Invite players and see who's joined" : "Invite families and see who's joined",
                 systemImage: "figure.2.and.child.holdinghands", path: "families"),
@@ -246,6 +250,7 @@ struct TeamTabView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)
+                    if app.isOn(.rosterPlayers) {
                     Card {
                         NavigationLink {
                             RosterView(team: team)
@@ -269,6 +274,7 @@ struct TeamTabView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("teamRoster")
+                    }
                     }
                     Card {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in

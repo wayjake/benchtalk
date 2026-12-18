@@ -41,7 +41,7 @@ struct TeamHomeView: View {
                     if !home.comingUp.isEmpty || !home.laterGames.isEmpty {
                         ComingUpCard(events: home.comingUp, later: home.laterGames, today: home.today, eventsOn: app.isOn(.scheduleEvent))
                     }
-                    RosterCard(players: home.roster, team: team)
+                    RosterCard(players: home.roster, team: team, native: app.isOn(.rosterPlayers)) { open("/dashboard/team/\(team.code)/roster") }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -314,31 +314,40 @@ private struct ComingUpCard: View {
 private struct RosterCard: View {
     let players: [TeamHome.Player]
     let team: StaffTeam
+    /// The Roster is in the app; otherwise the card opens it on the web
+    let native: Bool
+    let openWeb: () -> Void
 
     var body: some View {
         Card {
-            NavigationLink {
-                RosterView(team: team)
-            } label: {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("Roster").font(.btLabel).foregroundStyle(Palette.muted)
-                        Chip(text: "\(players.count)", tone: .neutral)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
-                    }
-                    if players.isEmpty {
-                        Text("No players yet. Tap to add them.").font(.btBody).foregroundStyle(Palette.muted)
-                    } else {
-                        Text(players.map { player in player.jerseyNumber.map { "\(player.name) #\($0)" } ?? player.name }.joined(separator: ", "))
-                            .font(.btSmall).foregroundStyle(Palette.ink).lineLimit(4)
-                    }
-                }
-                .padding(20)
-                .contentShape(.rect)
+            if native {
+                NavigationLink { RosterView(team: team) } label: { summary(chevron: "chevron.right") }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("homeRoster")
+            } else {
+                Button(action: openWeb) { summary(chevron: "safari") }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens on the web")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("homeRoster")
         }
+    }
+
+    private func summary(chevron: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Roster").font(.btLabel).foregroundStyle(Palette.muted)
+                Chip(text: "\(players.count)", tone: .neutral)
+                Spacer()
+                Image(systemName: chevron).font(.footnote).foregroundStyle(Palette.subtle)
+            }
+            if players.isEmpty {
+                Text(native ? "No players yet. Tap to add them." : "No players yet. Add them on the web.").font(.btBody).foregroundStyle(Palette.muted)
+            } else {
+                Text(players.map { player in player.jerseyNumber.map { "\(player.name) #\($0)" } ?? player.name }.joined(separator: ", "))
+                    .font(.btSmall).foregroundStyle(Palette.ink).lineLimit(4)
+            }
+        }
+        .padding(20)
+        .contentShape(.rect)
     }
 }
