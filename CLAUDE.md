@@ -79,6 +79,7 @@ docs/logging.md            # Server logs (logEvent, timedRoute) and browser repo
 docs/api/v1/, native-app.md, store-requirements.md  # Native app API contract, plan, store checklist (see 22g, 22h)
 drizzle/                   # Migrations and journal
 ios/                       # iOS app (SwiftUI, xcodegen): build, run and test in ios/README.md
+android/                   # Android app (Kotlin, Compose, Gradle): build, run and test in android/README.md
 mcp/                       # Roster import and tasks MCP server (see Key Files)
 scripts/                   # trees.ts (worktree status), id-migration/, launch-images/
 ```
@@ -93,6 +94,7 @@ npm run start            # Start production server
 npm run typecheck        # TypeScript + route type generation
 npm test                 # Unit tests (node --test app/**/*.test.ts), also run on every PR
 # iOS app: cd ios && xcodegen, then xcodebuild (ios/README.md). DerivedData outside ~/Work.
+# Android app: cd android && ./gradlew :app:testDebugUnitTest (android/README.md). The dev server ignores android/ and ios/.
 
 # Database (Local)
 npm run db:generate      # Create migration files (then apply the SQL to data/dev.db with sqlite3; see Migrations below)

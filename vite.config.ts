@@ -10,4 +10,8 @@ export default defineConfig(({ command }) => ({
   // a 1.3 s import), which lands on each Vercel cold start. Build only: in
   // dev, Vite would transform every icon file on the first SSR request.
   ssr: command === "build" ? { noExternal: ["@phosphor-icons/react"] } : {},
+  // The native apps live beside the web app but are never part of it. Gradle
+  // writes thousands of files under android/ on every build, and the watcher
+  // reloaded open pages for each of them.
+  server: { watch: { ignored: ["**/android/**", "**/ios/**"] } },
 }));

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds may call a dev server over plain HTTP (README: Which server it talks to). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Android 17 keeps apps that target it off the local network (10.0.2.2,
+         the Mac) without this runtime permission. Release builds only call
+         www.benchtalk.app, so only Debug asks for it (MainActivity). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:ignore="UnusedAttribute" />
+</manifest>

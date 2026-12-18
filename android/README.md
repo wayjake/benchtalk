@@ -1,0 +1,99 @@
+# BenchTalk for Android
+
+Kotlin and Jetpack Compose app for Android phones, built against the versioned API in `docs/api/v1/`, the same contract the iOS app uses. The plan, phases and open decisions are in `docs/native-app.md` (Android has its own section there).
+
+Phase 0 is built: launch, the `/config` gate with the update screen, sign-in by emailed code or password, and a signed-in home that shows `/me` and opens each team or kid on the web.
+
+## Setup
+
+- JDK 17: `brew install openjdk@17`, then `export JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
+- The Android SDK (Android Studio installs it in `~/Library/Android/sdk`): `export ANDROID_HOME=~/Library/Android/sdk`. Gradle also reads `sdk.dir` from `android/local.properties`, which Android Studio writes and git ignores.
+- SDK platform 37.2, which Compose 1.13 needs (`compileSdk` 37, minor level 2): `$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2"`. Use the SDK's own `sdkmanager` and `avdmanager`; Homebrew's copies don't know the 37 images.
+- Gradle comes from the wrapper (`./gradlew`, 9.9.4, checked by its sha256). Open `android/` in Android Studio, or run everything below from `android/`.
+
+## Which server it talks to
+
+| Build | Server |
+|---|---|
+| Debug | `http://10.0.2.2:5173`: the emulator's name for the Mac, so the main checkout's dev server |
+| Release | `https://www.benchtalk.app` (the bare domain redirects, and the API must not be reached through a redirect) |
+
+Point a Debug build at a worktree's server (5174 and up) with a Gradle property: `./gradlew installDebug -Pbenchtalk.apiBase=http://10.0.2.2:5174`. It's compiled in (`BuildConfig.API_BASE`), so build again to change it. The signed-in home shows which server it's talking to in Debug builds.
+
+Two things the emulator needs from the Mac side:
+
+- **Local network permission.** Android 17 keeps an app that targets it off the local network, 10.0.2.2 included, until it's granted `ACCESS_LOCAL_NETWORK`. Without it every call times out after 15 seconds and the app shows Can't reach BenchTalk, while `adb shell nc 10.0.2.2 5174` still works, because the shell isn't an app. Debug builds declare it (`src/debug/AndroidManifest.xml`) and ask on first launch; grant it ahead with `adb shell pm grant app.benchtalk.android android.permission.ACCESS_LOCAL_NETWORK`. Release builds never declare it.
+- **Plain HTTP.** Only Debug may use `http://`, and only to 10.0.2.2, localhost and 127.0.0.1 (`src/debug/res/xml/network_security_config.xml`).
+
+To sign in with an emailed code without sending email, run the dev server with Resend blanked: `RESEND_API_KEY= EMAIL_FROM= npm run dev -- --port 5174 --strictPort`. The server then returns `devCode`, and Debug builds show a button to use it. The dev database needs the demo team (`ios/README.md`, "A dev database with the demo team", works for both apps).
+
+## Building and testing from the command line
+
+```sh
+cd android
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=~/Library/Android/sdk
+
+# Unit tests: the contract's fixtures, lenient decoding, the client header, and what the app does
+# on 401, 426 and offline (AppModel against MockWebServer). No emulator needed.
+./gradlew :app:testDebugUnitTest
+
+# Lint fails the build on an error (abortOnError) and checks the libraries too (checkDependencies).
+# Keep it at "No issues found": fix warnings rather than baseline them.
+./gradlew :app:lintDebug
+
+# A release build (R8 on, unsigned until signing is set up).
+./gradlew :app:assembleRelease
+
+# UI tests sign in for real on an emulator, against a dev server with the demo team and Resend
+# blanked, as above. They grant the local network permission themselves.
+~/Library/Android/sdk/emulator/emulator -avd BenchTalk_Test_API_37 -no-window -no-audio -no-boot-anim -no-snapshot &
+./gradlew :app:connectedDebugAndroidTest -Pbenchtalk.apiBase=http://10.0.2.2:5174
+```
+
+CI (`.github/workflows/android.yml`) runs the unit tests and lint on every pull request that touches `android/` or the API fixtures. The UI tests run only here, on an emulator.
+
+The test emulator is a Pixel 9 profile on the API 37 Google APIs image with a 4 GB data partition, so it fits on a nearly full disk (the emulator refuses to start when the disk can't hold its data partition):
+
+```sh
+echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n BenchTalk_Test_API_37 \
+  -k "system-images;android-37.0;google_apis;arm64-v8a" -d pixel_9
+sed -i '' 's/^disk.dataPartition.size=.*/disk.dataPartition.size=4G/' ~/.android/avd/BenchTalk_Test_API_37.avd/config.ini
+```
+
+If Gradle reports "0 compatible devices" or adb commands hang, the emulator has stopped answering: stop it and boot it again.
+
+## Where things are
+
+| Folder | What |
+|---|---|
+| `app/src/main/java/app/benchtalk/android/` | `BenchTalkApplication` (builds the one `AppModel`) and `MainActivity` (edge to edge, always light) |
+| `…/app/` | `AppModel` (the launch gate, sign-in and sign-out, and the one place 401 and 426 are handled) and `Settings` (what the app remembers that isn't secret) |
+| `…/api/` | `ApiClient` (OkHttp, the `BenchTalk-Client` header on every call), the response models, lenient decoding (`Lenient.kt`), errors, and the token store (`KeystoreTokenStore`) |
+| `…/design/` | Colours (`Palette`, generated), type (`BtType`), the theme, and the shared composables: buttons, cards, fields, chips, grounds, the lockup |
+| `…/screens/` | `Root` (which screen shows), launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet, and `Web.kt` (pages that stay on the web open in a Custom Tab) |
+| `app/src/main/res/` | Fonts, the launcher icon and brand drawables (generated), the splash theme, backup rules |
+| `app/src/test/` | Unit tests; the fixtures come from `docs/api/v1/fixtures/` (the `fixtures` system property) |
+| `app/src/androidTest/` | UI tests against the demo team |
+| `scripts/assets.ts` | Builds the colours, icon and brand drawables from the design system |
+
+## Rules for the code
+
+- **Contract.** Follow `docs/api/v1/README.md`. Decode leniently (`ApiJson`): unknown fields are ignored, an unknown enum value becomes `Unknown`, a list drops the items it can't read (`LossyListSerializer`), and a feature is on only when `/config` says `true`. Branch on an error's `code`, and show its `message` as is.
+- **Contract tests.** `ContractTest` decodes every fixture it models; the rest are in `notModelledYet`, which may only shrink. When a screen starts using an endpoint, model its fixture and take it off the list.
+- **Failures.** Calls go through `AppModel.call`, so `unauthorized` signs out and `upgrade_required` shows the update screen from any call. `invalid_credentials` is also a 401 and must not sign out. A failure to connect never signs anyone out, and a failed `/me` right after sign-in keeps the new token.
+- **Feature switches.** Add a `FeatureId` when the app starts showing a catalog feature, and gate the screen on `model.isOn(...)`. In the same pull request, move its Android status in `app/utils/features.ts` to `beta` with its `since` version (CLAUDE.md, 22g).
+- **The token.** Only in the Keystore-backed store, never in `Settings`, logs or backups (`allowBackup` is off and the extraction rules exclude everything).
+- **Colours.** Colour names come from `docs/design-system/tokens.json` through `Palette`, chosen by `docs/design-system/color-guide.md`. Never a hex in Kotlin. After changing tokens or `brand/`, run `node android/scripts/assets.ts` from the repo root.
+- **Type.** Use `BtType`: Barlow Semi Condensed for display, Geist for the rest, in `sp`, so they follow the phone's font size.
+- **Tests find things by tag.** Interactive composables get a `testTag`, which doubles as the resource id (`testTagsAsResourceId`), so UI tests and `uiautomator` reach the same names.
+- **Versions.** `versionName` and `versionCode` in `app/build.gradle.kts` make the client header, `android/0.1.0 (1)`. The server's `minSupported` for `android` (`CLIENT_POLICIES` in `app/utils/api-client.ts`) is compared against `versionName`.
+- **Dependencies.** Versions live in `gradle/libs.versions.toml`. AGP 9 builds Kotlin itself, so there's no `kotlin-android` plugin.
+
+## Not decided yet
+
+Placeholders until they're decided (`docs/native-app.md`, Android):
+
+- **Application id**: `app.benchtalk.android`, matching the iOS bundle id's pattern. It can't change once the app is on Google Play, so it needs a yes before the first upload.
+- **Minimum Android version**: 10 (API 29). Compose and the Keystore work from 24, but 29 still reaches nearly every phone families use and drops old storage and permission paths.
+- **Signing**: none yet. Release builds are unsigned until a Play App Signing upload key is made.
+- **Google Play account**: personal or organization (`docs/store-requirements.md`). A new personal account must run a closed test with 12 testers for 14 days before it can publish; an organization account needs a D-U-N-S number.

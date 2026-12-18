@@ -13,7 +13,7 @@ Sources:
 | Folder | What |
 |---|---|
 | `ios/` | SwiftUI app. Project generated with xcodegen, linted with SwiftLint. |
-| `android/` | Kotlin and Jetpack Compose app, after iOS. |
+| `android/` | Kotlin and Jetpack Compose app (`android/README.md`). Gradle, linted with Android Lint. |
 | `docs/api/v1/` | The API both apps code against, with JSON fixtures captured from the real server. |
 | `app/routes/api.v1.*.ts`, `app/utils/api.server.ts` | The server side of the API. |
 | `app/utils/features.ts` | Parity catalog: every feature on web, iOS and Android, served to the apps by `/api/v1/config`. |
@@ -93,7 +93,25 @@ Also in Phase 1: push (`account.push`, **built 2026-12-10**, iOS beta from 0.9.0
 
 ### Then Android
 
-Same phases against the same contract, with the parity catalog showing how far it has caught up.
+Same phases against the same contract, with the parity catalog showing how far it has caught up. Started 2026-12-18; setup, commands and code rules are in `android/README.md`.
+
+**Phase 0: built** (Android 0.1.0, `auth.password`, `auth.email-code`, `account.legal`): launch, the `/config` gate with the update screen, sign-in by password or emailed code, and a home that shows `/me` and opens each team or kid on the web. Unit tests run every fixture through the decoders and `AppModel` against MockWebServer; UI tests sign in as the demo coach and a demo parent on an emulator.
+
+**Built, confirm:**
+- **Application id** `app.benchtalk.android`. Permanent once on Google Play.
+- **Minimum Android 10 (API 29)**, targeting 17 (API 37).
+- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; screens switched by hand in `Root` (Navigation Compose comes with the tab bars in Phase 1).
+
+**What iOS taught, built in from the start:**
+- Release calls `https://www.benchtalk.app`, never the bare domain: it redirects, and a client can drop the `Authorization` header on a redirect to another host (iOS `21c8e88`). OkHttp's redirects are off.
+- A failed `/me` right after sign-in keeps the token and shows Can't reach, instead of signing out (`517df12`).
+- Always light: the palette has no dark values, so Dark Mode would grey out bars and text (`493c635`).
+- Reload what's on screen when the app returns to the foreground, not only at launch (`037299c`); the next page of a list is asked for again after a reload, and a failed page shows Load more (`ca0afee`).
+- Polling sets only what changed, so long lists don't redraw mid-scroll (`70d05da`). For Compose: stable keys in lazy lists, and immutable models.
+- UI tests wait for a screen or sheet before tapping (`3e0b3b6`); Compose's `waitUntil` does the same.
+- New for Android: a debug build must declare and be granted `ACCESS_LOCAL_NETWORK` to reach the dev server from an Android 17 emulator.
+
+**Loops.** Android catches up a group at a time, bigger than the iOS loops because the API, fixtures and catalog entries already exist and the iOS screens are the reference: (1) the family app shell with Schedule and RSVPs, Messages and Settings with Delete account, push through FCM (needs a Firebase project and server support beside APNs), and report and block, which together clear `storeBlockers("android")`; (2) To do, Finances, the Feed and the household; (3) the coach side's five tabs; (4) Phase 3. Each loop bumps `versionName` and the catalog's `since` together and ends with the ship checklist, like iOS.
 
 ## Patterns to borrow (Mobbin, iOS)
 
