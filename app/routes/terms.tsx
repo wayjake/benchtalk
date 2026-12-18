@@ -60,8 +60,8 @@ export default function Terms() {
       <LegalSection title="5. The service">
         <p>
           We work to keep BenchTalk running but can&rsquo;t promise it will always be available or error free. To the extent the
-          law allows, BenchTalk is provided as is, and our liability is limited to the amount you paid us in the last 12 months,
-          or $100.
+          law allows, BenchTalk is provided as is, and our liability is limited to $100 or the amount you paid
+          us in the 12 months before the claim, whichever is greater.
         </p>
       </LegalSection>
 

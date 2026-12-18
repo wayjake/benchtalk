@@ -162,7 +162,6 @@ Everything both stores require, with sources, owners and status: **`docs/store-r
   - **iOS also:** a privacy manifest (done, `ios/BenchTalk/Resources/PrivacyInfo.xcprivacy`) and Xcode 26.
   - **Android also:** API 36, the Photo Picker and the notification permission.
 - **Waiting on Jake:**
-  - `REPORTS_EMAIL`;
   - review accounts on production;
   - a personal or organization Google Play account.
 - **Keep from earlier checks:**
