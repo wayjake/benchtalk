@@ -1,0 +1,25 @@
+{
+  "family": "maria.lopez@example.com",
+  "notes": [
+    {
+      "id": "01a28a5a-ee2b-7053-88d4-9eceeb6ea3fb",
+      "body": "Ruby has asthma: her inhaler is in the front pocket of her bag.",
+      "createdAt": "2026-11-25 18:30:00",
+      "authorName": "Sam Ortega",
+      "mine": true
+    },
+    {
+      "id": "01a28a5a-ee2b-7052-970e-5db0541243f1",
+      "body": "Maria works nights. Text before 5 PM, not after.",
+      "createdAt": "2026-11-18 16:00:00",
+      "authorName": "Dana Wells",
+      "mine": false
+    }
+  ],
+  "max": 2000,
+  "words": {
+    "title": "Notes · coaches only",
+    "empty": "Nothing yet. Families never see these.",
+    "placeholder": "Prefers texts, works nights…"
+  }
+}

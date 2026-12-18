@@ -131,6 +131,14 @@ nonisolated struct ConversationHeader: Decodable, Sendable, Equatable {
     let side: String?
     /// Staff in a private thread: where an email copy of a message goes. Nil for everyone else.
     let delivery: Delivery?
+    /// Staff in a private thread: whose coach notes these are, and how many. Nil for everyone else, and from servers before 0.20.0.
+    let family: Family?
+
+    struct Family: Decodable, Sendable, Equatable {
+        /// The email the family's notes are kept under
+        let email: String
+        let notes: Int
+    }
 
     struct Delivery: Decodable, Sendable, Equatable {
         /// The family's address; nil when there's none to send to

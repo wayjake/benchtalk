@@ -130,7 +130,7 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 #### `GET /teams/:teamId/conversations` (staff)
 
-`200 { "conversations", "emailsToSort", "archivedChannels", "webPaths" }`: a staff member's Messages list, as the web's (`listCoachConversations`): the team chat and the channels they can read, then their own private threads with families and their groups, by latest message. Never another staff member's private threads. Rows are the same as `/family/conversations`, plus `emailOnly` (true for a family not on the app yet: what's sent there goes by email when ticked; false on the family side). `start` is always null here. `emailsToSort` counts emails that came in for no clear family; they're sorted on the web at `webPaths.messages`. `archivedChannels` (`[{ "id", "name" }]`, by name) are the read-only channels they can see, left out of `conversations`; open one to read it, and unarchive it from its people panel. `webPaths.newChannel` is the web's New channel, for builds before 0.18.0. Fixture: `team-conversations.json` (Sam Ortega; its `archivedChannels` row is illustrative, as the demo seeds none). `404` for anyone not on the team's staff.
+`200 { "conversations", "emailsToSort", "archivedChannels", "webPaths" }`: a staff member's Messages list, as the web's (`listCoachConversations`): the team chat and the channels they can read, then their own private threads with families and their groups, by latest message. Never another staff member's private threads. Rows are the same as `/family/conversations`, plus `emailOnly` (true for a family not on the app yet: what's sent there goes by email when ticked; false on the family side). `start` is always null here. `emailsToSort` counts emails that came in for no clear family; sort them with `GET /teams/:teamId/emails-to-sort` (builds before 0.20.0 send people to the web's `webPaths.messages`). `archivedChannels` (`[{ "id", "name" }]`, by name) are the read-only channels they can see, left out of `conversations`; open one to read it, and unarchive it from its people panel. `webPaths.newChannel` is the web's New channel, for builds before 0.18.0. Fixture: `team-conversations.json` (Sam Ortega; its `archivedChannels` row is illustrative, as the demo seeds none). `404` for anyone not on the team's staff.
 
 #### `POST /teams/:teamId/conversations` (staff)
 
@@ -173,6 +173,7 @@ In a channel, a family can only `leave` (anything else is `403`). Staff also hav
   - `canReply`: can reply in threads and react. When false, show `readOnly` (their staff member left the team, the channel is archived) instead of the box.
   - `side`: `staff` or `parent`, which side of the conversation this person is on. A coach who is also a parent on the team is `staff` in the team chat.
   - `delivery`: staff in a private thread only, else null: `{ "email", "pushReady", "emailConfigured" }`. Offer an Email switch on top-level messages (not replies) when `email` isn't null and `emailConfigured` is true. Start it on when `pushReady` is false (the family wouldn't otherwise see it soon), as the web's "Send by email". Fixture: `conversation-messages-staff.json` (a family not on the app).
+  - `family`: staff in a private thread only, else null: `{ "email", "notes" }`, the email the family's coach notes are kept under (`GET /teams/:teamId/family-notes?family=`) and how many there are. It's the thread's family email, or its parent's account email.
 - Each message: `id`, `parentId` (null at the top level), `clientId`, `sender: { id, name, role }` (`id` is null for an email reply from a family not on the app; `role` is their staff role or null), `mine`, `body`, `createdAt`, `deleted` (its sender deleted it: show a placeholder, kept while replies hang under it), `viaEmail`, `reactions: [{ emoji, count, mine, names }]`, `thread: { count, lastAt, names } | null`, and:
   - `announcement: { id, subject, ask, acknowledged } | null`. Show Got it when `ask` is `ack` and `acknowledged` is false.
   - `eventNotice`: a schedule change's card (the event before and after, or cancelled or back on), shaped as `EventNotice` in `app/utils/event-notice.ts`. `taskNotice`: a task reminder's card, `{ items: [{ taskId, title, dueDate, kidNames }], more }`. Both null on other messages.
@@ -221,6 +222,33 @@ In a channel, a family can only `leave` (anything else is `403`). Staff also hav
 #### `POST /conversations/:id/read`
 
 → `204`. Everything in the conversation, replies too, counts as read. Call it when the person is looking at the thread (on opening it, and when new messages arrive while it's on screen), never from a background refresh.
+
+#### `GET /teams/:teamId/emails-to-sort` (staff)
+
+`200 { "emails", "families", "words" }`: feature `messages.email-sorting`. Emails that came in for no clear family, usually sent from another address, newest first (at most 50), as the web's "Emails to sort" card (`app/utils/emails-to-sort.server.ts`, JSON in `sorting-json.ts`). Any staff member sees the team's; admins also see email that matched no team. Fixture: `team-emails-to-sort.json` (the demo's two).
+
+- Each email: `id`, `from` (the sender's name, or their address), `fromEmail`, `subject` (or null), `preview` (the start of what they wrote, quoted text left out, at most 280 characters), `receivedAt`, `verified` (false: SPF/DKIM/DMARC didn't pass, so it could be anyone; say "Sender not verified") and `autoReply`.
+- `families`: `[{ "email", "label" }]` by label, to move an email to.
+- `words`: `intro`, `pick` ("Which family?"), `empty` and `noFamilies`, in the team's words.
+
+`404` for anyone not on the team's staff.
+
+#### `POST /teams/:teamId/emails-to-sort/:emailId` (staff)
+
+- `{ "action": "move", "familyEmail" }` → `200 { "conversationId" }`: puts the email in this staff member's own private thread with that family (whoever sorts it answers it), made the first time, as the web's Move. Open the thread with the id. `400` for a family not on the team.
+- `{ "action": "ignore" }` → `200 { "ignored": true }`: leaves it out of the list for good.
+
+`404` when the email is gone (sorted or ignored already, or not one this person can see) or for anyone not on the staff.
+
+#### `GET`, `POST /teams/:teamId/family-notes` and `DELETE /teams/:teamId/family-notes/:noteId` (staff)
+
+Coaches' private notes on a family, keyed by the family's email as on the web (`FamilyNotes`): a private thread's `conversation.family.email`, or an announcement recipient's `email`. Families never get them. Fixture: `team-family-notes.json` (the Lopez family, as Sam).
+
+- `GET ?family=<email>` → `200 { "family", "notes", "max", "words" }`. `notes` newest first, each `{ "id", "body", "createdAt", "authorName", "mine" }`; `max` is the longest note kept (2000 characters); `words` has `title`, `empty` and `placeholder`.
+- `POST { "family", "body" }` → `201`, the same with the new note first. The body is trimmed and cut to `max`. `400` for an empty note.
+- `DELETE /:noteId?family=<email>` → `200`, the same as now. Only your own notes go (`mine`); someone else's, or one already gone, stays as it is with no error.
+
+`400` without a family; `404` for anyone not on the team's staff.
 
 ### Announcements (staff, signed in)
 

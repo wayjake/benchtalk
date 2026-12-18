@@ -26,6 +26,10 @@
       "email": "johan.l@example.com",
       "pushReady": false,
       "emailConfigured": false
+    },
+    "family": {
+      "email": "johan.l@example.com",
+      "notes": 0
     }
   },
   "messages": [
