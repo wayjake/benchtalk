@@ -12,7 +12,7 @@ import {
   practices, tournaments, rsvps, conversations, conversationMembers, messages, messageReactions,
   conversationReads, announcements, announcementRecipients, posts, postMedia, postLikes, postComments,
   tasks, taskAssignments, eventJobs, eventJobSignups, eventChanges, ledgerItems, ledgerItemEvents, paymentAccounts,
-  ledgerClaims, ledgerReceivedPayments,
+  ledgerClaims, ledgerReceivedPayments, familyNotes, inboundEmails,
 } from "../../app/db";
 import { newId } from "../../app/utils/ids";
 import { saveShares, sendInvoices } from "../../app/utils/billing.server";
@@ -181,6 +181,10 @@ const prac10 = practiceRows.find((p) => p.practiceDate === "2026-12-10")!;
 await db.insert(eventChanges).values({ teamId: team.id, eventType: "practice", eventId: prac10.id, createdBy: sam.id, before: JSON.stringify({ date: "2026-12-10", start: "17:30", end: "19:00", location: "Lincoln Park Field 1", arriveBy: "17:20" }) });
 await db.update(practices).set({ startTime: "18:00", endTime: "19:30", location: "Lincoln Park Field 3" }).where(eq(practices.id, prac10.id));
 await db.update(practices).set({ status: "cancelled" }).where(eq(practices.id, practiceRows.find((p) => p.practiceDate === "2026-12-17")!.id));
+// And one cancelled practice that's always ahead, the day after the rolling
+// game (so that game stays next), for the coach Schedule's Cancelled row
+const dayAfter = new Date(Date.now() + 8 * 86_400_000).toISOString().slice(0, 10);
+await db.insert(practices).values({ teamId: team.id, practiceDate: dayAfter, startTime: "17:30", endTime: "19:00", location: "Lincoln Park Field 1", status: "cancelled", createdBy: sam.id });
 
 // Jobs already done on past games
 for (const [gm, who] of [[past1, ["Ava Lopez", "Harper Chen", "Grace Okafor"]], [past2, ["Zoe Rivera", "Nora Haddad", "Chloe Nguyen"]], [past3, ["Sofia Patel", "Mia Kim", "Lily Brooks"]]] as const) {
@@ -355,5 +359,17 @@ await saveShares(team.id, party.id, members.map((m) => ({ member: m, weight: 2, 
 // Jordan says they paid; a Venmo email arrived for Carlos
 await db.insert(ledgerClaims).values({ teamId: team.id, userId: jordan.id, playerIds: JSON.stringify([P["Mia Kim"].id]), cents: 6000, method: "venmo", note: "Ref fees for Mia", clientKey: "demo-claim-1", createdAt: "2026-12-02 21:00:00" });
 await db.insert(ledgerReceivedPayments).values({ teamId: team.id, provider: "venmo", providerTxnId: "4419020000000001", payerName: "Carlos Rivera", cents: 9200, note: "Rockets cup + refs BT-", sentTo: "rockets-team", paidOn: "2026-12-03", familyKey: `players:${P["Zoe Rivera"].id}`, matchedBy: "name", verified: true });
+
+// Coaches' notes on the Lopez family, and two emails that came in for no clear
+// family: an out-of-office reply, then Johan writing from work (newest, so
+// inserted last: ids never go backwards)
+await db.insert(familyNotes).values([
+  { ...at("2026-11-18T16:00:00"), teamId: team.id, familyEmail: "maria.lopez@example.com", authorId: dana.id, body: "Maria works nights. Text before 5 PM, not after." },
+  { ...at("2026-11-25T18:30:00"), teamId: team.id, familyEmail: "maria.lopez@example.com", authorId: sam.id, body: "Ruby has asthma: her inhaler is in the front pocket of her bag." },
+]);
+await db.insert(inboundEmails).values([
+  { ...at("2026-12-03T09:05:00"), resendEmailId: "demo-inbound-2", fromEmail: "auto-reply@lakeshore-clinic.example.com", fromName: "Lakeshore Clinic", toEmails: JSON.stringify([sam.email]), subject: "Automatic reply: Rockets update", text: "Thank you for your email. I'm out of the office until Monday, December 7.", authPassed: null, isAutoReply: true, status: "unmatched", teamId: team.id, ownerUserId: sam.id, receivedAt: "2026-12-03 09:05:00" },
+  { ...at("2026-12-04T18:12:00"), resendEmailId: "demo-inbound-1", fromEmail: "johan.lindqvist@northwind-example.com", fromName: "Johan Lindqvist", toEmails: JSON.stringify([sam.email]), subject: "Emma out Saturday", text: "Hi Sam, Emma has a fever, so she'll miss Saturday's game. Sorry for the short notice!\n\nJohan\n\nSent from my work phone", authPassed: true, isAutoReply: false, status: "unmatched", teamId: team.id, ownerUserId: sam.id, receivedAt: "2026-12-04 18:12:00" },
+]);
 
 console.log(JSON.stringify({ team: team.code, invite: DEMO_INVITE, coach: sam.email, parent: jordan.email, nextGame: next.id, cup: cup.id, dm: dm.id, chat: chat.id, refs: refs.id, cupFee: cupFee.id, mia: P["Mia Kim"].id, announcement: ann.id, post: f3.id }, null, 2));

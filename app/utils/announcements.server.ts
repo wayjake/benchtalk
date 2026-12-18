@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { noteText } from "~/utils/sorting-json";
 import {
   db,
   announcementRecipients,
@@ -843,7 +844,7 @@ export async function listFamilyNotes(teamId: string, familyEmail: string) {
 }
 
 export async function addFamilyNote(teamId: string, familyEmail: string, authorId: string, body: string) {
-  const text = body.trim().slice(0, 2000);
+  const text = noteText(body);
   if (!text) return null;
   const [note] = await db.insert(familyNotes).values({ teamId, familyEmail: familyEmail.toLowerCase(), authorId, body: text }).returning();
   return note;

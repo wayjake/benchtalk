@@ -17,7 +17,7 @@ import { channelView } from "~/utils/channels.server";
 import { getStaffRoles } from "~/utils/team-access.server";
 import { getCoachUserIds } from "~/utils/family.server";
 import { blockedEitherWay } from "~/utils/moderation.server";
-import { acknowledgedMessageIds } from "~/utils/announcements.server";
+import { acknowledgedMessageIds, listFamilyNotes } from "~/utils/announcements.server";
 import { REACTIONS } from "~/utils/reactions";
 import { conversationJson, messageJson, type ThreadWordsInput } from "~/utils/conversation-json";
 import { parseId } from "~/utils/ids";
@@ -104,6 +104,20 @@ function roleOf(role: string | null | undefined) {
   return role === "coach" || role === "assistant-coach" || role === "team-manager" ? role : null;
 }
 
+/**
+ * Where a private thread's family notes are kept, as the web's thread page:
+ * the thread's family email, or else its parent's account email.
+ */
+async function familyNotesKey(conversation: Conversation) {
+  let email = conversation.familyEmail?.toLowerCase() ?? null;
+  if (!email && conversation.parentUserId) {
+    const [parent] = await db.select({ email: users.email }).from(users).where(eq(users.id, conversation.parentUserId)).limit(1);
+    email = parent?.email.toLowerCase() ?? null;
+  }
+  if (!email) return null;
+  return { email, notes: (await listFamilyNotes(conversation.teamId, email)).length };
+}
+
 /** The conversation object every thread response starts with */
 export async function conversationHeader(found: ConversationAccess, userId: string) {
   const input = await threadWordsInput(found, userId);
@@ -119,6 +133,7 @@ export async function conversationHeader(found: ConversationAccess, userId: stri
     reactions: REACTIONS,
     side: staff ? "staff" : "parent",
     delivery,
+    family: staff && found.conversation.kind === "direct" ? await familyNotesKey(found.conversation) : null,
   });
 }
 

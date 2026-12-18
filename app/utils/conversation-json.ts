@@ -155,6 +155,12 @@ export type ConversationHeaderInput = ThreadWordsInput & {
    * whether email can be sent at all. Null for everyone else.
    */
   delivery?: { email: string | null; pushReady: boolean; emailConfigured: boolean } | null;
+  /**
+   * Staff in a private thread: the email the family's coach notes are kept
+   * under (GET /teams/:teamId/family-notes?family=), and how many there are.
+   * Null for everyone else.
+   */
+  family?: { email: string; notes: number } | null;
 };
 
 export function conversationJson(c: ConversationHeaderInput) {
@@ -170,6 +176,7 @@ export function conversationJson(c: ConversationHeaderInput) {
     reactions: [...c.reactions],
     side: c.side ?? "parent",
     delivery: c.kind === "direct" && c.side === "staff" && c.delivery ? { ...c.delivery } : null,
+    family: c.kind === "direct" && c.side === "staff" && c.family ? { email: c.family.email, notes: c.family.notes } : null,
   };
 }
 

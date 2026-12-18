@@ -4,8 +4,9 @@ Fills a local database with one fictional team, the Riverside Rockets (U12, 9v9,
 Fall 2026), so every screen has something realistic on it for screenshots and
 design reviews: roster and families, games, practices and a tournament, RSVPs,
 jobs, team chat, a direct thread, a group and a channel, an announcement, the
-photo feed, tasks, and Finances (expenses, invoices, payments, a claim and a
-Venmo email waiting to be matched).
+photo feed, tasks, two emails to sort (Johan writing from his work address, and a
+clinic's auto-reply), staff notes on the Lopez family, and Finances (expenses,
+invoices, payments, a claim and a Venmo email waiting to be matched).
 
 **It erases every table first** (except formations, positions and the migration
 log). Run it in a worktree with its own copy of `data/dev.db`, never the main
@@ -28,7 +29,8 @@ npx tsx scripts/demo/paylink.ts       # prints one family's /pay link
   The seed copies them to `public/demo/` (gitignored) and the posts point at
   `/demo/<name>`; the API makes those addresses absolute.
 - Dates are fixed around early December 2026, so "next game" and "past" are
-  relative to that. Move them if the screens need to look current later.
+  relative to that, except a Canyon Comets game a week from the day it runs and a
+  cancelled practice the day after it, which are always ahead. Move them if the screens need to look current later.
 - The schema moves on: if the seed fails on a column, fix the seed to match.
 
 ## Logins

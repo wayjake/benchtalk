@@ -1,0 +1,80 @@
+{
+  "emails": [
+    {
+      "id": "01a28a5a-ee2b-7055-b0a2-3a9cf2e6079c",
+      "from": "Johan Lindqvist",
+      "fromEmail": "johan.lindqvist@northwind-example.com",
+      "subject": "Emma out Saturday",
+      "preview": "Hi Sam, Emma has a fever, so she'll miss Saturday's game. Sorry for the short notice!\n\nJohan\n\nSent from my work phone",
+      "receivedAt": "2026-12-04 18:12:00",
+      "verified": true,
+      "autoReply": false
+    },
+    {
+      "id": "01a28a5a-ee2b-7054-b890-b3787283428b",
+      "from": "Lakeshore Clinic",
+      "fromEmail": "auto-reply@lakeshore-clinic.example.com",
+      "subject": "Automatic reply: Rockets update",
+      "preview": "Thank you for your email. I'm out of the office until Monday, December 7.",
+      "receivedAt": "2026-12-03 09:05:00",
+      "verified": false,
+      "autoReply": true
+    }
+  ],
+  "families": [
+    {
+      "email": "erin.brooks@example.com",
+      "label": "Brooks (Lily)"
+    },
+    {
+      "email": "lin.chen@example.com",
+      "label": "Chen (Harper)"
+    },
+    {
+      "email": "sami.haddad@example.com",
+      "label": "Haddad (Nora)"
+    },
+    {
+      "email": "jordan.kim@example.com",
+      "label": "Kim (Mia)"
+    },
+    {
+      "email": "alex.kim@example.com",
+      "label": "Kim (Mia)"
+    },
+    {
+      "email": "johan.l@example.com",
+      "label": "Lindqvist (Emma)"
+    },
+    {
+      "email": "maria.lopez@example.com",
+      "label": "Lopez (Ava, Ruby)"
+    },
+    {
+      "email": "kate.murphy@example.com",
+      "label": "Murphy (Isla)"
+    },
+    {
+      "email": "thao.nguyen@example.com",
+      "label": "Nguyen (Chloe)"
+    },
+    {
+      "email": "ngozi.okafor@example.com",
+      "label": "Okafor (Grace)"
+    },
+    {
+      "email": "raj.patel@example.com",
+      "label": "Patel (Sofia)"
+    },
+    {
+      "email": "carlos.rivera@example.com",
+      "label": "Rivera (Zoe)"
+    }
+  ],
+  "words": {
+    "intro": "These came in by email but don't clearly belong to a family, usually because they were sent from a different address. Choose the family and they'll move into your thread with that family.",
+    "pick": "Which family?",
+    "empty": "Nothing to sort. Emails that don't clearly belong to anyone wait here.",
+    "noFamilies": "No family emails yet. Add them on the roster first."
+  }
+}

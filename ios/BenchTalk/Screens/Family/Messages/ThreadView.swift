@@ -16,6 +16,7 @@ struct ThreadView: View {
     @State private var reported: Message?
     @State private var deleting: Message?
     @State private var showingPeople = false
+    @State private var notesFor: NotesTarget?
     /// Staff in a private thread: also email the message. Nil until touched,
     /// then it starts on when the family wouldn't see it on the app.
     @State private var emailIt: Bool?
@@ -48,6 +49,17 @@ struct ThreadView: View {
                     .accessibilityIdentifier("markUnread")
                 }
             }
+            if scope == .conversation, let header = model?.header, let family = header.family, app.isOn(.messagesEmailSorting) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        notesFor = NotesTarget(teamId: header.teamId, family: family.email)
+                    } label: {
+                        Image(systemName: family.notes > 0 ? "note.text" : "note.text.badge.plus")
+                    }
+                    .accessibilityLabel(family.notes == 1 ? "Notes, 1" : "Notes, \(family.notes)")
+                    .accessibilityIdentifier("familyNotes")
+                }
+            }
             if scope == .conversation, let kind = model?.header?.kind, kind == .group || kind == .channel {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -60,6 +72,9 @@ struct ThreadView: View {
                 }
             }
         }
+        .sheet(item: $notesFor, onDismiss: { Task { await model?.load() } }, content: { target in
+            FamilyNotesSheet(teamId: target.teamId, family: target.family)
+        })
         .sheet(isPresented: $showingPeople) {
             PeopleSheet(conversationId: conversationId) {
                 Task { await model?.load() }
@@ -349,4 +364,11 @@ private struct OutgoingRow: View {
         .padding(.leading, 48)
         .padding(.top, 6)
     }
+}
+
+/// Staff: whose notes the Notes sheet shows (messages.email-sorting)
+private struct NotesTarget: Identifiable {
+    let teamId: String
+    let family: String
+    var id: String { family }
 }
