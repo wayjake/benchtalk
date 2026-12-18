@@ -230,14 +230,23 @@ export async function countOpenReports(teamId: string) {
  * Staff remove what was reported (a message is wiped to a placeholder, a post
  * or comment is deleted) or dismiss the report. Every open report on the same
  * thing is closed with it. Staff can't act on a report about themselves.
+ * Says what happened: done, or why not (no such report on this team, it's
+ * closed already, or it's about them).
  */
-export async function resolveReport(teamId: string, reportId: string, staffId: string, action: "remove" | "dismiss") {
+export async function resolveReport(
+  teamId: string,
+  reportId: string,
+  staffId: string,
+  action: "remove" | "dismiss"
+): Promise<"done" | "missing" | "closed" | "yours"> {
   const [report] = await db
     .select()
     .from(contentReports)
     .where(and(eq(contentReports.id, reportId), eq(contentReports.teamId, teamId)))
     .limit(1);
-  if (!report || report.status !== "open" || report.targetUserId === staffId) return false;
+  if (!report) return "missing";
+  if (report.status !== "open") return "closed";
+  if (report.targetUserId === staffId) return "yours";
 
   const removing = action === "remove" && report.targetKind !== "user";
   if (removing) {
@@ -258,5 +267,5 @@ export async function resolveReport(teamId: string, reportId: string, staffId: s
       eq(contentReports.status, "open")
     ));
   logEvent("moderation.resolve", { action: removing ? "removed" : "dismissed", kind: report.targetKind });
-  return true;
+  return "done";
 }

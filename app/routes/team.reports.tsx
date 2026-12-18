@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, Page, PageHeader } from "~/components/
 import { getUser } from "~/utils/auth.server";
 import { formatMessageTime } from "~/utils/dates";
 import { REPORT_REASON_LABELS } from "~/utils/moderation";
+import { handledLabel, reportSubject } from "~/utils/reports-json";
 import { listReports, resolveReport } from "~/utils/moderation.server";
 import { parseId } from "~/utils/ids";
 import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
@@ -33,11 +34,11 @@ export async function action({ request, params }: Route.ActionArgs) {
   const reportId = parseId(form.get("reportId"));
   const intent = form.get("_action");
   if (!reportId || (intent !== "remove" && intent !== "dismiss")) return data({ error: "Unknown action" }, { status: 400 });
-  const ok = await resolveReport(teamId, reportId, user.id, intent);
-  return ok ? data({ ok: true }) : data({ error: "That report is already closed." }, { status: 409 });
+  const result = await resolveReport(teamId, reportId, user.id, intent);
+  if (result === "done") return data({ ok: true });
+  if (result === "yours") return data({ error: "This report is about you, so BenchTalk reviews it." }, { status: 403 });
+  return data({ error: "That report is already closed." }, { status: 409 });
 }
-
-const KIND_LABEL = { message: "Message", post: "Post", comment: "Comment", user: "Person" } as const;
 
 export default function TeamReports({ loaderData }: Route.ComponentProps) {
   const { reports } = loaderData;
@@ -62,8 +63,7 @@ export default function TeamReports({ loaderData }: Route.ComponentProps) {
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={r.reason === "safety" ? "danger" : "warning"}>{REPORT_REASON_LABELS[r.reason]}</Badge>
               <span className="text-sm text-muted">
-                {KIND_LABEL[r.kind]}
-                {r.authorName ? ` by ${r.authorName}` : ""} · reported by {r.reporterName} · {formatMessageTime(r.createdAt)}
+                {reportSubject(r)} · reported by {r.reporterName} · {formatMessageTime(r.createdAt)}
               </span>
             </div>
             {r.excerpt && <p className="mt-3 rounded-lg bg-canvas p-3 text-sm">{r.excerpt}</p>}
@@ -93,9 +93,9 @@ export default function TeamReports({ loaderData }: Route.ComponentProps) {
             {closed.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                 <span className="min-w-0 truncate">
-                  {KIND_LABEL[r.kind]}{r.authorName ? ` by ${r.authorName}` : ""}: {REPORT_REASON_LABELS[r.reason]}
+                  {reportSubject(r)}: {REPORT_REASON_LABELS[r.reason]}
                 </span>
-                <Badge tone={r.status === "removed" ? "success" : "neutral"}>{r.status === "removed" ? "Removed" : "Dismissed"}</Badge>
+                <Badge tone={r.status === "removed" ? "success" : "neutral"}>{handledLabel(r)}</Badge>
               </li>
             ))}
           </ul>

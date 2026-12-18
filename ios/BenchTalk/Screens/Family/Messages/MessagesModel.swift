@@ -14,8 +14,10 @@ final class MessagesModel {
 
     let source: Source
     private(set) var list: ConversationList?
-    /// Staff: emails that came in for no clear family (sorted on the web)
+    /// Staff: emails that came in for no clear family (EmailsToSortView)
     private(set) var emailsToSort = 0
+    /// Staff: reports no staff member has handled yet (ReportsView)
+    private(set) var openReports = 0
     private(set) var webPaths: StaffConversationList.WebPaths?
     /// Staff: archived channels, listed apart
     private(set) var archivedChannels: [StaffConversationList.ArchivedChannel] = []
@@ -47,6 +49,7 @@ final class MessagesModel {
                 let staffList = try await app.call { () async throws(APIFailure) in try await app.api.teamConversations(teamId) }
                 list = ConversationList(conversations: staffList.conversations)
                 emailsToSort = staffList.emailsToSort
+                openReports = staffList.openReports
                 webPaths = staffList.webPaths
                 archivedChannels = staffList.archivedChannels
             }

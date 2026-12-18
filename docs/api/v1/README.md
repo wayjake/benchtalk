@@ -130,7 +130,7 @@ The family side's Messages tab: features `messages.inbox`, `messages.thread`, `m
 
 #### `GET /teams/:teamId/conversations` (staff)
 
-`200 { "conversations", "emailsToSort", "archivedChannels", "webPaths" }`: a staff member's Messages list, as the web's (`listCoachConversations`): the team chat and the channels they can read, then their own private threads with families and their groups, by latest message. Never another staff member's private threads. Rows are the same as `/family/conversations`, plus `emailOnly` (true for a family not on the app yet: what's sent there goes by email when ticked; false on the family side). `start` is always null here. `emailsToSort` counts emails that came in for no clear family; sort them with `GET /teams/:teamId/emails-to-sort` (builds before 0.20.0 send people to the web's `webPaths.messages`). `archivedChannels` (`[{ "id", "name" }]`, by name) are the read-only channels they can see, left out of `conversations`; open one to read it, and unarchive it from its people panel. `webPaths.newChannel` is the web's New channel, for builds before 0.18.0. Fixture: `team-conversations.json` (Sam Ortega; its `archivedChannels` row is illustrative, as the demo seeds none). `404` for anyone not on the team's staff.
+`200 { "conversations", "emailsToSort", "openReports", "archivedChannels", "webPaths" }`: a staff member's Messages list, as the web's (`listCoachConversations`): the team chat and the channels they can read, then their own private threads with families and their groups, by latest message. Never another staff member's private threads. Rows are the same as `/family/conversations`, plus `emailOnly` (true for a family not on the app yet: what's sent there goes by email when ticked; false on the family side). `start` is always null here. `emailsToSort` counts emails that came in for no clear family; sort them with `GET /teams/:teamId/emails-to-sort` (builds before 0.20.0 send people to the web's `webPaths.messages`). `openReports` counts reports no staff member has handled yet; show them with `GET /teams/:teamId/reports` (from 0.21.0). `archivedChannels` (`[{ "id", "name" }]`, by name) are the read-only channels they can see, left out of `conversations`; open one to read it, and unarchive it from its people panel. `webPaths.newChannel` is the web's New channel, for builds before 0.18.0. Fixture: `team-conversations.json` (Sam Ortega; its `archivedChannels` row is illustrative, as the demo seeds none). `404` for anyone not on the team's staff.
 
 #### `POST /teams/:teamId/conversations` (staff)
 
@@ -249,6 +249,15 @@ Coaches' private notes on a family, keyed by the family's email as on the web (`
 - `DELETE /:noteId?family=<email>` → `200`, the same as now. Only your own notes go (`mine`); someone else's, or one already gone, stays as it is with no error.
 
 `400` without a family; `404` for anyone not on the team's staff.
+
+#### `GET /teams/:teamId/reports` and `POST /teams/:teamId/reports/:reportId` (staff)
+
+The staff Reports page, as the web's (`listReports`): what people on the team reported with `POST /reports`. Fixture: `team-reports.json` (Sam Ortega).
+
+- `GET` → `200 { "open", "handled", "words" }`. `open` is newest first, each `{ "id", "kind", "reason", "reasonLabel", "urgent", "byline", "excerpt", "details", "createdAt", "canResolve", "canRemove", "removeLabel", "dismissLabel" }`: `byline` says what and who in the web's words ("Message by Sami Haddad · reported by Dana Wells", "About Sami Haddad · …" for a person), `excerpt` is the reported text as it was (null for a person, or a post with no caption), `details` the reporter's own words, `urgent` true when a child may be at risk. When `canResolve` is false the report is about the viewer: show `words.aboutYou` instead of buttons. Show the remove button only when `canRemove` (never for a person); `dismissLabel` is "Dismiss", or "Mark handled" for a person. `handled` is the last 30 closed, each `{ "id", "kind", "line", "status" ("removed" | "dismissed"), "statusLabel" }`. `words` has `intro`, `emptyTitle`, `empty`, `aboutYou`, `handled` and `removeConfirm` (ask before removing).
+- `POST /:reportId { "action": "remove" | "dismiss" }` → `200`, the same as `GET` as it is now. Remove takes the message (wiped, like a sender's delete), post or comment down for everyone; either closes every open report on the same thing. `404` for a report not on this team, `403 forbidden` for one about you, `409 conflict` when someone already closed it (show the message and reload).
+
+`404` for anyone not on the team's staff.
 
 ### Announcements (staff, signed in)
 

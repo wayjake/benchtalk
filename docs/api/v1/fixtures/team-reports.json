@@ -1,0 +1,51 @@
+{
+  "open": [
+    {
+      "id": "01a28aa1-53fa-7017-bf79-d53a718d0c98",
+      "kind": "message",
+      "reason": "harassment",
+      "reasonLabel": "Bullying or harassment",
+      "urgent": false,
+      "byline": "Message by Sami Haddad · reported by Dana Wells",
+      "excerpt": "You people have no idea what you're doing. Learn to coach or quit.",
+      "details": "Third message like this since Thanksgiving.",
+      "createdAt": "2026-12-05 13:20:00",
+      "canResolve": true,
+      "canRemove": true,
+      "removeLabel": "Remove it",
+      "dismissLabel": "Dismiss"
+    },
+    {
+      "id": "01a28aa1-53fa-7016-868f-51d6ca8fe447",
+      "kind": "user",
+      "reason": "harassment",
+      "reasonLabel": "Bullying or harassment",
+      "urgent": false,
+      "byline": "About Sami Haddad · reported by Thao Nguyen",
+      "excerpt": null,
+      "details": "He's messaged me three times about the playing time. Please ask him to stop.",
+      "createdAt": "2026-12-04 20:00:00",
+      "canResolve": true,
+      "canRemove": false,
+      "removeLabel": "Remove it",
+      "dismissLabel": "Mark handled"
+    }
+  ],
+  "handled": [
+    {
+      "id": "01a28aa1-53fa-7015-92f9-d9850b4e82db",
+      "kind": "message",
+      "line": "Message by Sami Haddad: Something else",
+      "status": "dismissed",
+      "statusLabel": "Dismissed"
+    }
+  ],
+  "words": {
+    "intro": "Messages, posts and people someone on the team reported. Remove what breaks the rules; it's gone for everyone.",
+    "emptyTitle": "Nothing to look at",
+    "empty": "When someone reports a message, post or comment, it shows up here and staff get a notification.",
+    "aboutYou": "This report is about you, so BenchTalk reviews it.",
+    "handled": "Handled",
+    "removeConfirm": "Remove it for everyone? This can't be undone."
+  }
+}

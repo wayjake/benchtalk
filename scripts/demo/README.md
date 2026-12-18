@@ -5,7 +5,8 @@ Fall 2026), so every screen has something realistic on it for screenshots and
 design reviews: roster and families, games, practices and a tournament, RSVPs,
 jobs, team chat, a direct thread, a group and a channel, an announcement, the
 photo feed, tasks, two emails to sort (Johan writing from his work address, and a
-clinic's auto-reply), staff notes on the Lopez family, and Finances (expenses,
+clinic's auto-reply), staff notes on the Lopez family, three reports in Dana's thread with the Haddad
+family (two open, one dismissed), and Finances (expenses,
 invoices, payments, a claim and a Venmo email waiting to be matched).
 
 **It erases every table first** (except formations, positions and the migration
