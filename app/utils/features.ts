@@ -122,7 +122,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "announcements.got-it", name: "Got it on an announcement", area: "announcements", who: "family", screens: ["family-08-team-chat"], web: "live", ios: { status: "beta", since: "0.3.0" }, android: planned },
 
   // Tasks
-  { id: "tasks.staff", name: "Tasks: create, the families grid, confirm", area: "tasks", who: "staff", screens: ["coach-13-tasks"], web: "live", ios: planned, android: planned },
+  { id: "tasks.staff", name: "Tasks: create, the families grid, confirm", area: "tasks", who: "staff", screens: ["coach-13-tasks"], web: "live", ios: { status: "beta", since: "0.24.0", note: "The tasks and a by-family view with tap to confirm and Message (the thread opens with their open tasks drafted); a task's page with filters, confirm and take back, notes, add and take off players; New, Edit and Delete; Remind with Send a test" }, android: planned },
   { id: "tasks.family", name: "To do: check tasks off", area: "tasks", who: "family", screens: ["family-02-todo"], web: "live", ios: { status: "beta", since: "0.5.0" }, android: planned },
 
   // Finances

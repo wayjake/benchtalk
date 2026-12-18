@@ -1,0 +1,238 @@
+{
+  "today": "2026-12-18",
+  "adult": false,
+  "toConfirm": 4,
+  "tasks": [
+    {
+      "id": "01a2574d-ae8f-7067-a4f1-a92629f4e493",
+      "title": "Sign the player code of conduct",
+      "details": null,
+      "link": "https://example.com/code-of-conduct",
+      "dueDate": "2026-11-20",
+      "due": {
+        "text": "Due Nov 20",
+        "overdue": true
+      },
+      "perFamily": true,
+      "coachConfirms": false,
+      "assignAll": true,
+      "assigned": 12,
+      "done": 10,
+      "waiting": 0,
+      "open": 2
+    },
+    {
+      "id": "01a2574d-ae92-702d-aebb-bd30e4176fbd",
+      "title": "Pay the $85 uniform fee",
+      "details": "Venmo @rockets-team or cash at practice.",
+      "link": null,
+      "dueDate": "2026-12-05",
+      "due": {
+        "text": "Due Dec 5",
+        "overdue": true
+      },
+      "perFamily": false,
+      "coachConfirms": true,
+      "assignAll": true,
+      "assigned": 12,
+      "done": 4,
+      "waiting": 4,
+      "open": 4
+    },
+    {
+      "id": "01a2574d-ae95-7016-81bf-ea1f187661db",
+      "title": "Upload a copy of your player's birth certificate",
+      "details": "Needed for tournament check-in.",
+      "link": null,
+      "dueDate": "2026-12-08",
+      "due": {
+        "text": "Due Dec 8",
+        "overdue": true
+      },
+      "perFamily": false,
+      "coachConfirms": false,
+      "assignAll": true,
+      "assigned": 12,
+      "done": 4,
+      "waiting": 0,
+      "open": 8
+    }
+  ],
+  "families": [
+    {
+      "key": "01a2574d-ae37-7034-bc5f-160491112938-01a2574d-ae43-705f-a31f-20047919193a",
+      "label": "Maria Lopez",
+      "open": 3,
+      "waiting": 1,
+      "players": [
+        {
+          "id": "01a2574d-ae37-7034-bc5f-160491112938",
+          "name": "Ava Lopez",
+          "jerseyNumber": 4,
+          "marks": [
+            {
+              "taskId": "01a2574d-ae8f-7067-a4f1-a92629f4e493",
+              "state": "done",
+              "confirmed": false,
+              "via": "app",
+              "label": "Done by the family"
+            },
+            {
+              "taskId": "01a2574d-ae92-702d-aebb-bd30e4176fbd",
+              "state": "waiting",
+              "confirmed": false,
+              "via": "app",
+              "label": "Family says done, needs a coach to confirm"
+            },
+            {
+              "taskId": "01a2574d-ae95-7016-81bf-ea1f187661db",
+              "state": "done",
+              "confirmed": false,
+              "via": "app",
+              "label": "Done by the family"
+            }
+          ]
+        },
+        {
+          "id": "01a2574d-ae43-705f-a31f-20047919193a",
+          "name": "Ruby Lopez",
+          "jerseyNumber": 12,
+          "marks": [
+            {
+              "taskId": "01a2574d-ae8f-7067-a4f1-a92629f4e493",
+              "state": "open",
+              "confirmed": false,
+              "via": null,
+              "label": "Not done"
+            },
+            {
+              "taskId": "01a2574d-ae92-702d-aebb-bd30e4176fbd",
+              "state": "open",
+              "confirmed": false,
+              "via": null,
+              "label": "Not done"
+            },
+            {
+              "taskId": "01a2574d-ae95-7016-81bf-ea1f187661db",
+              "state": "open",
+              "confirmed": false,
+              "via": null,
+              "label": "Not done"
+            }
+          ]
+        }
+      ],
+      "message": [
+        {
+          "email": "maria.lopez@example.com",
+          "name": "Maria Lopez",
+          "onApp": true,
+          "open": 3,
+          "button": "Message"
+        }
+      ]
+    },
+    {
+      "key": "01a2574d-ae3a-702a-94e3-f406239da4be",
+      "label": "Lin Chen",
+      "open": 0,
+      "waiting": 0,
+      "players": [
+        {
+          "id": "01a2574d-ae3a-702a-94e3-f406239da4be",
+          "name": "Harper Chen",
+          "jerseyNumber": 11,
+          "marks": [
+            {
+              "taskId": "01a2574d-ae8f-7067-a4f1-a92629f4e493",
+              "state": "done",
+              "confirmed": false,
+              "via": "app",
+              "label": "Done by the family"
+            },
+            {
+              "taskId": "01a2574d-ae92-702d-aebb-bd30e4176fbd",
+              "state": "done",
+              "confirmed": true,
+              "via": "app",
+              "label": "Done and confirmed"
+            },
+            {
+              "taskId": "01a2574d-ae95-7016-81bf-ea1f187661db",
+              "state": "done",
+              "confirmed": false,
+              "via": "app",
+              "label": "Done by the family"
+            }
+          ]
+        }
+      ],
+      "message": []
+    },
+    {
+      "key": "01a2574d-ae41-7077-b027-7de5b4335fe1",
+      "label": "Ngozi Okafor",
+      "open": 1,
+      "waiting": 0,
+      "players": [
+        {
+          "id": "01a2574d-ae41-7077-b027-7de5b4335fe1",
+          "name": "Grace Okafor",
+          "jerseyNumber": 10,
+          "marks": [
+            {
+              "taskId": "01a2574d-ae8f-7067-a4f1-a92629f4e493",
+              "state": "done",
+              "confirmed": false,
+              "via": "app",
+              "label": "Done by the family"
+            },
+            {
+              "taskId": "01a2574d-ae92-702d-aebb-bd30e4176fbd",
+              "state": "done",
+              "confirmed": true,
+              "via": "app",
+              "label": "Done and confirmed"
+            },
+            {
+              "taskId": "01a2574d-ae95-7016-81bf-ea1f187661db",
+              "state": "open",
+              "confirmed": false,
+              "via": null,
+              "label": "Not done"
+            }
+          ]
+        }
+      ],
+      "message": [
+        {
+          "email": "ngozi.okafor@example.com",
+          "name": "Ngozi Okafor",
+          "onApp": true,
+          "open": 1,
+          "button": "Message"
+        }
+      ]
+    }
+  ],
+  "players": [
+    {
+      "id": "01a2574d-ae37-7034-bc5f-160491112938",
+      "name": "Ava Lopez"
+    },
+    {
+      "id": "01a2574d-ae3f-7015-8e9e-0bedbd86a359",
+      "name": "Chloe Nguyen"
+    },
+    {
+      "id": "01a2574d-ae42-7013-b506-398d7e0d7f3b",
+      "name": "Emma Lindqvist"
+    }
+  ],
+  "words": {
+    "family": "family",
+    "families": "families",
+    "Family": "Family",
+    "Families": "Families"
+  }
+}
