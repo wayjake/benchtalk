@@ -46,7 +46,7 @@ Any status other than 2xx has this body:
 Call it on launch and whenever the app comes back to the foreground. It's the only call an app below `minSupported` still gets an answer from, so the update screen can learn `storeUrl`. Fixture: `config.json`.
 
 - `client.status`: `ok`, `update_available` (offer the update, don't block) or `update_required` (block with the update screen).
-- `links`: `privacy`, `terms`, `support` and `deleteAccount` web pages. Both stores require the privacy policy inside the app: link these from Settings, and `deleteAccount` from the account deletion screen as a fallback. (They 404 until the legal pages are published.)
+- `links`: `privacy`, `terms`, `support` and `deleteAccount` web pages. Both stores require the privacy policy inside the app: link these from Settings, and `deleteAccount` from the account deletion screen as a fallback.
 - `features`: every feature id in the parity catalog (`app/utils/features.ts`) with `true` or `false` for this platform and version. Show a feature only when its id is `true`. Treat an id the app doesn't know as `false`, and a missing id as `false`.
 
 ### `POST /auth/password`

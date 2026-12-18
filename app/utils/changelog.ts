@@ -12,6 +12,15 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    date: "2026-12-18",
+    title: "Privacy, terms and support",
+    summary: "BenchTalk's privacy policy, terms of use, support page and child safety standards are published, linked from the bottom of the home page.",
+    changes: [
+      { kind: "new", text: "Everyone: the privacy policy says what BenchTalk keeps, who can see it, and how to delete it, at benchtalk.app/privacy." },
+      { kind: "new", text: "Everyone: the terms of use, the support page (how to reach us and report something unsafe) and our child safety standards are at benchtalk.app/terms, /support and /child-safety." },
+    ],
+  },
+  {
     date: "2026-12-08",
     title: "Conversations open at the newest message",
     summary: "Opening a conversation shows its latest messages, and older ones load as you scroll up.",

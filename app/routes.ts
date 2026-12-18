@@ -95,6 +95,10 @@ export default [
   // Public routes (no auth required)
   route("public/game/:id", "routes/public.game.tsx"),
   route("changelog", "routes/changelog.tsx"),
+  route("privacy", "routes/privacy.tsx"),
+  route("terms", "routes/terms.tsx"),
+  route("support", "routes/support.tsx"),
+  route("child-safety", "routes/child-safety.tsx"),
   route("invite/:code", "routes/invite.tsx"),
   route("join/:code", "routes/join.tsx"),
   route("ack/:token", "routes/ack.tsx"),

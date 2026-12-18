@@ -24,6 +24,10 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/clubs.tsx": "marketing: clubs lead form",
   "routes/public.game.tsx": ["lineups.share-link"],
   "routes/delete-account.tsx": ["account.delete"],
+  "routes/privacy.tsx": ["account.legal"],
+  "routes/terms.tsx": ["account.legal"],
+  "routes/support.tsx": ["account.legal"],
+  "routes/child-safety.tsx": ["account.legal"],
   "routes/guest-ended.tsx": "an end page for families whose guest access ran out",
 
   // Links from email, no sign-in
