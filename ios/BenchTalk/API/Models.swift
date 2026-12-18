@@ -90,6 +90,7 @@ nonisolated enum FeatureID: String, Sendable {
     case messagesEmailSorting = "messages.email-sorting"
     case messagesReports = "messages.reports"
     case rosterPlayers = "roster.players"
+    case rosterFamilies = "roster.families"
     case announcementsCompose = "announcements.compose"
     case announcementsTracker = "announcements.tracker"
     case scheduleOverview = "schedule.overview"

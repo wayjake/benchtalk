@@ -52,7 +52,8 @@ class ContractTest {
         "feed-uploads", "group-people", "invite", "invite-accepted", "job-spot-taken", "message-acknowledged",
         "message-reacted", "message-sent", "push-test", "report-created", "rsvp-saved", "team-announcements",
         "team-channels", "team-conversations", "team-emails-to-sort", "team-event", "team-event-remind",
-        "team-event-reminded", "team-family-notes", "team-game-form", "team-game-form-new", "team-home",
+        "team-event-reminded", "team-families", "team-families-invite", "team-family", "team-family-household",
+        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-game-form", "team-game-form-new", "team-home",
         "team-player-form", "team-player-form-new", "team-player-photo", "team-player-saved",
         "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-schedule", "team-tournament",
     )

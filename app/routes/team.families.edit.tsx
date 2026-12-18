@@ -11,6 +11,7 @@ import { defaultGuestUntil } from "~/utils/guests";
 import { todayISO } from "~/utils/dates";
 import { getHousehold, type HouseholdGuardian } from "~/utils/family-admin.server";
 import { deleteHousehold, saveFamilyHousehold, type HouseholdGuardianInput } from "~/utils/families.server";
+import { roleHint } from "~/utils/families-json";
 import { normalizeEmail } from "~/utils/invites.server";
 import { STAFF_ROLES, staffRoleLabel } from "~/utils/team-roles";
 import { familyStatusBadge } from "~/components/FamilyContext";
@@ -360,17 +361,3 @@ function GuardianCard({
   );
 }
 
-function roleHint(g: HouseholdGuardian | null, onApp: boolean, role: string, current: string) {
-  if (g?.isTeamOwner) return "You own this team, so you're always on the staff.";
-  const label = role === "parent" ? null : staffRoleLabel(role as (typeof STAFF_ROLES)[number]).toLowerCase();
-  if (role === current) {
-    if (!label) return "Parents see their kids' schedule, messages and the team feed. Staff also get the coach view.";
-    if (g?.userId) return `Has the coach view as ${label}, and is still a parent to these players.`;
-    return `Invited to join the staff as ${label}. They'll be linked to these players when they accept.`;
-  }
-  if (!label) {
-    return g?.userId ? "Saving takes away their coach access. They stay a parent." : "Saving cancels their coach invite.";
-  }
-  if (onApp && g?.userId) return `Saving gives them the coach view as ${label}.`;
-  return `Saving emails them an invite to join the staff as ${label}. Accepting it also links them to these players.`;
-}

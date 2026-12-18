@@ -39,6 +39,12 @@ struct CoachMessagesView: View {
                     path = [.conversation(id)]
                 }
             }
+            // Another tab asked for a thread (a family's Message button): open it here
+            .onChange(of: app.coachThreadToOpen, initial: true) { _, id in
+                guard let id else { return }
+                path = [.conversation(id)]
+                app.coachThreadToOpen = nil
+            }
             .navigationDestination(for: MessagesRoute.self) { route in
                 switch route {
                 case .conversation(let id):

@@ -1,0 +1,168 @@
+{
+  "isNew": false,
+  "isOwner": true,
+  "guardians": [
+    {
+      "originalEmail": "jordan.kim@example.com",
+      "name": "Jordan Kim",
+      "email": "jordan.kim@example.com",
+      "phone": "(555) 010-007",
+      "badge": {
+        "text": "On the app",
+        "tone": "success"
+      },
+      "onApp": true,
+      "role": "parent",
+      "roleLocked": false,
+      "roleHints": {
+        "parent": "Parents see their kids' schedule, messages and the team feed. Staff also get the coach view.",
+        "coach": "Saving gives them the coach view as coach.",
+        "assistant-coach": "Saving gives them the coach view as assistant coach.",
+        "team-manager": "Saving gives them the coach view as team manager."
+      },
+      "needsInvite": false,
+      "staffInvitePending": false
+    },
+    {
+      "originalEmail": "alex.kim@example.com",
+      "name": "Alex Kim",
+      "email": "alex.kim@example.com",
+      "phone": "",
+      "badge": {
+        "text": "On the app",
+        "tone": "success"
+      },
+      "onApp": true,
+      "role": "parent",
+      "roleLocked": false,
+      "roleHints": {
+        "parent": "Parents see their kids' schedule, messages and the team feed. Staff also get the coach view.",
+        "coach": "Saving gives them the coach view as coach.",
+        "assistant-coach": "Saving gives them the coach view as assistant coach.",
+        "team-manager": "Saving gives them the coach view as team manager."
+      },
+      "needsInvite": false,
+      "staffInvitePending": false
+    }
+  ],
+  "newGuardianRoleHints": {
+    "parent": "Parents see their kids' schedule, messages and the team feed. Staff also get the coach view.",
+    "coach": "Saving emails them an invite to join the staff as coach. Accepting it also links them to these players.",
+    "assistant-coach": "Saving emails them an invite to join the staff as assistant coach. Accepting it also links them to these players.",
+    "team-manager": "Saving emails them an invite to join the staff as team manager. Accepting it also links them to these players."
+  },
+  "playerIds": [
+    "01a28b23-9195-7072-9ff7-368eed0608a7"
+  ],
+  "related": [],
+  "roster": [
+    {
+      "id": "01a28b23-9197-706b-911b-09dd2b7842d5",
+      "name": "Ava Lopez",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-919e-7044-9050-fc39608a09c2",
+      "name": "Chloe Nguyen",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-91a1-7029-836b-85e74145a369",
+      "name": "Emma Lindqvist",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-91a0-7081-8b78-4fc717d15d42",
+      "name": "Grace Okafor",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-919a-7039-93f5-fa2d20da182e",
+      "name": "Harper Chen",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-919f-706e-bce5-463a4088f064",
+      "name": "Isla Murphy",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-919c-700c-bc21-08017a0156e8",
+      "name": "Lily Brooks",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-9195-7072-9ff7-368eed0608a7",
+      "name": "Mia Kim",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-92aa-7050-b2d4-3eb3092ac579",
+      "name": "Noah Reyes",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-919d-7047-9de1-77a1fb84d814",
+      "name": "Nora Haddad",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-91a2-705f-948c-abcf433841c0",
+      "name": "Ruby Lopez",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-9198-7041-acb6-18d673a4c1d5",
+      "name": "Sofia Patel",
+      "guestUntil": null,
+      "guestLabel": null
+    },
+    {
+      "id": "01a28b23-919b-702c-a2d5-ecbdb9596b5d",
+      "name": "Zoe Rivera",
+      "guestUntil": null,
+      "guestLabel": null
+    }
+  ],
+  "roles": [
+    {
+      "value": "parent",
+      "label": "Parent"
+    },
+    {
+      "value": "coach",
+      "label": "Coach"
+    },
+    {
+      "value": "assistant-coach",
+      "label": "Assistant coach"
+    },
+    {
+      "value": "team-manager",
+      "label": "Team manager"
+    }
+  ],
+  "suggestedGuestUntil": "2026-12-20",
+  "today": "2026-12-18",
+  "words": {
+    "title": "Edit family",
+    "description": "Add each parent or guardian with their own email. They each get an invite and see every player you pick here.",
+    "save": "Save",
+    "saveInvite": "Save and invite",
+    "onAppEmail": "Already on the app. Changing the email doesn't sign them out or remove their access; send a new invite if they'll use the new address.",
+    "playersHint": "Applies to every parent and guardian above. Unchecking a player also removes their access to that player in the app.",
+    "related": "Also a parent of some of these players, edited separately:",
+    "deleteHint": "Deletes jordan.kim@example.com and alex.kim@example.com from this team's contacts, cancels any pending invites, and removes their access to these players in the app. Past messages stay. To remove just one parent, use Remove on their card above."
+  }
+}

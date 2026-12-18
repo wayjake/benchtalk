@@ -12,8 +12,9 @@ struct RosterView: View {
     @State private var loadError: String?
     @State private var form: PlayerFormTarget?
     @State private var showPastGuests = false
-    /// A youth guest just added: offer to invite their family on the web
-    @State private var invite: (name: String, url: URL)?
+    /// A youth guest just added: offer to add and invite their family
+    @State private var invite: (name: String, playerId: String, url: URL?)?
+    @State private var addFamily: HouseholdTarget?
 
     private var adult: Bool { team.kind == .adult }
 
@@ -45,8 +46,8 @@ struct RosterView: View {
         .sheet(item: $form) { target in
             PlayerFormSheet(team: team, target: target) { saved in
                 Task { await load() }
-                if let saved, let path = saved.familyPath, let url = webURL(path) {
-                    invite = (saved.player.name, url)
+                if let saved, let path = saved.familyPath {
+                    invite = (saved.player.name, saved.player.id, webURL(path))
                 }
             }
         }
@@ -54,10 +55,19 @@ struct RosterView: View {
             "Invite \(invite?.name.split(separator: " ").first.map(String.init) ?? "their")'s family?",
             isPresented: Binding(get: { invite != nil }, set: { if !$0 { invite = nil } })
         ) {
-            Button("Invite on the web") { if let url = invite?.url { openURL(url) } }
+            if app.isOn(.rosterFamilies) {
+                Button("Add their family") { if let invite { addFamily = HouseholdTarget(email: nil, playerId: invite.playerId) } }
+            } else {
+                Button("Invite on the web") { if let url = invite?.url { openURL(url) } }
+            }
             Button("Not now", role: .cancel) {}
         } message: {
-            Text("A guest's family is usually invited straight away. Inviting families is on the web for now.")
+            Text(app.isOn(.rosterFamilies)
+                 ? "A guest's family is usually invited straight away."
+                 : "A guest's family is usually invited straight away. Inviting families is on the web for now.")
+        }
+        .sheet(item: $addFamily) { target in
+            HouseholdFormSheet(team: team, target: target) { _ in Task { await load() } }
         }
     }
 

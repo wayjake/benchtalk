@@ -15,7 +15,11 @@ import {
 } from "~/utils/family-admin.server";
 import { normalizeEmail } from "~/utils/invites.server";
 import { parseStaffRole, staffRoleLabel } from "~/utils/team-roles";
-import { parseGuestForm } from "~/utils/guests";
+import { defaultGuestUntil, parseGuestForm } from "~/utils/guests";
+import { familiesJson, familyDetailJson, householdFormJson, inviteAction } from "~/utils/families-json";
+import { familyKey } from "~/utils/groups.server";
+import { findFamily, getFamilyContext } from "~/utils/family-context.server";
+import { isEmailConfigured } from "~/utils/email.server";
 import { todayISO } from "~/utils/dates";
 import { teamWords, type TeamKind } from "~/utils/team-words";
 
@@ -300,4 +304,64 @@ async function checkGuests(teamId: string, playerIds: string[], guests: GuestCho
 /** Removes every parent or guardian of a household from the team (their kids stay) */
 export async function deleteHousehold(teamId: string, emails: string[]) {
   for (const email of emails) await deleteFamily(teamId, email);
+}
+
+// ---------------------------------------------------------------------------
+// The apps' JSON (families-json.ts), loaded here
+
+/** GET /api/v1/teams/:teamId/families */
+export async function familiesApiJson(request: Request, team: Team, isOwner: boolean) {
+  const { families, missing, toInvite } = await familiesView(request, team, isOwner);
+  return familiesJson({
+    families: families.map((f) => ({ ...f, key: familyKey(team.id, f.email) })),
+    missing,
+    kind: team.kind,
+    isOwner,
+    toInvite,
+    emailConfigured: isEmailConfigured(),
+    today: todayISO(),
+  });
+}
+
+/** One family's page (the web's family panel), or null when the email isn't a family on the team */
+export async function familyDetailApiJson(request: Request, team: Team, isOwner: boolean, email: string) {
+  const { families } = await familiesView(request, team, isOwner);
+  const family = findFamily(families, { email });
+  if (!family) return null;
+  const context = await getFamilyContext(team.id, family);
+  return familyDetailJson({
+    ...context,
+    // The owner shares a coach invite's link too, as on the list
+    inviteUrl: family.inviteUrl,
+    notesCount: context.notes.length,
+    key: familyKey(team.id, family.email),
+    invite: inviteAction(family, isOwner),
+    kind: team.kind,
+  });
+}
+
+/** Add family (no email, optionally starting with `playerId` picked) or Edit family, as the web's page loads it */
+export async function householdApiJson(team: Team, isOwner: boolean, opts: { email: string | null; playerId: string | null }) {
+  const roster = await db
+    .select({ id: players.id, name: players.name, guestUntil: players.guestUntil })
+    .from(players)
+    .where(and(eq(players.teamId, team.id), currentPlayer()))
+    .orderBy(players.name);
+  const household = opts.email ? await getHousehold(team.id, opts.email, team.coachId) : null;
+  if (opts.email && !household) return null;
+  const today = todayISO();
+  return householdFormJson({
+    household,
+    preselect: !household && opts.playerId && roster.some((p) => p.id === opts.playerId) ? [opts.playerId] : [],
+    roster,
+    isOwner,
+    suggestedGuestUntil: defaultGuestUntil(today),
+    today,
+  });
+}
+
+/** Every email in the household `email` belongs to, for Remove family; null when it isn't one */
+export async function householdEmails(teamId: string, coachId: string, email: string) {
+  const household = await getHousehold(teamId, email, coachId);
+  return household ? household.guardians.map((g) => g.email) : null;
 }
