@@ -6,5 +6,9 @@
   "staffOnlyPosts": true,
   "archived": false,
   "members": [],
-  "canLeave": false
+  "canLeave": false,
+  "canManage": false,
+  "audience": null,
+  "audienceLabel": null,
+  "addable": []
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiError, apiRoute, readBody, requireApiStaff, requireApiUser } from "~/utils/api.server";
 import { listCoachConversations } from "~/utils/messages.server";
+import { archivedChannels } from "~/utils/channels.server";
 import { countUnmatched } from "~/utils/inbound-email.server";
 import { conversationRowJson } from "~/utils/conversation-json";
 import { startConversation } from "~/utils/groups.server";
@@ -14,17 +15,24 @@ import { db, users } from "~/db";
 // with families (`emailOnly` for a family not on the app yet) and their
 // groups, by latest message. No other staff member's private threads: those
 // are only theirs. `emailsToSort` counts emails that came in for no clear
-// family, sorted on the web (`webPaths.messages`). 404 for anyone not on the
+// family, sorted on the web (`webPaths.messages`). `archivedChannels` are
+// the read-only channels this person can see, listed apart (open one to
+// unarchive it). 404 for anyone not on the
 // team's staff.
 export const loader = apiRoute("teams.conversations", async ({ request, params, client }) => {
   const user = await requireApiUser(request, client);
   const { team } = await requireApiStaff(user.id, params.teamId);
   // Admins also count emails that matched no team
   const [{ role }] = await db.select({ role: users.role }).from(users).where(eq(users.id, user.id)).limit(1);
-  const [list, emailsToSort] = await Promise.all([listCoachConversations(team.id, user.id), countUnmatched({ id: user.id, role }, team.id)]);
+  const [list, emailsToSort, archived] = await Promise.all([
+    listCoachConversations(team.id, user.id),
+    countUnmatched({ id: user.id, role }, team.id),
+    archivedChannels(team.id, user.id),
+  ]);
   return Response.json({
     conversations: list.map(conversationRowJson),
     emailsToSort,
+    archivedChannels: archived.map((c) => ({ id: c.id, name: c.name })),
     webPaths: { messages: teamPath(team.code, "messages"), newChannel: teamPath(team.code, "messages/channels/new") },
   });
 });

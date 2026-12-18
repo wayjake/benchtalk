@@ -3,8 +3,9 @@ import SwiftUI
 /// The coach Messages tab, as the web's Messages list on one team: the team
 /// chat and channels, then this staff member's private threads with families
 /// and their groups. Threads are the family side's ThreadView, which shows the
-/// staff parts (Email, Mark unread) from what the server says. Making and
-/// changing channels, and sorting stray emails, are on the web for now.
+/// staff parts (Email, Mark unread) from what the server says. Staff make
+/// channels here (NewChannelView) and change them from a channel's About sheet;
+/// archived ones are listed last. Sorting stray emails is on the web for now.
 /// Announcements is the second segment, as on the web (CoachAnnouncementsView).
 struct CoachMessagesView: View {
     let me: Me
@@ -18,6 +19,7 @@ struct CoachMessagesView: View {
     @State private var segment: Segment = .messages
     @State private var announcements: AnnouncementsModel?
     @State private var announcing = false
+    @State private var makingChannel = false
 
     enum Segment: String, CaseIterable, Identifiable {
         case messages = "Messages"
@@ -46,6 +48,11 @@ struct CoachMessagesView: View {
                     ThreadView(conversationId: id, scope: .replies(rootId: rootId), path: $path)
                 case .announcement(let id):
                     AnnouncementTrackerView(teamId: team.id, id: id, path: $path)
+                }
+            }
+            .sheet(isPresented: $makingChannel) {
+                NewChannelView(teamId: team.id) { id in
+                    path = [.conversation(id)]
                 }
             }
             .sheet(isPresented: $announcing, onDismiss: { Task { await announcements?.load() } }, content: {
@@ -151,6 +158,9 @@ struct CoachMessagesView: View {
                 Spacer(minLength: 6)
             }
         }
+        if !model.archivedChannels.isEmpty {
+            ArchivedChannelsCard(channels: model.archivedChannels) { id in path.append(.conversation(id)) }
+        }
         if model.sections.count < 2 {
             Text("Private messages with families show up here. Start one with the pencil above.")
                 .font(.btSmall)
@@ -170,7 +180,17 @@ struct CoachMessagesView: View {
                 .foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            if segment == .messages, let url = model.webPaths?.newChannel.flatMap(app.webURL) {
+            if segment == .messages, app.isOn(.messagesChannels) {
+                Button {
+                    makingChannel = true
+                } label: {
+                    Image(systemName: "number")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("New channel")
+                .accessibilityIdentifier("newChannel")
+            } else if segment == .messages, let url = model.webPaths?.newChannel.flatMap(app.webURL) {
                 Link(destination: url) {
                     Image(systemName: "number")
                         .font(.system(size: 17, weight: .semibold))
@@ -203,6 +223,43 @@ struct CoachMessagesView: View {
             }
         }
         .padding(.horizontal, 4)
+    }
+}
+
+/// Archived channels: read only, out of the lists above. Open one to read it or
+/// unarchive it from its About sheet.
+private struct ArchivedChannelsCard: View {
+    let channels: [StaffConversationList.ArchivedChannel]
+    let open: (String) -> Void
+
+    var body: some View {
+        Card {
+            Text("Archived")
+                .font(.btLabel)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(channels) { channel in
+                Button {
+                    open(channel.id)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "archivebox").foregroundStyle(Palette.subtle).frame(width: 44)
+                        Text("# \(channel.name)").font(.btBody).foregroundStyle(Palette.muted)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("archivedChannel")
+            }
+            Spacer(minLength: 6)
+        }
     }
 }
 

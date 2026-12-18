@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { channelAboutJson, conversationJson, conversationRowJson, groupAboutJson, messageJson, pickerOptionJson, receiptsJson, sendRefusal, threadWords, type MemberInput, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
+import { channelAboutJson, channelAudiencesJson, conversationJson, conversationRowJson, groupAboutJson, messageJson, pickerOptionJson, receiptsJson, sendRefusal, threadWords, type MemberInput, type MessageInput, type ThreadWordsInput } from "./conversation-json.ts";
 
 const base: ThreadWordsInput = {
   kind: "team",
@@ -205,6 +205,30 @@ test("a channel as a family sees it", () => {
   assert.equal(json.kind, "channel");
   assert.equal(json.canLeave, false);
   assert.equal(json.topic, "Hotels and rides");
+  assert.equal(json.canManage, false);
+  assert.equal(json.audience, null, "A family isn't told the channel's settings");
+});
+
+test("a channel as staff manage it", () => {
+  const input = {
+    name: "tournament-weekend", topic: null, audience: "families" as const, audienceLabel: "Staff and some families", summary: "Staff and 2 families",
+    staffOnlyPosts: false, archived: false, members: [], canLeave: false, canManage: true,
+    addable: [{ key: "f:abc", kind: "family" as const, name: "Lopez family", detail: "Ava", role: null, onApp: true }],
+  };
+  const json = channelAboutJson(input, "sam");
+  assert.equal(json.canManage, true);
+  assert.equal(json.audience, "families");
+  assert.equal(json.addable[0].key, "f:abc");
+  assert.deepEqual(channelAboutJson({ ...input, archived: true }, "sam").addable, [], "Archived: nobody to add until it's back");
+  assert.deepEqual(channelAboutJson({ ...input, canManage: false }, "sam").addable, []);
+});
+
+test("the channel audiences say which pick people", () => {
+  const opts = { everyone: { label: "E", detail: "e" }, staff: { label: "S", detail: "s" }, families: { label: "F", detail: "f" }, private: { label: "P", detail: "p" } };
+  const json = channelAudiencesJson(opts);
+  assert.deepEqual(json.map((a) => a.value), ["everyone", "staff", "families", "private"]);
+  assert.deepEqual(json.filter((a) => a.picks).map((a) => a.value), ["families", "private"]);
+  assert.equal(json.find((a) => a.familiesOnly)?.value, "families");
 });
 
 test("picker options say whether someone is a player on an adult team", () => {

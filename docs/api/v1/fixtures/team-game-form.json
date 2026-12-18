@@ -1,0 +1,72 @@
+{
+  "id": "01a28684-a47f-701e-b2e6-0c876a957c87",
+  "values": {
+    "opponent": "Blue Thunder",
+    "date": "2026-12-05",
+    "time": "09:00",
+    "homeAway": "home",
+    "field": "Lincoln Park Field 3",
+    "familyNotes": "Wear the blue home kit. Bring a full water bottle and shin guards.",
+    "coachNotes": "Work on switching play. Sofia in goal Q1-Q2.",
+    "arriveMinutes": null,
+    "tournamentId": null
+  },
+  "cancelled": false,
+  "arriveOptions": [
+    {
+      "minutes": null,
+      "label": "Team default (45 min early)"
+    },
+    {
+      "minutes": 0,
+      "label": "No arrival time"
+    },
+    {
+      "minutes": 5,
+      "label": "5 min early"
+    },
+    {
+      "minutes": 10,
+      "label": "10 min early"
+    },
+    {
+      "minutes": 15,
+      "label": "15 min early"
+    },
+    {
+      "minutes": 20,
+      "label": "20 min early"
+    },
+    {
+      "minutes": 30,
+      "label": "30 min early"
+    },
+    {
+      "minutes": 45,
+      "label": "45 min early"
+    },
+    {
+      "minutes": 60,
+      "label": "1 hr early"
+    },
+    {
+      "minutes": 90,
+      "label": "1 hr 30 min early"
+    }
+  ],
+  "tournaments": [
+    {
+      "id": "01a28685-052e-7051-9a29-fcca531db7d2",
+      "name": "Spring Cup",
+      "startDate": "2027-04-10",
+      "endDate": "2027-04-10",
+      "dates": "Sat, Apr 10"
+    }
+  ],
+  "notify": {
+    "hint": "Posts it in the team chat. No parents have notifications on yet. A new date, time, place or arrival time shows on their schedule with the old one crossed out. Leave it off for small fixes."
+  },
+  "limits": {
+    "familyNotes": 1000
+  }
+}

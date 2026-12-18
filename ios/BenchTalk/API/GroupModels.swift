@@ -130,9 +130,14 @@ nonisolated struct ConversationPeople: Decodable, Sendable, Equatable {
     let canLeave: Bool
     let addable: [PickerOption]
     let left: Bool
+    /// Staff managing a channel: which kind it is ("everyone", "staff", "families", "private")
+    let audience: String?
+    let audienceLabel: String?
+    /// Staff managing a channel: the kinds it can be
+    let audiences: [ChannelAudience]
 
     private enum CodingKeys: String, CodingKey {
-        case kind, name, topic, summary, staffOnlyPosts, archived, members, canManage, canLeave, addable, left
+        case kind, name, topic, summary, staffOnlyPosts, archived, members, canManage, canLeave, addable, left, audience, audienceLabel, audiences
     }
 
     init(from decoder: Decoder) throws {
@@ -148,15 +153,54 @@ nonisolated struct ConversationPeople: Decodable, Sendable, Equatable {
         canManage = try container.decodeIfPresent(Bool.self, forKey: .canManage) ?? false
         canLeave = try container.decodeIfPresent(Bool.self, forKey: .canLeave) ?? false
         addable = try container.decodeIfPresent(Lossy<PickerOption>.self, forKey: .addable)?.items ?? []
+        audience = try container.decodeIfPresent(String.self, forKey: .audience)
+        audienceLabel = try container.decodeIfPresent(String.self, forKey: .audienceLabel)
+        audiences = try container.decodeIfPresent(Lossy<ChannelAudience>.self, forKey: .audiences)?.items ?? []
     }
 
     var organizer: GroupMember? { members.first(where: \.organizer) }
 }
 
 nonisolated struct PeopleChange: Encodable, Sendable {
-    enum Action: String, Encodable, Sendable { case rename, add, remove, leave }
+    /// save, archive and unarchive are a channel's, for staff
+    enum Action: String, Encodable, Sendable { case rename, add, remove, leave, save, archive, unarchive }
     let action: Action
     var name: String?
     var keys: [String]?
     var memberId: String?
+    var topic: String?
+    var audience: String?
+    var staffOnlyPosts: Bool?
+}
+
+/// One kind of channel, in the web's words
+nonisolated struct ChannelAudience: Decodable, Sendable, Equatable, Identifiable {
+    let value: String
+    let label: String
+    let detail: String
+    /// Made of people you pick ("families", "private")
+    let picks: Bool
+    /// Staff plus the families you pick: only families are picked
+    let familiesOnly: Bool
+    var id: String { value }
+}
+
+/// GET /teams/:teamId/channels: what the New channel form needs
+nonisolated struct ChannelForm: Decodable, Sendable, Equatable {
+    let audiences: [ChannelAudience]
+    let limits: Limits
+
+    struct Limits: Decodable, Sendable, Equatable {
+        let name: Int
+        let topic: Int
+    }
+}
+
+/// POST /teams/:teamId/channels
+nonisolated struct NewChannelBody: Encodable, Sendable, Equatable {
+    let name: String
+    let topic: String
+    let audience: String
+    let staffOnlyPosts: Bool
+    let keys: [String]
 }

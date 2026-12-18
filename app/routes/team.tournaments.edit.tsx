@@ -11,6 +11,7 @@ import { Alert, Badge, Card, CardHeader, Page, PageHeader, buttonClass } from "~
 import { Plus, SoccerBall } from "@phosphor-icons/react";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
+import { tournamentMovedNote } from "~/utils/schedule-forms";
 
 async function load(request: Request, params: { teamCode: string; tournamentId: string }) {
   const user = await getUser(request);
@@ -46,7 +47,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   return data({
     error: null,
     saved: true,
-    note: moved > 0 ? `${moved === 1 ? "1 game isn't" : `${moved} games aren't`} on the new days any more, so ${moved === 1 ? "it's" : "they're"} no longer part of it.` : null,
+    note: tournamentMovedNote(moved),
   });
 }
 

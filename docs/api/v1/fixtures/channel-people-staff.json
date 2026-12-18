@@ -1,0 +1,84 @@
+{
+  "kind": "channel",
+  "name": "carpool",
+  "topic": "Rides to away games",
+  "summary": "Staff and 2 families",
+  "staffOnlyPosts": false,
+  "archived": false,
+  "members": [
+    {
+      "id": "01a280c8-c095-7008-88cd-f01b1a93fce8",
+      "userId": "01a280c8-ac8c-700b-92e6-b306c77aea0f",
+      "name": "Maria Lopez",
+      "detail": "Ava & Ruby's family",
+      "role": null,
+      "pending": false,
+      "you": false,
+      "organizer": false
+    },
+    {
+      "id": "01a280c8-c095-7009-94fd-cf7dfdf8a3aa",
+      "userId": "01a280c8-ae6b-7058-9d6e-891aa2f40e64",
+      "name": "Thao Nguyen",
+      "detail": "Chloe's family",
+      "role": null,
+      "pending": false,
+      "you": false,
+      "organizer": false
+    }
+  ],
+  "canLeave": false,
+  "canManage": true,
+  "audience": "families",
+  "audienceLabel": "Staff and some families",
+  "addable": [
+    {
+      "key": "f:c941a89d158cc1b1",
+      "kind": "family",
+      "name": "Johan Lindqvist",
+      "detail": "Emma's family",
+      "role": null,
+      "onApp": false,
+      "player": false
+    },
+    {
+      "key": "f:0e40125aa8f437f5",
+      "kind": "family",
+      "name": "Ngozi Okafor",
+      "detail": "Grace's family",
+      "role": null,
+      "onApp": true,
+      "player": false
+    }
+  ],
+  "audiences": [
+    {
+      "value": "everyone",
+      "label": "Everyone on the team",
+      "detail": "All staff and every family on the app. Families who join later are in it too.",
+      "picks": false,
+      "familiesOnly": false
+    },
+    {
+      "value": "staff",
+      "label": "Staff only",
+      "detail": "Coaches, assistant coaches and team managers.",
+      "picks": false,
+      "familiesOnly": false
+    },
+    {
+      "value": "families",
+      "label": "Staff and some families",
+      "detail": "All staff, plus the families you pick, like the ones going to a tournament.",
+      "picks": true,
+      "familiesOnly": true
+    },
+    {
+      "value": "private",
+      "label": "Private",
+      "detail": "Only the people you pick. Other staff, the team owner included, can't see it.",
+      "picks": true,
+      "familiesOnly": false
+    }
+  ]
+}

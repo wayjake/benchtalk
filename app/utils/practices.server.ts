@@ -1,23 +1,12 @@
 import { db, practices, rsvps } from "~/db";
 import { and, eq, inArray } from "drizzle-orm";
-import { addDays, dayOfWeek, formatGameDate, formatTimeRange } from "~/utils/dates";
+import { formatGameDate, formatTimeRange } from "~/utils/dates";
 import { deleteJobsForEvents } from "~/utils/jobs.server";
 import { deleteChangesForEvents } from "~/utils/event-changes.server";
 export { describePractice } from "~/utils/schedule";
-
-export const MAX_SERIES_PRACTICES = 80;
+export { MAX_SERIES_PRACTICES, seriesDates } from "~/utils/schedule-forms";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-// Every date from start to end (inclusive) that falls on one of the weekdays
-export function seriesDates(startDate: string, endDate: string, weekdays: number[]) {
-  const days = new Set(weekdays);
-  const dates: string[] = [];
-  for (let d = startDate; d <= endDate && dates.length <= MAX_SERIES_PRACTICES; d = addDays(d, 1)) {
-    if (days.has(dayOfWeek(d))) dates.push(d);
-  }
-  return dates;
-}
 
 // "Tue & Thu 5:30 – 7:00 PM, Nov 24 – Dec 17"
 export function describeSeries(weekdays: number[], dates: string[], startTime: string | null, endTime: string | null) {

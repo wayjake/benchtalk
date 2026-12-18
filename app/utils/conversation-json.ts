@@ -311,18 +311,30 @@ export function groupAboutJson(g: GroupAboutInput, viewerId: string) {
   };
 }
 
+export type ChannelAudienceName = "everyone" | "staff" | "families" | "private";
+
 export type ChannelAboutInput = {
   name: string;
   topic: string | null;
+  audience?: ChannelAudienceName;
+  audienceLabel?: string;
   summary: string;
   staffOnlyPosts: boolean;
   archived: boolean;
   members: MemberInput[];
   canLeave: boolean;
+  /** Staff: rename it, change who's in it, archive it */
+  canManage?: boolean;
+  addable?: PickerOptionInput[];
 };
 
-/** A channel as a family sees it: what it's for and who's in it. Staff manage channels (the coach side). */
+/**
+ * A channel's panel: what it's for and who's in it. Staff also get what they
+ * need to manage it (its audience, who could be added); a family gets none of
+ * that.
+ */
 export function channelAboutJson(c: ChannelAboutInput, viewerId: string) {
+  const manage = Boolean(c.canManage);
   return {
     kind: "channel" as const,
     name: c.name,
@@ -332,5 +344,22 @@ export function channelAboutJson(c: ChannelAboutInput, viewerId: string) {
     archived: c.archived,
     members: c.members.map((m) => memberJson(m, viewerId, null)),
     canLeave: c.canLeave,
+    canManage: manage,
+    audience: manage ? (c.audience ?? null) : null,
+    audienceLabel: manage ? (c.audienceLabel ?? null) : null,
+    addable: manage && !c.archived ? (c.addable ?? []).map(pickerOptionJson) : [],
   };
+}
+
+/** The four kinds of channel, in the words of the web's form */
+export function channelAudiencesJson(options: Record<ChannelAudienceName, { label: string; detail: string }>) {
+  return (["everyone", "staff", "families", "private"] as const).map((value) => ({
+    value,
+    label: options[value].label,
+    detail: options[value].detail,
+    // Families or private: pick who's in it
+    picks: value === "families" || value === "private",
+    // A 'families' channel picks families only: all staff are in it anyway
+    familiesOnly: value === "families",
+  }));
 }

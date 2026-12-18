@@ -2,39 +2,13 @@ import { useTeamWords } from "~/hooks/useTeamWords";
 import { GameTimePicker } from "~/components/GameDateTimePickers";
 import { inputClass, labelClass } from "~/components/ui";
 import { ArriveSelect } from "~/components/ArriveSelect";
-import { readEventArrive } from "~/utils/arrival";
 
 // Time, place and notes shared by the new-practice and edit-practice forms.
 // The date field differs (one date vs. a weekly range), so each form owns it.
+// The rules that read them (readPracticeDetails) are in utils/schedule-forms.ts.
 
-export type PracticeDetails = {
-  startTime: string | null;
-  endTime: string | null;
-  location: string | null;
-  notes: string | null;
-  arriveMinutes: number | null; // stored value: null = team default, 0 = none
-};
-
-export function readPracticeDetails(formData: FormData): { error: string } | { values: PracticeDetails } {
-  const text = (key: string) => ((formData.get(key) as string | null) ?? "").trim();
-  const startTime = text("startTime");
-  const endTime = text("endTime");
-  if (startTime && !/^\d{2}:\d{2}$/.test(startTime)) return { error: "Start time must look like 17:30" };
-  if (endTime && !/^\d{2}:\d{2}$/.test(endTime)) return { error: "End time must look like 19:00" };
-  if (endTime && !startTime) return { error: "Add a start time too" };
-  if (startTime && endTime && endTime <= startTime) return { error: "End time must be after the start time" };
-  const arriveMinutes = readEventArrive(formData.get("arriveMinutes"));
-  if (arriveMinutes === undefined) return { error: "Pick when to arrive" };
-  return {
-    values: {
-      startTime: startTime || null,
-      endTime: endTime || null,
-      location: text("location").slice(0, 200) || null,
-      notes: text("notes").slice(0, 1000) || null,
-      arriveMinutes,
-    },
-  };
-}
+export type { PracticeDetails } from "~/utils/schedule-forms";
+import type { PracticeDetails } from "~/utils/schedule-forms";
 
 const Optional = () => <span className="font-normal text-subtle">(optional)</span>;
 

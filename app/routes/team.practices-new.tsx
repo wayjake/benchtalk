@@ -4,17 +4,14 @@ import { useState } from "react";
 import { Form, Link, data, redirect, useNavigation } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import { db, practices } from "~/db";
 import { GameDatePicker } from "~/components/GameDateTimePickers";
-import { PracticeDetailFields, readPracticeDetails } from "~/components/PracticeFormFields";
-import { MAX_SERIES_PRACTICES, describePractice, describeSeries, seriesDates } from "~/utils/practices.server";
-import { notifyFamilies } from "~/utils/schedule.server";
+import { PracticeDetailFields } from "~/components/PracticeFormFields";
+import { createPractices } from "~/utils/schedule-edit.server";
 import { addDays, dayOfWeek, todayISO } from "~/utils/dates";
 import { Alert, Card, Page, PageHeader, buttonClass, labelClass, cx } from "~/components/ui";
 import { ArrowsClockwise, CalendarBlank, Sneaker } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { arrivePhrase, resolveArrive } from "~/utils/arrival";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
@@ -24,44 +21,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
-  const teamId = (await teamIdFromCode(params.teamCode));
+  const teamId = await teamIdFromCode(params.teamCode);
   const { team } = await requireTeamAccess(teamId, user.id);
-  const formData = await request.formData();
-
-  const details = readPracticeDetails(formData);
-  if ("error" in details) return data({ error: details.error }, { status: 400 });
-
-  const repeat = formData.get("repeat") === "weekly";
-  const startDate = String(formData.get("startDate") ?? "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-    return data({ error: repeat ? "Pick the first week's date" : "Pick a date" }, { status: 400 });
-  }
-
-  let dates = [startDate];
-  let weekdays: number[] = [];
-  if (repeat) {
-    const endDate = String(formData.get("endDate") ?? "");
-    weekdays = formData.getAll("weekday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
-    if (weekdays.length === 0) return data({ error: "Pick at least one day of the week" }, { status: 400 });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return data({ error: "Pick the last date for this schedule" }, { status: 400 });
-    if (endDate < startDate) return data({ error: "The last date must be after the first" }, { status: 400 });
-    dates = seriesDates(startDate, endDate, weekdays);
-    if (dates.length === 0) return data({ error: "None of those days fall between the two dates" }, { status: 400 });
-    if (dates.length > MAX_SERIES_PRACTICES) {
-      return data({ error: `That's more than ${MAX_SERIES_PRACTICES} practices. Pick a shorter range.` }, { status: 400 });
-    }
-  }
-
-  const seriesId = repeat ? crypto.randomUUID() : null;
-  await db.insert(practices).values(
-    dates.map((practiceDate) => ({ teamId, seriesId, practiceDate, ...details.values, createdBy: user.id }))
-  );
-
-  const arrive = arrivePhrase(details.values.startTime, resolveArrive(details.values.arriveMinutes, team.practiceArriveMinutes));
-  await notifyFamilies(teamId, repeat
-    ? { title: "Practice schedule posted", body: `${describeSeries(weekdays, dates, details.values.startTime, details.values.endTime)}.${arrive} Tap to RSVP.`, tag: `practices-${seriesId}` }
-    : { title: "Practice added", body: `${describePractice({ practiceDate: startDate, ...details.values })}.${arrive} Tap to RSVP.` }, dates);
-
+  const result = await createPractices(team, user, await request.formData());
+  if ("error" in result) return data({ error: result.error }, { status: 400 });
   return redirect(`${teamPath(params.teamCode)}/games`);
 }
 

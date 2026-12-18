@@ -1,0 +1,36 @@
+{
+  "audiences": [
+    {
+      "value": "everyone",
+      "label": "Everyone on the team",
+      "detail": "All staff and every family on the app. Families who join later are in it too.",
+      "picks": false,
+      "familiesOnly": false
+    },
+    {
+      "value": "staff",
+      "label": "Staff only",
+      "detail": "Coaches, assistant coaches and team managers.",
+      "picks": false,
+      "familiesOnly": false
+    },
+    {
+      "value": "families",
+      "label": "Staff and some families",
+      "detail": "All staff, plus the families you pick, like the ones going to a tournament.",
+      "picks": true,
+      "familiesOnly": true
+    },
+    {
+      "value": "private",
+      "label": "Private",
+      "detail": "Only the people you pick. Other staff, the team owner included, can't see it.",
+      "picks": true,
+      "familiesOnly": false
+    }
+  ],
+  "limits": {
+    "name": 60,
+    "topic": 140
+  }
+}
