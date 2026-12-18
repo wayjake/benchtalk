@@ -362,6 +362,45 @@ struct APIClient: Sendable {
         return answer.upload
     }
 
+    // MARK: Families (roster.families)
+
+    func families(_ teamId: String) async throws(APIFailure) -> TeamFamilies {
+        try await send("teams/\(teamId)/families", signedIn: true)
+    }
+
+    /// Emails families: never retried by the app.
+    func inviteFamilies(_ teamId: String, _ body: InviteBody) async throws(APIFailure) -> InvitesSent {
+        try await send("teams/\(teamId)/families/invite", method: "POST", body: body, signedIn: true, timeout: 120)
+    }
+
+    /// The owner only: a staff role, or "parent"
+    func setFamilyRole(_ teamId: String, _ body: RoleBody) async throws(APIFailure) -> RoleChanged {
+        try await send("teams/\(teamId)/families/role", method: "POST", body: body, signedIn: true)
+    }
+
+    func family(_ teamId: String, email: String) async throws(APIFailure) -> FamilyDetail {
+        try await send("teams/\(teamId)/families/family", query: [URLQueryItem(name: "email", value: email)], signedIn: true)
+    }
+
+    /// Edit family (an email) or Add family (none, optionally a player to start with)
+    func householdForm(_ teamId: String, email: String?, playerId: String? = nil) async throws(APIFailure) -> HouseholdForm {
+        var query: [URLQueryItem] = []
+        if let email { query.append(URLQueryItem(name: "email", value: email)) }
+        if let playerId { query.append(URLQueryItem(name: "playerId", value: playerId)) }
+        return try await send("teams/\(teamId)/families/household", query: query, signedIn: true)
+    }
+
+    /// With `invite`, emails families: never retried by the app.
+    func saveHousehold(_ teamId: String, _ body: FamilyHouseholdBody) async throws(APIFailure) -> HouseholdSaved {
+        try await send("teams/\(teamId)/families/household", method: "POST", body: body, signedIn: true, timeout: 120)
+    }
+
+    func removeHousehold(_ teamId: String, email: String) async throws(APIFailure) {
+        let _: Empty = try await send(
+            "teams/\(teamId)/families/household", method: "DELETE", query: [URLQueryItem(name: "email", value: email)], signedIn: true
+        )
+    }
+
     func familyNotes(_ teamId: String, family: String) async throws(APIFailure) -> FamilyNotes {
         try await send("teams/\(teamId)/family-notes", query: [URLQueryItem(name: "family", value: family)], signedIn: true)
     }

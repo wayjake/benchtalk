@@ -1,0 +1,10 @@
+{
+  "emails": [
+    "elena.reyes@example.com"
+  ],
+  "message": "1 invite is ready: copy the link below and send it yourself.",
+  "invited": {
+    "sent": 0,
+    "linkOnly": 1
+  }
+}

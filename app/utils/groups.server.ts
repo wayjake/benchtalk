@@ -32,7 +32,7 @@ const MAX_GROUP_SIZE = 60;
 
 export type Resolved = { option: PickerOption; userIds: string[]; familyEmail: string | null };
 
-function familyKey(teamId: string, email: string) {
+export function familyKey(teamId: string, email: string) {
   const secret = process.env.SESSION_SECRET || "dev-secret-change-in-production";
   return `f:${crypto.createHmac("sha256", secret).update(`group-family:${teamId}:${email}`).digest("hex").slice(0, 16)}`;
 }

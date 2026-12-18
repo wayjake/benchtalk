@@ -1,0 +1,621 @@
+{
+  "adult": false,
+  "isOwner": true,
+  "households": [
+    {
+      "email": "maria.lopez@example.com",
+      "name": "Ava Lopez & Ruby Lopez",
+      "players": [
+        {
+          "id": "01a28b23-9197-706b-911b-09dd2b7842d5",
+          "name": "Ava Lopez"
+        },
+        {
+          "id": "01a28b23-91a2-705f-948c-abcf433841c0",
+          "name": "Ruby Lopez"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "maria.lopez@example.com",
+          "names": "Maria Lopez",
+          "key": "f:ea8efa0d662aa771",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "thao.nguyen@example.com",
+      "name": "Chloe Nguyen",
+      "players": [
+        {
+          "id": "01a28b23-919e-7044-9050-fc39608a09c2",
+          "name": "Chloe Nguyen"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "thao.nguyen@example.com",
+          "names": "Thao Nguyen",
+          "key": "f:8caed01fbc6fee32",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "johan.l@example.com",
+      "name": "Emma Lindqvist",
+      "players": [
+        {
+          "id": "01a28b23-91a1-7029-836b-85e74145a369",
+          "name": "Emma Lindqvist"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "johan.l@example.com",
+          "names": "Johan Lindqvist",
+          "key": "f:0ab8086f1d269961",
+          "status": "invited",
+          "badge": {
+            "text": "Invited",
+            "tone": "primary"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": "2026-12-18 21:51:33",
+          "note": "Invited. Resend makes a new link and stops this one.",
+          "noteTone": "neutral",
+          "invite": {
+            "label": "Resend",
+            "primary": false
+          },
+          "inviteUrl": "https://benchtalk.app/join/f89fca42ffa4",
+          "role": null
+        }
+      ]
+    },
+    {
+      "email": "ngozi.okafor@example.com",
+      "name": "Grace Okafor",
+      "players": [
+        {
+          "id": "01a28b23-91a0-7081-8b78-4fc717d15d42",
+          "name": "Grace Okafor"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "ngozi.okafor@example.com",
+          "names": "Ngozi Okafor",
+          "key": "f:3a330ec95d9b0cce",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "lin.chen@example.com",
+      "name": "Harper Chen",
+      "players": [
+        {
+          "id": "01a28b23-919a-7039-93f5-fa2d20da182e",
+          "name": "Harper Chen"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "lin.chen@example.com",
+          "names": "Lin Chen",
+          "key": "f:56718824aecf43a7",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "kate.murphy@example.com",
+      "name": "Isla Murphy",
+      "players": [
+        {
+          "id": "01a28b23-919f-706e-bce5-463a4088f064",
+          "name": "Isla Murphy"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "kate.murphy@example.com",
+          "names": "Kate Murphy",
+          "key": "f:ed885ca3518f74c9",
+          "status": "invited",
+          "badge": {
+            "text": "Invited",
+            "tone": "primary"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": "2026-12-18 21:51:33",
+          "note": "Invited. Resend makes a new link and stops this one.",
+          "noteTone": "neutral",
+          "invite": {
+            "label": "Resend",
+            "primary": false
+          },
+          "inviteUrl": "https://benchtalk.app/join/demo0invite1",
+          "role": null
+        }
+      ]
+    },
+    {
+      "email": "erin.brooks@example.com",
+      "name": "Lily Brooks",
+      "players": [
+        {
+          "id": "01a28b23-919c-700c-bc21-08017a0156e8",
+          "name": "Lily Brooks"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "erin.brooks@example.com",
+          "names": "Erin Brooks",
+          "key": "f:9e78c83e715a4ba3",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "jordan.kim@example.com",
+      "name": "Mia Kim",
+      "players": [
+        {
+          "id": "01a28b23-9195-7072-9ff7-368eed0608a7",
+          "name": "Mia Kim"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "jordan.kim@example.com",
+          "names": "Jordan Kim",
+          "key": "f:43a648f9fd54dc17",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        },
+        {
+          "email": "alex.kim@example.com",
+          "names": "Alex Kim",
+          "key": "f:73130f96567d9ce4",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "elena.reyes@example.com",
+      "name": "Noah Reyes",
+      "players": [
+        {
+          "id": "01a28b23-92aa-7050-b2d4-3eb3092ac579",
+          "name": "Noah Reyes"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "elena.reyes@example.com",
+          "names": "Elena Reyes",
+          "key": "f:00ef3bd0f82097ee",
+          "status": "invited",
+          "badge": {
+            "text": "Invited",
+            "tone": "primary"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": "2026-12-18 21:51:34",
+          "note": "Invited. Resend makes a new link and stops this one.",
+          "noteTone": "neutral",
+          "invite": {
+            "label": "Resend",
+            "primary": false
+          },
+          "inviteUrl": "https://benchtalk.app/join/71Hw9pbArhgBlagKaSZJ2Mrveu5tF_6P",
+          "role": null
+        }
+      ]
+    },
+    {
+      "email": "sami.haddad@example.com",
+      "name": "Nora Haddad",
+      "players": [
+        {
+          "id": "01a28b23-919d-7047-9de1-77a1fb84d814",
+          "name": "Nora Haddad"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "sami.haddad@example.com",
+          "names": "Sami Haddad",
+          "key": "f:9f3c7fa6da177809",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "raj.patel@example.com",
+      "name": "Sofia Patel",
+      "players": [
+        {
+          "id": "01a28b23-9198-7041-acb6-18d673a4c1d5",
+          "name": "Sofia Patel"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "raj.patel@example.com",
+          "names": "Raj Patel",
+          "key": "f:f63f0570d0e66b80",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "email": "carlos.rivera@example.com",
+      "name": "Zoe Rivera",
+      "players": [
+        {
+          "id": "01a28b23-919b-702c-a2d5-ecbdb9596b5d",
+          "name": "Zoe Rivera"
+        }
+      ],
+      "guestLabel": null,
+      "parents": [
+        {
+          "email": "carlos.rivera@example.com",
+          "names": "Carlos Rivera",
+          "key": "f:e68ad3b8f5bf8b49",
+          "status": "joined",
+          "badge": {
+            "text": "On the app",
+            "tone": "success"
+          },
+          "staffRole": null,
+          "staffInvite": null,
+          "invitedAt": null,
+          "note": null,
+          "noteTone": "neutral",
+          "invite": null,
+          "inviteUrl": null,
+          "role": {
+            "current": "parent",
+            "choices": [
+              {
+                "value": "parent",
+                "label": "Parent"
+              },
+              {
+                "value": "coach",
+                "label": "Coach"
+              },
+              {
+                "value": "assistant-coach",
+                "label": "Assistant coach"
+              },
+              {
+                "value": "team-manager",
+                "label": "Team manager"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "missing": [],
+  "inviteAll": null,
+  "words": {
+    "title": "Families",
+    "add": "Add family",
+    "summary": "9 of 12 families are on the app. Parents RSVP their kids to games and practices and get team messages.",
+    "noEmail": "Email isn't set up on this server, so invites aren't emailed. Share each family's link with them.",
+    "empty": "Add a parent with an email for each player, then invite them here.",
+    "emptyTitle": "No family emails yet",
+    "missingTitle": "No family email",
+    "missingHint": "Add a family with an email to invite them."
+  }
+}

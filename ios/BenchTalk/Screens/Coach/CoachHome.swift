@@ -58,6 +58,9 @@ struct CoachHome: View {
             }
         }
         .onAppear { app.lastPick = .staff(teamCode: team.code) }
+        .onChange(of: app.coachThreadToOpen) { _, id in
+            if id != nil, app.isOn(.messagesStaff) { tab = .messages }
+        }
     }
 
     /// Nil with one team: nothing to switch to
@@ -229,15 +232,44 @@ struct TeamTabView: View {
         let roster = app.isOn(.rosterPlayers) ? [] : [
             Row(title: "Roster", detail: "Players, photos and positions", systemImage: "person.crop.rectangle.stack", path: "roster"),
         ]
-        return roster + [
-            Row(title: adult ? "Players on the app" : "Families",
-                detail: adult ? "Invite players and see who's joined" : "Invite families and see who's joined",
-                systemImage: "figure.2.and.child.holdinghands", path: "families"),
+        let families = app.isOn(.rosterFamilies) ? [] : [
+            Row(title: familiesTitle, detail: familiesDetail, systemImage: "figure.2.and.child.holdinghands", path: "families"),
+        ]
+        return roster + families + [
             Row(title: "Tasks", detail: "Forms, fees and sign-ups", systemImage: "checklist", path: "tasks"),
             Row(title: adult ? "Jobs by player" : "Jobs by family", detail: "Who's done what, and who's signed up", systemImage: "hands.and.sparkles", path: "jobs"),
             Row(title: "Feed", detail: "The team's photos and videos", systemImage: "photo.on.rectangle", path: "feed"),
             Row(title: "Team settings", detail: "Details, arrival times and staff", systemImage: "gearshape", path: "settings"),
         ]
+    }
+
+    private var familiesTitle: String { team.kind == .adult ? "Players on the app" : "Families" }
+    private var familiesDetail: String { team.kind == .adult ? "Invite players and see who's joined" : "Invite families and see who's joined" }
+
+    /// A page that's in the app: pushes its screen
+    private func nativeRow(_ title: String, _ detail: String, systemImage: String, id: String, @ViewBuilder destination: () -> some View) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.body)
+                    .foregroundStyle(Palette.primary)
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.btBodyStrong).foregroundStyle(Palette.ink)
+                    Text(detail).font(.btSmall).foregroundStyle(Palette.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 
     var body: some View {
@@ -250,31 +282,22 @@ struct TeamTabView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)
-                    if app.isOn(.rosterPlayers) {
-                    Card {
-                        NavigationLink {
-                            RosterView(team: team)
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: "person.crop.rectangle.stack")
-                                    .font(.body)
-                                    .foregroundStyle(Palette.primary)
-                                    .frame(width: 30)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Roster").font(.btBodyStrong).foregroundStyle(Palette.ink)
-                                    Text("Players, photos and positions").font(.btSmall).foregroundStyle(Palette.muted)
+                    if app.isOn(.rosterPlayers) || app.isOn(.rosterFamilies) {
+                        Card {
+                            VStack(spacing: 0) {
+                                if app.isOn(.rosterPlayers) {
+                                    nativeRow("Roster", "Players, photos and positions", systemImage: "person.crop.rectangle.stack", id: "teamRoster") {
+                                        RosterView(team: team)
+                                    }
                                 }
-                                .multilineTextAlignment(.leading)
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
+                                if app.isOn(.rosterFamilies) {
+                                    if app.isOn(.rosterPlayers) { Divider().overlay(Palette.line).padding(.leading, 60) }
+                                    nativeRow(familiesTitle, familiesDetail, systemImage: "figure.2.and.child.holdinghands", id: "teamFamilies") {
+                                        FamiliesView(team: team)
+                                    }
+                                }
                             }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("teamRoster")
-                    }
                     }
                     Card {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in

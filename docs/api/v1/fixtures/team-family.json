@@ -1,0 +1,68 @@
+{
+  "email": "maria.lopez@example.com",
+  "label": "Lopez (Ava, Ruby)",
+  "key": "f:ea8efa0d662aa771",
+  "parentNames": "Maria Lopez",
+  "players": [
+    {
+      "id": "01a28b23-9197-706b-911b-09dd2b7842d5",
+      "name": "Ava Lopez",
+      "notLinked": false
+    },
+    {
+      "id": "01a28b23-91a2-705f-948c-abcf433841c0",
+      "name": "Ruby Lopez",
+      "notLinked": false
+    }
+  ],
+  "badge": {
+    "text": "On the app",
+    "tone": "success"
+  },
+  "reach": "On the app, notifications off, so replies are emailed too",
+  "invite": null,
+  "inviteUrl": null,
+  "upcoming": [
+    {
+      "key": "game-01a28b23-91c0-704c-bec1-ebbdcc60d5ff",
+      "type": "game",
+      "id": "01a28b23-91c0-704c-bec1-ebbdcc60d5ff",
+      "title": "vs Canyon Comets",
+      "date": "2026-12-25",
+      "time": "09:00",
+      "answers": [
+        {
+          "playerId": "01a28b23-9197-706b-911b-09dd2b7842d5",
+          "text": "Ava: No answer",
+          "tone": "neutral"
+        },
+        {
+          "playerId": "01a28b23-91a2-705f-948c-abcf433841c0",
+          "text": "Ruby: No answer",
+          "tone": "neutral"
+        }
+      ]
+    }
+  ],
+  "announcements": [
+    {
+      "id": "01a28b23-91e4-7025-998e-6284a9bf4c49",
+      "subject": "Winter Kickoff Cup: schedule and what to bring",
+      "createdAt": "2026-12-01 18:00:00",
+      "badge": {
+        "text": "Got it",
+        "tone": "success"
+      }
+    }
+  ],
+  "notes": {
+    "email": "maria.lopez@example.com",
+    "count": 2
+  },
+  "words": {
+    "family": "Family",
+    "upcoming": "Next two weeks",
+    "noUpcoming": "Nothing on the schedule.",
+    "noAnnouncements": "None sent to this family yet."
+  }
+}

@@ -5,21 +5,15 @@ import { Form, Link, data, redirect, useNavigation } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
 import { db, players } from "~/db";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { FamilyGuestFields, readGuestFields } from "~/components/GuestFields";
-import { defaultGuestUntil, parseGuestForm } from "~/utils/guests";
+import { defaultGuestUntil } from "~/utils/guests";
 import { todayISO } from "~/utils/dates";
-import {
-  deleteFamily,
-  getHousehold,
-  saveHousehold,
-  setGuardianRole,
-  type GuardianInput,
-  type HouseholdGuardian,
-} from "~/utils/family-admin.server";
+import { getHousehold, type HouseholdGuardian } from "~/utils/family-admin.server";
+import { deleteHousehold, saveFamilyHousehold, type HouseholdGuardianInput } from "~/utils/families.server";
+import { roleHint } from "~/utils/families-json";
 import { normalizeEmail } from "~/utils/invites.server";
-import { inviteFamily } from "~/utils/parent-invites.server";
-import { STAFF_ROLES, parseStaffRole, staffRoleLabel } from "~/utils/team-roles";
+import { STAFF_ROLES, staffRoleLabel } from "~/utils/team-roles";
 import { familyStatusBadge } from "~/components/FamilyContext";
 import { StaffBadge } from "~/components/StaffBadge";
 import { Alert, Badge, Button, Card, Page, PageHeader, buttonClass, cx, hintClass, inputClass, labelClass } from "~/components/ui";
@@ -68,121 +62,48 @@ export async function action({ request, params }: Route.ActionArgs) {
   const back = teamPath(team, "families");
 
   if (text("_action") === "delete") {
-    for (const email of formData.getAll("householdEmail")) await deleteFamily(teamId, String(email));
+    await deleteHousehold(teamId, formData.getAll("householdEmail").map(String));
     return redirect(back);
   }
 
   const count = Math.min(parseInt(text("count")) || 0, 20);
-  const input: (GuardianInput & { role: string })[] = [];
+  const guardians: HouseholdGuardianInput[] = [];
   for (let i = 0; i < count; i++) {
-    input.push({
+    guardians.push({
       originalEmail: text(`g${i}.originalEmail`) || null,
       name: text(`g${i}.name`),
       email: text(`g${i}.email`),
       phone: text(`g${i}.phone`),
       remove: formData.get(`g${i}.remove`) === "1",
-      role: text(`g${i}.role`),
+      role: text(`g${i}.role`) || null,
     });
   }
+  // The guest choice of each player the form showed one for (FamilyGuestFields)
+  const guests = parseIds(formData.getAll("guestShown")).map((playerId) => ({ playerId, ...readGuestFields(formData, playerId) }));
 
-  // Roles are checked against the household as it was before saving
-  const firstEmail = input.find((g) => g.originalEmail)?.originalEmail;
-  const before = firstEmail ? await getHousehold(teamId, firstEmail, team.coachId) : null;
+  const result = await saveFamilyHousehold({
+    request,
+    team,
+    actor: user,
+    isOwner: myRole === "owner",
+    guardians,
+    playerIds: parseIds(formData.getAll("playerId")),
+    guests,
+    invite: text("_action") === "saveInvite",
+  });
+  if ("error" in result) return data({ error: result.error }, { status: result.status });
 
-  const playerIds = parseIds(formData.getAll("playerId"));
-  const guests = await readGuests(formData, teamId, playerIds);
-  if ("error" in guests) return data({ error: guests.error }, { status: 400 });
-
-  const result = await saveHousehold({ teamId, guardians: input, playerIds });
-  if (!result.ok) return data({ error: result.error }, { status: 400 });
-  // Before any invite below, which takes its expiry from the last day
-  for (const g of guests.changes) await db.update(players).set({ guestUntil: g.guestUntil }).where(eq(players.id, g.id));
-
-  // Only the owner gives or takes away staff roles
-  const notes: string[] = [];
-  // Coach invites count toward "Save and invite": they're how that parent joins
-  let sent = 0;
-  let linkOnly = 0;
-  if (myRole === "owner") {
-    for (const g of input) {
-      // Removed parents' coach invites were cancelled with their contacts
-      if (g.remove) continue;
-      const was = before?.guardians.find((b) => g.originalEmail && b.email === normalizeEmail(g.originalEmail));
-      if (g.role !== "parent" && !parseStaffRole(g.role)) continue;
-      const email = normalizeEmail(g.email);
-      const change = await setGuardianRole({
-        request,
-        team,
-        guardian: {
-          email,
-          name: g.name,
-          userId: was?.userId ?? null,
-          staffRole: was?.staffRole ?? null,
-          // A new email cancelled the old address's coach invite
-          staffInvite: was && was.email === email ? was.staffInvite : null,
-        },
-        role: parseStaffRole(g.role),
-        owner: user,
-      });
-      if (change) notes.push(change.note);
-      if (change?.invite === "sent") sent++;
-      if (change?.invite === "link-only") linkOnly++;
-    }
-  }
-
-  // "Save and invite": invite every parent who hasn't had a working invite yet,
-  // then show the results on the Families list
-  if (text("_action") === "saveInvite") {
-    for (const g of input) {
-      if (g.remove) continue;
-      const email = normalizeEmail(g.email);
-      const was = before?.guardians.find((b) => g.originalEmail && b.email === normalizeEmail(g.originalEmail));
-      const fresh =
-        !was ||
-        was.email !== email ||
-        was.status === "not-invited" ||
-        was.status === "expired" ||
-        // Their coach invite was just cancelled, so they join as a parent instead
-        (myRole === "owner" && !!was.staffInvite && g.role === "parent");
-      // A parent just invited as a coach joins through that invite instead
-      const coachInvite = myRole === "owner" && !was?.userId && parseStaffRole(g.role);
-      if (!fresh || coachInvite) continue;
-      const outcome = await inviteFamily({ request, teamId, email, invitedBy: user });
-      if (outcome.result === "sent") sent++;
-      if (outcome.result === "link-only") linkOnly++;
-    }
-    return redirect(`${back}?invited=${sent}&linkOnly=${linkOnly}`);
-  }
+  // "Save and invite" shows the results on the Families list
+  if (result.invited) return redirect(`${back}?invited=${result.invited.sent}&linkOnly=${result.invited.linkOnly}`);
 
   // Stay on the page so the coach sees what happened to each role, unless
   // the address this page was opened with is gone
-  if (notes.length) {
+  if (result.roleNotes.length) {
     const opened = normalizeEmail(new URL(request.url).searchParams.get("email") ?? "");
-    const kept = input.filter((g) => !g.remove).map((g) => normalizeEmail(g.email));
-    if (kept.includes(opened)) return data({ roleChanged: notes.join(" ") });
-    return redirect(`${back}/edit?email=${encodeURIComponent(kept[0])}`);
+    if (result.emails.includes(opened)) return data({ roleChanged: result.roleNotes.join(" ") });
+    return redirect(`${back}/edit?email=${encodeURIComponent(result.emails[0])}`);
   }
   return redirect(back);
-}
-
-// The guest choices for the players picked for this family (FamilyGuestFields),
-// checked like the player form's, and only the ones that change
-async function readGuests(formData: FormData, teamId: string, playerIds: string[]) {
-  const picked = new Set(playerIds);
-  const shown = parseIds(formData.getAll("guestShown")).filter((id) => picked.has(id));
-  if (shown.length === 0) return { changes: [] };
-  const current = await db
-    .select({ id: players.id, name: players.name, guestUntil: players.guestUntil })
-    .from(players)
-    .where(and(eq(players.teamId, teamId), inArray(players.id, shown)));
-  const today = todayISO();
-  const changes: { id: string; guestUntil: string | null }[] = [];
-  for (const p of current) {
-    const parsed = parseGuestForm(readGuestFields(formData, p.id), today, p.guestUntil);
-    if ("error" in parsed) return { error: `${p.name}: ${parsed.error}` };
-    if (parsed.guestUntil !== p.guestUntil) changes.push({ id: p.id, guestUntil: parsed.guestUntil });
-  }
-  return { changes };
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -440,17 +361,3 @@ function GuardianCard({
   );
 }
 
-function roleHint(g: HouseholdGuardian | null, onApp: boolean, role: string, current: string) {
-  if (g?.isTeamOwner) return "You own this team, so you're always on the staff.";
-  const label = role === "parent" ? null : staffRoleLabel(role as (typeof STAFF_ROLES)[number]).toLowerCase();
-  if (role === current) {
-    if (!label) return "Parents see their kids' schedule, messages and the team feed. Staff also get the coach view.";
-    if (g?.userId) return `Has the coach view as ${label}, and is still a parent to these players.`;
-    return `Invited to join the staff as ${label}. They'll be linked to these players when they accept.`;
-  }
-  if (!label) {
-    return g?.userId ? "Saving takes away their coach access. They stay a parent." : "Saving cancels their coach invite.";
-  }
-  if (onApp && g?.userId) return `Saving gives them the coach view as ${label}.`;
-  return `Saving emails them an invite to join the staff as ${label}. Accepting it also links them to these players.`;
-}

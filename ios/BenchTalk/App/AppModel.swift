@@ -27,6 +27,9 @@ final class AppModel {
     private(set) var tokenExpires: Date?
     /// A newer version is out, but this one still works.
     var updateAvailable: Bool { config?.client.status == .updateAvailable }
+    /// A conversation to open on the coach Messages tab, from another tab (a family's Message button).
+    /// CoachHome switches to Messages and the Messages tab opens it, then sets this back to nil.
+    var coachThreadToOpen: String?
 
     let api: APIClient
     /// Push on this phone (account.push)
