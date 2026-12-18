@@ -13,6 +13,14 @@ export type Release = {
 export const releases: Release[] = [
   {
     date: "2026-12-18",
+    title: "Reports about coaches go to BenchTalk",
+    summary: "When someone reports a coach, assistant coach or team manager, BenchTalk reviews it rather than the team's staff.",
+    changes: [
+      { kind: "improved", text: "Coaches: a report about anyone on your team's staff now shows on Reports without Remove or Dismiss, and BenchTalk reviews it, so staff never judge each other's reports. Before, only a report about yourself worked this way." },
+    ],
+  },
+  {
+    date: "2026-12-18",
     title: "Privacy, terms and support",
     summary: "BenchTalk's privacy policy, terms of use, support page and child safety standards are published, linked from the bottom of the home page.",
     changes: [
