@@ -370,7 +370,7 @@ struct APIClient: Sendable {
 
     /// Emails families: never retried by the app.
     func inviteFamilies(_ teamId: String, _ body: InviteBody) async throws(APIFailure) -> InvitesSent {
-        try await send("teams/\(teamId)/families/invite", method: "POST", body: body, signedIn: true)
+        try await send("teams/\(teamId)/families/invite", method: "POST", body: body, signedIn: true, timeout: 120)
     }
 
     /// The owner only: a staff role, or "parent"
@@ -392,7 +392,7 @@ struct APIClient: Sendable {
 
     /// With `invite`, emails families: never retried by the app.
     func saveHousehold(_ teamId: String, _ body: FamilyHouseholdBody) async throws(APIFailure) -> HouseholdSaved {
-        try await send("teams/\(teamId)/families/household", method: "POST", body: body, signedIn: true)
+        try await send("teams/\(teamId)/families/household", method: "POST", body: body, signedIn: true, timeout: 120)
     }
 
     func removeHousehold(_ teamId: String, email: String) async throws(APIFailure) {

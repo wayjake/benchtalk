@@ -45,6 +45,12 @@ final class CoachFamiliesUITests: BenchTalkUITestCase {
         XCTAssertTrue(appears(lopez, timeout: 15))
         XCTAssertTrue(appears(app.buttons["role-maria.lopez@example.com"]), "The owner can give a parent on the app a team role")
         snapshot("94 Families")
+        // A pending invite: Resend and its link to share
+        let resend = app.buttons["invite-johan.l@example.com"]
+        XCTAssertTrue(scrollTo(resend))
+        XCTAssertTrue(app.descendants(matching: .any)["shareInvite-johan.l@example.com"].exists)
+        snapshot("94b Pending invite")
+        for _ in 0..<10 where !lopez.isHittable { app.swipeDown() }
 
         lopez.tap()
         let summary = app.descendants(matching: .any)["familySummary"]
@@ -57,6 +63,40 @@ final class CoachFamiliesUITests: BenchTalkUITestCase {
         app.buttons["messageFamily"].tap()
         XCTAssertTrue(appears(app.descendants(matching: .any)["composer"], timeout: 15))
         XCTAssertTrue(app.tabBars.buttons["Messages"].isSelected)
+    }
+
+    @MainActor func testANewGuestsFamilyFromTheRoster() {
+        signIn("coach@demo.benchtalk.app", family: false)
+        openTeamRow("teamRoster")
+        let add = app.buttons["addPlayer"]
+        XCTAssertTrue(appears(add, timeout: 15))
+        add.tap()
+        type("Test Guest", into: app.textFields["playerName"])
+        let guest = app.switches["playerGuest"]
+        XCTAssertTrue(scrollTo(guest))
+        guest.switches.firstMatch.tap()
+        app.buttons["savePlayer"].tap()
+
+        // A new youth guest: the Roster offers to add their family, here in the app
+        let addFamily = app.buttons["Add their family"]
+        XCTAssertTrue(appears(addFamily, timeout: 15))
+        addFamily.tap()
+        XCTAssertTrue(appears(app.textFields["guardianName-0"], timeout: 15))
+        let picked = app.buttons["familyPlayer-Test Guest"]
+        XCTAssertTrue(scrollTo(picked))
+        XCTAssertTrue(picked.isSelected, "Started from the new guest")
+        app.buttons["Cancel"].tap()
+
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'player-Test Guest'")).firstMatch
+        XCTAssertTrue(scrollTo(row))
+        row.tap()
+        let removePlayer = app.buttons["removePlayer"]
+        XCTAssertTrue(scrollTo(removePlayer))
+        removePlayer.tap()
+        let confirm = app.buttons.matching(identifier: "confirmRemovePlayer").firstMatch
+        XCTAssertTrue(appears(confirm))
+        confirm.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 15))
     }
 
     @MainActor func testAddEditAndRemoveAFamily() {

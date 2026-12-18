@@ -48,8 +48,8 @@ struct FamiliesView: View {
         .task { await load() }
         .refreshable { await load() }
         .sheet(item: $household) { target in
-            HouseholdFormSheet(team: team, target: target) { message in
-                banner = message
+            HouseholdFormSheet(team: team, target: target) { saved in
+                banner = saved?.message
                 Task { await load() }
             }
         }
@@ -195,15 +195,14 @@ struct FamiliesView: View {
             .accessibilityElement(children: .combine)
 
             if parent.invite != nil || parent.inviteUrl != nil || parent.role != nil {
-                HStack(spacing: 8) {
+                FlowRow(spacing: 8) {
                     if let invite = parent.invite {
                         Button {
                             Task { await self.invite(.one(parent.email), busyKey: parent.email) }
                         } label: {
                             if inviting == parent.email { ProgressView() } else { Text(invite.label) }
                         }
-                        .buttonStyle(invite.primary ? AnyButtonStyle(.btPrimary) : AnyButtonStyle(.btRaised))
-                        .controlSize(.small)
+                        .buttonStyle(PillButtonStyle(primary: invite.primary))
                         .disabled(inviting != nil)
                         .accessibilityIdentifier("invite-\(parent.email)")
                     }
@@ -211,8 +210,7 @@ struct FamiliesView: View {
                         ShareLink(item: url) {
                             Label("Share link", systemImage: "square.and.arrow.up")
                         }
-                        .buttonStyle(.btRaised)
-                        .controlSize(.small)
+                        .buttonStyle(PillButtonStyle())
                         .accessibilityIdentifier("shareInvite-\(parent.email)")
                     }
                     if let role = parent.role {
@@ -225,8 +223,7 @@ struct FamiliesView: View {
                         } label: {
                             Label("Team role: \(role.choices.first { $0.value == role.current }?.label ?? role.current)", systemImage: "person.badge.key")
                         }
-                        .buttonStyle(.btRaised)
-                        .controlSize(.small)
+                        .buttonStyle(PillButtonStyle())
                         .accessibilityIdentifier("role-\(parent.email)")
                     }
                 }
@@ -251,8 +248,7 @@ struct FamiliesView: View {
                         } label: {
                             Label(kid.name, systemImage: "plus")
                         }
-                        .buttonStyle(.btRaised)
-                        .controlSize(.small)
+                        .buttonStyle(PillButtonStyle())
                         .accessibilityIdentifier("addFamilyFor-\(kid.name)")
                     }
                 }
@@ -307,7 +303,8 @@ struct FamiliesView: View {
 /// announcements, with Message, Invite, Edit and the coaches' notes.
 struct FamilyDetailView: View {
     let team: StaffTeam
-    let email: String
+    /// Any parent's email in the household; follows the household if Edit changes it
+    @State private var email: String
     /// Something changed (an invite, a save): the list reloads
     let changed: () -> Void
     @Environment(AppModel.self) private var app
@@ -319,6 +316,12 @@ struct FamilyDetailView: View {
     @State private var working = false
     @State private var editing: HouseholdTarget?
     @State private var editingPlayer: PlayerFormTarget?
+
+    init(team: StaffTeam, email: String, changed: @escaping () -> Void) {
+        self.team = team
+        _email = State(initialValue: email)
+        self.changed = changed
+    }
 
     var body: some View {
         Group {
@@ -338,8 +341,10 @@ struct FamilyDetailView: View {
         .task { await load() }
         .refreshable { await load() }
         .sheet(item: $editing) { target in
-            HouseholdFormSheet(team: team, target: target) { message in
-                banner = message
+            HouseholdFormSheet(team: team, target: target) { saved in
+                // Removed: load() finds nothing and goes back to the list
+                if let saved, !saved.emails.contains(email), let first = saved.emails.first { email = first }
+                banner = saved?.message
                 changed()
                 Task { await load() }
             }
@@ -548,5 +553,23 @@ struct FamilyDetailView: View {
         } catch {
             actionError = error.message
         }
+    }
+}
+
+/// A small action on a parent's line: a pill, still 44pt tall to tap.
+private struct PillButtonStyle: ButtonStyle {
+    var primary = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.btLabel)
+            .foregroundStyle(primary ? Palette.onPrimary : Palette.primaryInk)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(primary ? Palette.primary : Palette.primarySoft, in: .capsule)
+            .padding(.vertical, 4)
+            .contentShape(.rect)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
     }
 }

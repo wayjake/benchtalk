@@ -17,8 +17,8 @@ struct HouseholdTarget: Identifiable, Hashable {
 struct HouseholdFormSheet: View {
     let team: StaffTeam
     let target: HouseholdTarget
-    /// Saved or removed: what to tell the coach, if anything
-    let changed: (String?) -> Void
+    /// Saved (what was saved) or removed (nil)
+    let changed: (HouseholdSaved?) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var form: HouseholdForm?
@@ -100,9 +100,20 @@ struct HouseholdFormSheet: View {
     }
 
     private func fields(_ form: HouseholdForm) -> some View {
+        ScrollViewReader { proxy in
+            formFields(form)
+                // Save and invite and Remove family are at the bottom: show a refusal where it's written
+                .onChange(of: error) { _, now in
+                    if now != nil { withAnimation { proxy.scrollTo("familyError", anchor: .top) } }
+                }
+        }
+    }
+
+    private func formFields(_ form: HouseholdForm) -> some View {
         Form {
             if let error {
                 Section { ErrorBanner(message: error).listRowInsets(EdgeInsets()) }
+                    .id("familyError")
                     .accessibilityIdentifier("familyError")
             }
             Section {
@@ -362,7 +373,7 @@ struct HouseholdFormSheet: View {
         do {
             // Save and invite emails families: never retried by itself
             let saved = try await app.call { () async throws(APIFailure) -> HouseholdSaved in try await app.api.saveHousehold(team.id, payload) }
-            changed(saved.message)
+            changed(saved)
             dismiss()
         } catch {
             self.error = error.message
