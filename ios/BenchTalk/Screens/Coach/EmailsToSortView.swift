@@ -61,23 +61,7 @@ struct EmailsToSortView: View {
     private func card(_ email: EmailsToSort.Email, list: EmailsToSort) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(email.from).font(.btBodyStrong).foregroundStyle(Palette.ink).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(MessageFormat.messageTime(email.receivedAt)).font(.btCaption).foregroundStyle(Palette.subtle)
-                    }
-                    Text([email.fromEmail, email.subject].compactMap { $0 }.joined(separator: " · "))
-                        .font(.btSmall)
-                        .foregroundStyle(Palette.muted)
-                        .lineLimit(2)
-                }
-                if !email.verified || email.autoReply {
-                    HStack(spacing: 6) {
-                        if !email.verified { Chip(text: "Sender not verified", tone: .warning, systemImage: "exclamationmark.shield") }
-                        if email.autoReply { Chip(text: "Auto-reply") }
-                    }
-                }
+                heading(email)
                 if !email.preview.isEmpty {
                     Text(email.preview)
                         .font(.btSmall)
@@ -116,6 +100,27 @@ struct EmailsToSortView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("emailToSort")
+    }
+
+    /// Who it's from and when, its address and subject, and why to be careful
+    @ViewBuilder private func heading(_ email: EmailsToSort.Email) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(email.from).font(.btBodyStrong).foregroundStyle(Palette.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                Text(MessageFormat.messageTime(email.receivedAt)).font(.btCaption).foregroundStyle(Palette.subtle)
+            }
+            Text([email.fromEmail, email.subject].compactMap { $0 }.joined(separator: " · "))
+                .font(.btSmall)
+                .foregroundStyle(Palette.muted)
+                .lineLimit(2)
+        }
+        if !email.verified || email.autoReply {
+            HStack(spacing: 6) {
+                if !email.verified { Chip(text: "Sender not verified", tone: .warning, systemImage: "exclamationmark.shield") }
+                if email.autoReply { Chip(text: "Auto-reply") }
+            }
+        }
     }
 
     private func familyPicker(_ email: EmailsToSort.Email, list: EmailsToSort) -> some View {

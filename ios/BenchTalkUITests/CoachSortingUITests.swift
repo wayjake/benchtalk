@@ -19,7 +19,15 @@ final class CoachSortingUITests: BenchTalkUITestCase {
         XCTAssertTrue(toSort.exists, "The seed has two emails to sort")
         XCTAssertTrue(toSort.label.contains("2"), toSort.label)
         toSort.tap()
+        moveJohansEmail()
+        notesInTheThread()
+        ignoreTheAutoReply()
+        notesFromTheTracker()
+    }
 
+    /// Newest first: Johan from work, then the clinic's out-of-office. Moved to
+    /// Emma's family, it opens in Sam's thread with them.
+    @MainActor private func moveJohansEmail() {
         // Newest first: Johan from work, then the clinic's out-of-office
         let cards = app.otherElements.matching(identifier: "emailToSort")
         XCTAssertTrue(appears(cards.firstMatch, timeout: 15))
@@ -39,7 +47,9 @@ final class CoachSortingUITests: BenchTalkUITestCase {
         move.tap()
         let fever = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Emma has a fever'")).firstMatch
         XCTAssertTrue(appears(fever, timeout: 15), "The email is in the thread now")
+    }
 
+    @MainActor private func notesInTheThread() {
         // Notes on Emma's family, from the thread: none yet; add one, then delete it
         let notesButton = app.buttons["familyNotes"]
         XCTAssertTrue(appears(notesButton))
@@ -60,19 +70,24 @@ final class CoachSortingUITests: BenchTalkUITestCase {
         delete.tap()
         XCTAssertTrue(appears(app.staticTexts["Nothing yet. Families never see these."], timeout: 15))
         app.buttons["notesDone"].tap()
+    }
 
+    @MainActor private func ignoreTheAutoReply() {
+        let cards = app.otherElements.matching(identifier: "emailToSort")
         // Back to the list: ignore the auto-reply, and nothing's left
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let ignore = app.buttons.matching(identifier: "ignoreEmail").firstMatch
         XCTAssertTrue(appears(ignore, timeout: 15))
         XCTAssertEqual(cards.count, 1)
         ignore.tap()
-        XCTAssertTrue(appears(app.otherElements["nothingToSort"], timeout: 15) || appears(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Nothing to sort'")).firstMatch))
+        XCTAssertTrue(appears(app.staticTexts["nothingToSort"], timeout: 15))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Emails to sort"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(appears(app.segmentedControls["messagesSegment"]))
         XCTAssertTrue(app.buttons["emailsToSort"].waitForNonExistence(timeout: 15), "Sorted, so the row goes")
+    }
 
+    @MainActor private func notesFromTheTracker() {
         // The Lopez family's notes from the announcement tracker: Dana's and Sam's
         app.segmentedControls["messagesSegment"].buttons["Announcements"].tap()
         let cup = app.buttons.matching(NSPredicate(format: "identifier == 'announcement' AND label BEGINSWITH 'Winter Kickoff Cup'")).firstMatch
