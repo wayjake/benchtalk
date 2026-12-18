@@ -21,8 +21,9 @@ nonisolated struct TeamReports: Decodable, Sendable, Equatable {
         /// The reporter's own words
         let details: String?
         let createdAt: Date
-        /// False: it's about you, so BenchTalk reviews it
+        /// False: it's about someone on the staff, so BenchTalk reviews it (`reviewNote` says so)
         let canResolve: Bool
+        let reviewNote: String?
         let canRemove: Bool
         let removeLabel: String
         let dismissLabel: String
@@ -41,7 +42,6 @@ nonisolated struct TeamReports: Decodable, Sendable, Equatable {
         let intro: String
         let emptyTitle: String
         let empty: String
-        let aboutYou: String
         let handled: String
         let removeConfirm: String
     }

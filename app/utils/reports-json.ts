@@ -18,8 +18,23 @@ export type ReportRow = {
   reporterName: string;
   status: "open" | "removed" | "dismissed";
   createdAt: string;
-  canResolve: boolean;
+  /** It's about the staff member looking */
+  aboutViewer: boolean;
+  /** It's about someone on the team's staff (the viewer included): only BenchTalk acts on it */
+  aboutStaff: boolean;
 };
+
+/** Staff can act on a report unless it's about one of them (decided 2026-12-18) */
+export function canResolveReport(r: Pick<ReportRow, "aboutStaff">) {
+  return !r.aboutStaff;
+}
+
+/** Why there are no buttons: null when staff can act on it */
+export function reviewNote(r: Pick<ReportRow, "aboutViewer" | "aboutStaff">) {
+  if (r.aboutViewer) return "This report is about you, so BenchTalk reviews it.";
+  if (r.aboutStaff) return "This report is about someone on the team's staff, so BenchTalk reviews it.";
+  return null;
+}
 
 /** What was reported: "Message by Jordan Kim", "Post" (author gone), or "About Jordan Kim" for a person */
 export function reportSubject(r: Pick<ReportRow, "kind" | "authorName">) {
@@ -28,6 +43,7 @@ export function reportSubject(r: Pick<ReportRow, "kind" | "authorName">) {
 }
 
 export function reportJson(r: ReportRow) {
+  const canResolve = canResolveReport(r);
   return {
     id: r.id,
     kind: r.kind,
@@ -40,10 +56,11 @@ export function reportJson(r: ReportRow) {
     excerpt: r.excerpt,
     details: r.details,
     createdAt: r.createdAt,
-    /** False when it's about this staff member: show `words.aboutYou` instead of the buttons */
-    canResolve: r.canResolve,
+    /** False when it's about someone on the staff: show `reviewNote` instead of the buttons */
+    canResolve,
+    reviewNote: reviewNote(r),
     /** Remove takes the message, post or comment down for everyone; a person can't be removed */
-    canRemove: r.canResolve && r.kind !== "user",
+    canRemove: canResolve && r.kind !== "user",
     removeLabel: "Remove it",
     dismissLabel: r.kind === "user" ? "Mark handled" : "Dismiss",
   };
@@ -73,7 +90,6 @@ export function reportsJson(rows: ReportRow[]) {
       intro: "Messages, posts and people someone on the team reported. Remove what breaks the rules; it's gone for everyone.",
       emptyTitle: "Nothing to look at",
       empty: "When someone reports a message, post or comment, it shows up here and staff get a notification.",
-      aboutYou: "This report is about you, so BenchTalk reviews it.",
       handled: "Handled",
       removeConfirm: "Remove it for everyone? This can't be undone.",
     },

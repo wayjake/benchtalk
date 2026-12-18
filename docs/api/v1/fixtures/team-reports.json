@@ -1,7 +1,7 @@
 {
   "open": [
     {
-      "id": "01a28aa1-53fa-7017-bf79-d53a718d0c98",
+      "id": "01a28aad-8fa0-7072-971d-e6c8c69f7293",
       "kind": "message",
       "reason": "harassment",
       "reasonLabel": "Bullying or harassment",
@@ -11,12 +11,13 @@
       "details": "Third message like this since Thanksgiving.",
       "createdAt": "2026-12-05 13:20:00",
       "canResolve": true,
+      "reviewNote": null,
       "canRemove": true,
       "removeLabel": "Remove it",
       "dismissLabel": "Dismiss"
     },
     {
-      "id": "01a28aa1-53fa-7016-868f-51d6ca8fe447",
+      "id": "01a28aad-8fa0-7071-800c-5f36b12b6419",
       "kind": "user",
       "reason": "harassment",
       "reasonLabel": "Bullying or harassment",
@@ -26,6 +27,7 @@
       "details": "He's messaged me three times about the playing time. Please ask him to stop.",
       "createdAt": "2026-12-04 20:00:00",
       "canResolve": true,
+      "reviewNote": null,
       "canRemove": false,
       "removeLabel": "Remove it",
       "dismissLabel": "Mark handled"
@@ -33,7 +35,7 @@
   ],
   "handled": [
     {
-      "id": "01a28aa1-53fa-7015-92f9-d9850b4e82db",
+      "id": "01a28aad-8fa0-7070-8557-4f1893767dc8",
       "kind": "message",
       "line": "Message by Sami Haddad: Something else",
       "status": "dismissed",
@@ -44,7 +46,6 @@
     "intro": "Messages, posts and people someone on the team reported. Remove what breaks the rules; it's gone for everyone.",
     "emptyTitle": "Nothing to look at",
     "empty": "When someone reports a message, post or comment, it shows up here and staff get a notification.",
-    "aboutYou": "This report is about you, so BenchTalk reviews it.",
     "handled": "Handled",
     "removeConfirm": "Remove it for everyone? This can't be undone."
   }

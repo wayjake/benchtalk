@@ -3,8 +3,8 @@ import SwiftUI
 /// What people on the team reported, as the web's Reports page
 /// (messages.reports): Remove it takes the message, post or comment down for
 /// everyone (asked first), Dismiss or Mark handled closes the report. A report
-/// about you has no buttons: BenchTalk reviews it. The server says which
-/// buttons each report has and what they're called.
+/// about anyone on the staff has no buttons: BenchTalk reviews it. The server
+/// says which buttons each report has and what they're called.
 struct ReportsView: View {
     let teamId: String
     @Environment(AppModel.self) private var app
@@ -61,7 +61,7 @@ struct ReportsView: View {
                     .accessibilityIdentifier("noReports")
                 }
                 ForEach(reports.open) { report in
-                    card(report, words: reports.words)
+                    card(report)
                 }
                 if !reports.handled.isEmpty {
                     handled(reports)
@@ -74,7 +74,7 @@ struct ReportsView: View {
         .refreshable { await load() }
     }
 
-    private func card(_ report: TeamReports.Report, words: TeamReports.Words) -> some View {
+    private func card(_ report: TeamReports.Report) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 Chip(text: report.reasonLabel, tone: report.urgent ? .danger : .warning, systemImage: report.urgent ? "exclamationmark.triangle" : "flag")
@@ -98,8 +98,8 @@ struct ReportsView: View {
                 }
                 if report.canResolve {
                     actions(report)
-                } else {
-                    Text(words.aboutYou).font(.btSmall).foregroundStyle(Palette.muted)
+                } else if let note = report.reviewNote {
+                    Text(note).font(.btSmall).foregroundStyle(Palette.muted)
                 }
             }
             .padding(20)

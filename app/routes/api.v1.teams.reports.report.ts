@@ -9,8 +9,8 @@ import { reportsJson } from "~/utils/reports-json";
 // As the web's Remove it and Dismiss (resolveReport): Remove takes a message,
 // post or comment down for everyone (a person can't be removed, so it's taken
 // as Mark handled); either closes every open report on the same thing. 404 for
-// a report that isn't on this team, 403 for one about the viewer (BenchTalk
-// reviews those), 409 when someone already closed it (show the message, reload).
+// a report that isn't on this team, 403 for one about anyone on the staff
+// (BenchTalk reviews those), 409 when someone already closed it (show the message, reload).
 const Body = z.object({ action: z.enum(["remove", "dismiss"]) });
 
 export const loader = postOnly("teams.reports.report");
@@ -24,7 +24,7 @@ export const action = apiRoute("teams.reports.report", async ({ request, params,
   if (!reportId) return apiError(404, "not_found", "That report isn't on this team");
   const result = await resolveReport(team.id, reportId, user.id, b.action);
   if (result === "missing") return apiError(404, "not_found", "That report isn't on this team");
-  if (result === "yours") return apiError(403, "forbidden", "This report is about you, so BenchTalk reviews it");
+  if (result === "staff") return apiError(403, "forbidden", "This report is about someone on the team's staff, so BenchTalk reviews it");
   if (result === "closed") return apiError(409, "conflict", "That report is already closed");
   return Response.json(reportsJson(await listReports(team.id, user.id)));
 });

@@ -5,15 +5,15 @@ import { Badge, Button, Card, EmptyState, Page, PageHeader } from "~/components/
 import { getUser } from "~/utils/auth.server";
 import { formatMessageTime } from "~/utils/dates";
 import { REPORT_REASON_LABELS } from "~/utils/moderation";
-import { handledLabel, reportSubject } from "~/utils/reports-json";
+import { canResolveReport, handledLabel, reportSubject, reviewNote } from "~/utils/reports-json";
 import { listReports, resolveReport } from "~/utils/moderation.server";
 import { parseId } from "~/utils/ids";
 import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
 
 // Staff only: what people on the team reported (App Review 1.2 and Google Play
 // ask for "timely responses"). Remove takes the message, post or comment down
-// for everyone; Dismiss closes the report. A report about a staff member is
-// listed but only BenchTalk acts on it (it's emailed to REPORTS_EMAIL).
+// for everyone; Dismiss closes the report. A report about anyone on the staff
+// is listed but only BenchTalk acts on it (it's emailed to REPORTS_EMAIL).
 
 export function meta() {
   return [{ title: "Reports - BenchTalk" }];
@@ -36,7 +36,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (!reportId || (intent !== "remove" && intent !== "dismiss")) return data({ error: "Unknown action" }, { status: 400 });
   const result = await resolveReport(teamId, reportId, user.id, intent);
   if (result === "done") return data({ ok: true });
-  if (result === "yours") return data({ error: "This report is about you, so BenchTalk reviews it." }, { status: 403 });
+  if (result === "staff") return data({ error: "This report is about someone on the team's staff, so BenchTalk reviews it." }, { status: 403 });
   return data({ error: "That report is already closed." }, { status: 409 });
 }
 
@@ -68,7 +68,7 @@ export default function TeamReports({ loaderData }: Route.ComponentProps) {
             </div>
             {r.excerpt && <p className="mt-3 rounded-lg bg-canvas p-3 text-sm">{r.excerpt}</p>}
             {r.details && <p className="mt-2 text-sm text-muted">“{r.details}”</p>}
-            {r.canResolve ? (
+            {canResolveReport(r) ? (
               <Form method="post" className="mt-4 flex flex-wrap gap-2">
                 <input type="hidden" name="reportId" value={r.id} />
                 {r.kind !== "user" && (
@@ -81,7 +81,7 @@ export default function TeamReports({ loaderData }: Route.ComponentProps) {
                 </Button>
               </Form>
             ) : (
-              <p className="mt-3 text-sm text-muted">This report is about you, so BenchTalk reviews it.</p>
+              <p className="mt-3 text-sm text-muted">{reviewNote(r)}</p>
             )}
           </Card>
         ))}
