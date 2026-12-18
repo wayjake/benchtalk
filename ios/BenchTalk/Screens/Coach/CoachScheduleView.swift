@@ -3,7 +3,9 @@ import SwiftUI
 /// The coach Schedule (screen coach-02-schedule), as the web's Schedule shows
 /// it: games and practices from today on with who's coming, their jobs and
 /// expenses, tournaments above their games, and past games. An event opens its
-/// page (StaffEventView); adding and editing are on the web for now.
+/// page (StaffEventView), a tournament its page (TournamentView), and the Add
+/// menu adds games, practices and tournaments (schedule.staff; on the web when
+/// that's switched off).
 struct CoachScheduleView: View {
     let me: Me
     let team: StaffTeam
@@ -14,7 +16,12 @@ struct CoachScheduleView: View {
     @State private var loadError: String?
     @State private var loading = false
     @State private var showPast = false
-    @State private var path: [StaffEventRoute] = []
+    @State private var path = NavigationPath()
+    @State private var addingGame: GameFormTarget?
+    @State private var addingPractice = false
+    @State private var addingTournament = false
+
+    private var native: Bool { app.isOn(.scheduleStaff) }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,6 +31,24 @@ struct CoachScheduleView: View {
                 .navigationDestination(for: StaffEventRoute.self) { route in
                     StaffEventView(team: team, route: route) { Task { await load() } }
                 }
+                .navigationDestination(for: TournamentRoute.self) { route in
+                    TournamentView(team: team, route: route) { Task { await load() } }
+                }
+        }
+        .sheet(item: $addingGame) { target in
+            GameFormSheet(team: team, target: target) { id in
+                Task { await load() }
+                path.append(StaffEventRoute(type: .game, id: id, title: "Game"))
+            }
+        }
+        .sheet(isPresented: $addingPractice) {
+            PracticeFormSheet(team: team, practiceId: nil) { Task { await load() } }
+        }
+        .sheet(isPresented: $addingTournament) {
+            TournamentFormSheet(team: team, page: nil) { id, _ in
+                Task { await load() }
+                path.append(TournamentRoute(id: id, name: "Tournament"))
+            }
         }
         .task { await load() }
         .onChange(of: scenePhase) { _, now in
@@ -49,7 +74,15 @@ struct CoachScheduleView: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("scheduleEvent")
                         case .tournament(let tournament):
-                            StaffTournamentRow(tournament: tournament, url: app.webURL(tournament.webPath))
+                            if native {
+                                NavigationLink(value: TournamentRoute(id: tournament.id, name: tournament.name)) {
+                                    StaffTournamentRow(tournament: tournament, url: nil, native: true)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("scheduleTournament")
+                            } else {
+                                StaffTournamentRow(tournament: tournament, url: app.webURL(tournament.webPath))
+                            }
                         }
                     }
                     if !schedule.past.isEmpty { past(schedule.past) }
@@ -81,9 +114,18 @@ struct CoachScheduleView: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Menu {
-                webItem("Add a game", "soccerball", paths.addGame)
-                webItem("Add a practice", "figure.run", paths.addPractice)
-                webItem("Add a tournament", "trophy", paths.addTournament)
+                if native {
+                    Button { addingGame = GameFormTarget(gameId: nil) } label: { Label("Add a game", systemImage: "soccerball") }
+                        .accessibilityIdentifier("addGame")
+                    Button { addingPractice = true } label: { Label("Add a practice", systemImage: "figure.run") }
+                        .accessibilityIdentifier("addPractice")
+                    Button { addingTournament = true } label: { Label("Add a tournament", systemImage: "trophy") }
+                        .accessibilityIdentifier("addTournament")
+                } else {
+                    webItem("Add a game", "soccerball", paths.addGame)
+                    webItem("Add a practice", "figure.run", paths.addPractice)
+                    webItem("Add a tournament", "trophy", paths.addTournament)
+                }
                 Divider()
                 webItem(team.kind == .adult ? "Jobs by player" : "Jobs by family", "hand.raised", paths.jobsByFamily)
             } label: {
@@ -93,7 +135,7 @@ struct CoachScheduleView: View {
                     .frame(minHeight: 44)
                     .glassEffect(.regular.interactive(), in: .capsule)
             }
-            .accessibilityHint("Adding opens on the web")
+            .accessibilityHint(native ? "Add a game, practice or tournament" : "Adding opens on the web")
             .accessibilityIdentifier("scheduleAdd")
         }
         .padding(.horizontal, 4)
@@ -115,7 +157,10 @@ struct CoachScheduleView: View {
                      ? "Schedule a game to start planning lineups, or add your practices."
                      : "Everything scheduled is in the past.")
                     .font(.btBody).foregroundStyle(Palette.muted)
-                if let path = schedule.webPaths.addGame, let url = app.webURL(path) {
+                if native {
+                    Button { addingGame = GameFormTarget(gameId: nil) } label: { Label("Add a game", systemImage: "plus") }
+                        .buttonStyle(.btRaised)
+                } else if let path = schedule.webPaths.addGame, let url = app.webURL(path) {
                     Link(destination: url) { Label("Add a game", systemImage: "safari") }
                         .buttonStyle(.btRaised)
                 }
@@ -258,10 +303,11 @@ struct StaffEventRow: View {
     }
 }
 
-/// A tournament above its games; its page is on the web for now.
+/// A tournament above its games: opens its page, or the web's when schedule.staff is off.
 private struct StaffTournamentRow: View {
     let tournament: TeamSchedule.Tournament
     let url: URL?
+    var native = false
 
     var body: some View {
         let row = HStack(alignment: .top, spacing: 12) {
@@ -273,10 +319,11 @@ private struct StaffTournamentRow: View {
                     .font(.btSmall).foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "safari").font(.footnote).foregroundStyle(Palette.subtle).padding(.top, 4)
+            Image(systemName: native ? "chevron.right" : "safari").font(.footnote).foregroundStyle(Palette.subtle).padding(.top, 4)
         }
         .padding(16)
         .raised(Palette.surface, in: .rect(cornerRadius: 20))
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
 
         if let url {

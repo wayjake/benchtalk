@@ -4,7 +4,9 @@ import SwiftUI
 /// shows it: the event's jobs (add, edit, put someone on, take them off,
 /// remind, ask for volunteers) and who's coming, with answering for a family
 /// and Remind for who hasn't answered. Every change answers with the page as
-/// it is now (docs/api/v1/README.md), so the screen redraws from that.
+/// it is now (docs/api/v1/README.md), so the screen redraws from that. Edit
+/// opens the game or practice form (schedule.staff), where a practice can also
+/// be cancelled, restored or deleted.
 struct StaffEventView: View {
     let team: StaffTeam
     let route: StaffEventRoute
@@ -20,6 +22,8 @@ struct StaffEventView: View {
     @State private var deleting: StaffEvent.Job?
     @State private var removing: (job: StaffEvent.Job, holder: StaffEvent.Job.Holder)?
     @State private var reminding = false
+    @State private var editingEvent = false
+    @Environment(\.dismiss) private var dismiss
 
     private var adult: Bool { team.kind == .adult }
 
@@ -29,6 +33,24 @@ struct StaffEventView: View {
             .navigationTitle(page?.event.title ?? route.title)
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
+            .toolbar {
+                if page != nil, app.isOn(.scheduleStaff) {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Edit") { editingEvent = true }
+                            .accessibilityIdentifier("editEvent")
+                    }
+                }
+            }
+            .sheet(isPresented: $editingEvent) {
+                if route.type == .game {
+                    GameFormSheet(team: team, target: GameFormTarget(gameId: route.id)) { _ in edited() }
+                } else {
+                    PracticeFormSheet(team: team, practiceId: route.id, saved: edited) {
+                        changed()
+                        dismiss()
+                    }
+                }
+            }
             .sheet(item: $editing) { editor in
                 JobFormSheet(editor: editor, adult: adult) { fields in
                     await save(fields, editing: editor.job)
@@ -330,6 +352,14 @@ struct StaffEventView: View {
         } catch {
             actionError = error.message
         }
+    }
+
+    /// The game or practice was saved, cancelled or restored
+    private func edited() {
+        notice = nil
+        actionError = nil
+        changed()
+        Task { await load() }
     }
 
     /// The job form's Save: nil when it worked, otherwise what to show in the form

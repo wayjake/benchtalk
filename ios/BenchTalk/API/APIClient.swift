@@ -238,6 +238,66 @@ struct APIClient: Sendable {
         try await send(eventPath(teamId, type, eventId) + "/remind", method: "POST", body: body, signedIn: true)
     }
 
+    // MARK: Adding and editing the schedule (schedule.staff)
+
+    /// `tournament`: start in it, on its first day
+    func newGameForm(_ teamId: String, tournament: String? = nil) async throws(APIFailure) -> GameForm {
+        try await send("teams/\(teamId)/games/new", query: tournament.map { [URLQueryItem(name: "tournament", value: $0)] } ?? [], signedIn: true)
+    }
+
+    func createGame(_ teamId: String, _ body: GameBody) async throws(APIFailure) -> Created {
+        try await send("teams/\(teamId)/games", method: "POST", body: body, signedIn: true)
+    }
+
+    func gameForm(_ teamId: String, _ gameId: String) async throws(APIFailure) -> GameForm {
+        try await send("teams/\(teamId)/games/\(gameId)", signedIn: true)
+    }
+
+    func updateGame(_ teamId: String, _ gameId: String, _ body: GameBody) async throws(APIFailure) -> GameForm {
+        try await send("teams/\(teamId)/games/\(gameId)", method: "PATCH", body: body, signedIn: true)
+    }
+
+    func newPracticeForm(_ teamId: String) async throws(APIFailure) -> PracticeForm {
+        try await send("teams/\(teamId)/practices/new", signedIn: true)
+    }
+
+    func createPractices(_ teamId: String, _ body: NewPracticeBody) async throws(APIFailure) -> PracticesCreated {
+        try await send("teams/\(teamId)/practices", method: "POST", body: body, signedIn: true)
+    }
+
+    func practiceForm(_ teamId: String, _ practiceId: String) async throws(APIFailure) -> PracticeForm {
+        try await send("teams/\(teamId)/practices/\(practiceId)", signedIn: true)
+    }
+
+    func updatePractice(_ teamId: String, _ practiceId: String, _ body: PracticeBody) async throws(APIFailure) -> PracticeForm {
+        try await send("teams/\(teamId)/practices/\(practiceId)", method: "PATCH", body: body, signedIn: true)
+    }
+
+    func setPracticeStatus(_ teamId: String, _ practiceId: String, _ body: PracticeStatusBody) async throws(APIFailure) -> PracticeForm {
+        try await send("teams/\(teamId)/practices/\(practiceId)/status", method: "POST", body: body, signedIn: true)
+    }
+
+    /// `andLater`: the later practices in its series too
+    func deletePractice(_ teamId: String, _ practiceId: String, andLater: Bool) async throws(APIFailure) -> PracticesDeleted {
+        try await send("teams/\(teamId)/practices/\(practiceId)", method: "DELETE", query: andLater ? [URLQueryItem(name: "andLater", value: "1")] : [], signedIn: true)
+    }
+
+    func createTournament(_ teamId: String, _ body: TournamentBody) async throws(APIFailure) -> Created {
+        try await send("teams/\(teamId)/tournaments", method: "POST", body: body, signedIn: true)
+    }
+
+    func tournament(_ teamId: String, _ tournamentId: String) async throws(APIFailure) -> TournamentPage {
+        try await send("teams/\(teamId)/tournaments/\(tournamentId)", signedIn: true)
+    }
+
+    func updateTournament(_ teamId: String, _ tournamentId: String, _ body: TournamentBody) async throws(APIFailure) -> TournamentPage {
+        try await send("teams/\(teamId)/tournaments/\(tournamentId)", method: "PATCH", body: body, signedIn: true)
+    }
+
+    func deleteTournament(_ teamId: String, _ tournamentId: String) async throws(APIFailure) -> Deleted {
+        try await send("teams/\(teamId)/tournaments/\(tournamentId)", method: "DELETE", signedIn: true)
+    }
+
     // MARK: The coach's Messages (messages.staff)
 
     func teamConversations(_ teamId: String) async throws(APIFailure) -> StaffConversationList {
