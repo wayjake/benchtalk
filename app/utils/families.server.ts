@@ -16,7 +16,7 @@ import {
 import { normalizeEmail } from "~/utils/invites.server";
 import { parseStaffRole, staffRoleLabel } from "~/utils/team-roles";
 import { defaultGuestUntil, parseGuestForm } from "~/utils/guests";
-import { familiesJson, familyDetailJson, householdFormJson, inviteAction } from "~/utils/families-json";
+import { familiesJson, familyDetailJson, householdFormJson, inviteAction, inviteSummary, needsInvite } from "~/utils/families-json";
 import { familyKey } from "~/utils/groups.server";
 import { findFamily, getFamilyContext } from "~/utils/family-context.server";
 import { isEmailConfigured } from "~/utils/email.server";
@@ -35,10 +35,8 @@ export type FamilyRow = Family & {
   account: { userId: string; staffRole: ReturnType<typeof parseStaffRole>; isOwner: boolean } | null;
 };
 
-// Families still waiting for a first (or fresh) invite. A parent invited as
-// staff gets their coach invite again, which only the owner can send.
-export const needsInvite = (f: Family, isOwner: boolean) =>
-  (f.status === "not-invited" || f.status === "expired") && (!f.staffInvite || isOwner);
+// needsInvite and inviteSummary are pure (families-json.ts): the web page uses them in the browser too
+export { inviteSummary, needsInvite };
 
 /** Every family on the team with their account and staff role, and the players no one can be invited for yet */
 export async function familiesView(request: Request, team: Team, isOwner: boolean) {
@@ -112,17 +110,6 @@ export async function inviteFamilies({
 }
 
 /** What a batch of invites did, in a sentence */
-export function inviteSummary(outcomes: { result: InviteOutcome["result"]; linkedCount?: number }[]) {
-  const sent = outcomes.filter((o) => o.result === "sent").length;
-  const linkOnly = outcomes.filter((o) => o.result === "link-only").length;
-  const linked = outcomes.filter((o) => o.result === "linked");
-  const parts: string[] = [];
-  if (sent) parts.push(`Emailed ${sent} ${sent === 1 ? "invite" : "invites"}.`);
-  if (linkOnly) parts.push(`${linkOnly} ${linkOnly === 1 ? "invite is" : "invites are"} ready: copy the link${linkOnly === 1 ? "" : "s"} below and send ${linkOnly === 1 ? "it" : "them"} yourself.`);
-  if (linked.length) parts.push(`Linked ${linked.reduce((n, o) => n + (o.linkedCount ?? 0), 0)} more ${linked.length === 1 ? "player" : "players"} to families already on the app.`);
-  return parts.join(" ") || "Nothing to do.";
-}
-
 /** The owner gives a family already on the app a staff role, or (`"parent"`) takes it away */
 export async function setFamilyRole({
   team,

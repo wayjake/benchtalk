@@ -10,6 +10,23 @@ import { groupHouseholds, householdOnApp } from "./households.ts";
 export type FamilyStatus = "joined" | "invited" | "expired" | "not-invited";
 export type Tone = "success" | "primary" | "warning" | "danger" | "neutral";
 
+// Families still waiting for a first (or fresh) invite. A parent invited as
+// staff gets their coach invite again, which only the owner can send.
+export const needsInvite = (f: { status: FamilyStatus; staffInvite: unknown }, isOwner: boolean) =>
+  (f.status === "not-invited" || f.status === "expired") && (!f.staffInvite || isOwner);
+
+/** What an invite (one family, or Invite all) did, in the web's words */
+export function inviteSummary(outcomes: { result: "sent" | "link-only" | "linked" | "no-players"; linkedCount?: number }[]) {
+  const sent = outcomes.filter((o) => o.result === "sent").length;
+  const linkOnly = outcomes.filter((o) => o.result === "link-only").length;
+  const linked = outcomes.filter((o) => o.result === "linked");
+  const parts: string[] = [];
+  if (sent) parts.push(`Emailed ${sent} ${sent === 1 ? "invite" : "invites"}.`);
+  if (linkOnly) parts.push(`${linkOnly} ${linkOnly === 1 ? "invite is" : "invites are"} ready: copy the link${linkOnly === 1 ? "" : "s"} below and send ${linkOnly === 1 ? "it" : "them"} yourself.`);
+  if (linked.length) parts.push(`Linked ${linked.reduce((n, o) => n + (o.linkedCount ?? 0), 0)} more ${linked.length === 1 ? "player" : "players"} to families already on the app.`);
+  return parts.join(" ") || "Nothing to do.";
+}
+
 export type FamilyRowInput = {
   email: string;
   parentNames: string[];
