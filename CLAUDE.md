@@ -95,6 +95,7 @@ npm run typecheck        # TypeScript + route type generation
 npm test                 # Unit tests (node --test app/**/*.test.ts), also run on every PR
 # iOS app: cd ios && xcodegen, then xcodebuild (ios/README.md). DerivedData outside ~/Work.
 # Android app: cd android && ./gradlew :app:testDebugUnitTest (android/README.md). The dev server ignores android/ and ios/.
+# A new fixture in docs/api/v1/fixtures/ fails Android CI until it's added to notModelledYet in android/.../ContractTest.kt.
 
 # Database (Local)
 npm run db:generate      # Create migration files (then apply the SQL to data/dev.db with sqlite3; see Migrations below)
