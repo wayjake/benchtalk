@@ -304,6 +304,28 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/conversations", signedIn: true)
     }
 
+    // MARK: Emails to sort and family notes (messages.email-sorting)
+
+    func emailsToSort(_ teamId: String) async throws(APIFailure) -> EmailsToSort {
+        try await send("teams/\(teamId)/emails-to-sort", signedIn: true)
+    }
+
+    func sortEmail(_ teamId: String, _ emailId: String, _ body: SortEmailBody) async throws(APIFailure) -> EmailSorted {
+        try await send("teams/\(teamId)/emails-to-sort/\(emailId)", method: "POST", body: body, signedIn: true)
+    }
+
+    func familyNotes(_ teamId: String, family: String) async throws(APIFailure) -> FamilyNotes {
+        try await send("teams/\(teamId)/family-notes", query: [URLQueryItem(name: "family", value: family)], signedIn: true)
+    }
+
+    func addFamilyNote(_ teamId: String, _ note: NewFamilyNote) async throws(APIFailure) -> FamilyNotes {
+        try await send("teams/\(teamId)/family-notes", method: "POST", body: note, signedIn: true)
+    }
+
+    func deleteFamilyNote(_ teamId: String, _ noteId: String, family: String) async throws(APIFailure) -> FamilyNotes {
+        try await send("teams/\(teamId)/family-notes/\(noteId)", method: "DELETE", query: [URLQueryItem(name: "family", value: family)], signedIn: true)
+    }
+
     func channelForm(_ teamId: String) async throws(APIFailure) -> ChannelForm {
         try await send("teams/\(teamId)/channels", signedIn: true)
     }

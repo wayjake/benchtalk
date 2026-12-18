@@ -3,14 +3,12 @@ import { useEffect, useRef } from "react";
 import { Form, Link, data, redirect, useNavigation, useSearchParams } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import { listFamilies } from "~/utils/parent-invites.server";
 import { pickerOptions, startConversation } from "~/utils/groups.server";
 import { archivedChannels } from "~/utils/channels.server";
 import { NewMessageForm } from "~/components/PeoplePicker";
-import { familyLabel } from "~/utils/announcements.server";
 import { teamKindOf, teamWords } from "~/utils/team-words";
-import { teamKindById } from "~/utils/team-access.server";
-import { assignUnmatched, dismissUnmatched, listUnmatched } from "~/utils/inbound-email.server";
+import { listUnmatched } from "~/utils/inbound-email.server";
+import { ignoreEmail, sortEmail, sortableFamilies } from "~/utils/emails-to-sort.server";
 import { formatMessageTime } from "~/utils/dates";
 import { stripQuotedReply } from "~/utils/email-reply";
 import { Badge, Button, Card, CardHeader, EmptyState, buttonClass, inputClass } from "~/components/ui";
@@ -31,7 +29,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const teamKind = teamKindOf(team.kind);
 
   // Every family with an email, for sorting stray emails into
-  const families = (await listFamilies(request, teamId)).map((f) => ({ email: f.email, label: familyLabel(f, teamKind) }));
+  const families = await sortableFamilies(teamId, teamKind);
   // New message: other staff and every family, on the app or not
   const people = await pickerOptions(teamId, user.id);
 
@@ -62,16 +60,13 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 
   if (intent === "assign") {
-    const email = String(formData.get("familyEmail") ?? "").toLowerCase();
-    const family = (await listFamilies(null, teamId)).find((f) => f.email === email);
-    if (!family) return data({ error: `That ${teamWords(await teamKindById(teamId)).family} isn't on this team` }, { status: 400 });
-    const conversation = await assignUnmatched(user, teamId, parseId(formData.get("inboundId")), family.email);
-    if (!conversation) return data({ error: "That email is already sorted" }, { status: 404 });
-    return redirect(teamPath(params.teamCode, `messages/${conversation.id}`));
+    const sorted = await sortEmail(user, teamId, parseId(formData.get("inboundId")), String(formData.get("familyEmail") ?? ""));
+    if ("error" in sorted) return data({ error: sorted.error }, { status: sorted.status });
+    return redirect(teamPath(params.teamCode, `messages/${sorted.conversationId}`));
   }
 
   if (intent === "dismiss") {
-    await dismissUnmatched(user, teamId, parseId(formData.get("inboundId")));
+    await ignoreEmail(user, teamId, parseId(formData.get("inboundId")));
     return data({ ok: true });
   }
 

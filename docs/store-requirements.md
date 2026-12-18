@@ -10,7 +10,7 @@ Before a submission, `storeBlockers("ios")` (or `"android"`) in `app/utils/featu
 
 1. **Account deletion inside the app**, plus a web page for Google. Server done; apps to build.
 2. **Report, block and a filter** wherever people post (chat, feed, comments), and **terms accepted before posting**. Server done; apps to build.
-3. **A privacy policy URL, and a support URL with real contact details.** Drafts in `docs/legal/` wait for your review. Neither store accepts an app without them.
+3. **A privacy policy URL, and a support URL with real contact details.** Published 2026-12-18 at `/privacy` and `/support` (with `/terms` and `/child-safety`). Neither store accepts an app without them.
 4. **Review sign-ins that use a password and never expire.** Reviewers can't receive the emailed code. Needs accounts on production.
 5. **Android targets API 36**, and a new personal Play account must first run a **closed test: 12 testers for 14 days in a row**.
 
@@ -20,16 +20,16 @@ Before a submission, `storeBlockers("ios")` (or `"android"`) in `app/utils/featu
 |---|---|---|
 | Delete the account and its personal data, including shared photos, videos and posts. Not deactivation. | Apple 5.1.1(v) and [Offering account deletion](https://developer.apple.com/support/offering-account-deletion-in-your-app/); [Google Play: account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) | **Done.** `utils/account-delete.server.ts`: the account is scrubbed in place (the row stays for messages and the ledger), feed posts and their files go, owned teams pass to the next coach or are archived. API `GET/POST /api/v1/account/delete`. |
 | A web page to delete the account without the app, naming the app as on the listing | Google answer/13327111 | **Done.** `/delete-account` (sign in, type DELETE). Also linked from Account settings on the web. |
-| Say what's kept and why (money records) | Apple support page; Google answer/10144311 | **Done** on `/delete-account`. The privacy policy draft says it too. |
-| Report content and people, with timely responses | Apple 1.2; [Google Play UGC](https://support.google.com/googleplay/android-developer/answer/9876937) | **Done.** `POST /api/v1/reports`. Staff get a push and a Reports page (`/dashboard/team/<code>/reports`); BenchTalk gets an email at `REPORTS_EMAIL`. A report about a staff member is left to BenchTalk. |
+| Say what's kept and why (money records) | Apple support page; Google answer/10144311 | **Done** on `/delete-account`. The privacy policy says it too. |
+| Report content and people, with timely responses | Apple 1.2; [Google Play UGC](https://support.google.com/googleplay/android-developer/answer/9876937) | **Done.** `POST /api/v1/reports`. Staff get a push and a Reports page (`/dashboard/team/<code>/reports`); BenchTalk gets an email at `REPORTS_EMAIL` (support@benchtalk.app on production, set 2026-12-18). A report about a staff member is left to BenchTalk. |
 | Block abusive users | Apple 1.2; Google UGC ("in-app functionality for blocking users" for one-on-one features) | **Done.** `GET/POST /api/v1/blocks`. Hides their messages, posts and comments from the blocker and stops their pushes; no new private thread or group across a block. |
 | Filter objectionable material before it's posted | Apple 1.2 | **Done.** `isObjectionable` in `utils/moderation.ts` refuses slurs and sexually explicit words in messages, captions and comments. Ordinary swearing passes. |
 | Terms accepted before anyone posts | Google UGC ("accept the app's terms of use… before users can create or upload UGC") | **Done** on the server: `terms` in `/me`, `POST /api/v1/terms`. Needs `/terms` published (Jake). |
-| Privacy policy: public HTML, no sign-in, not a PDF, covering what's collected, who it's shared with, retention and deletion | Apple 5.1.1(i); Google answer/10144311 | **Jake.** Draft: `docs/legal/privacy.md`. Publish at `/privacy` once approved. |
-| Support page with contact details (address, email, phone where local law requires) | Apple 1.5 and the App Store Connect Support URL field | **Jake.** Draft: `docs/legal/support.md`, missing your contact details. |
+| Privacy policy: public HTML, no sign-in, not a PDF, covering what's collected, who it's shared with, retention and deletion | Apple 5.1.1(i); Google answer/10144311 | **Done** 2026-12-18: `/privacy` (`app/routes/privacy.tsx`). |
+| Support page with contact details (address, email, phone where local law requires) | Apple 1.5 and the App Store Connect Support URL field | **Done** 2026-12-18: `/support`, with the company's email and postal address (no phone). |
 | Push isn't required, and doesn't carry sensitive content | Apple 4.5.4 | Push is optional everywhere. Message text appears in chat pushes: consider a "hide previews" setting before launch. |
 | Review accounts on production, password sign-in, never expiring, with data to see | Apple 2.1(a) and the App Review sign-in field; Google "App access" | **Jake.** Needs a yes to write to production: a coach and a parent on a demo team. |
-| Links the apps show | Both stores (privacy policy inside the app) | **Done.** `/api/v1/config` returns `links` (privacy, terms, support, deleteAccount). They 404 until the legal pages are published. |
+| Links the apps show | Both stores (privacy policy inside the app) | **Done.** `/api/v1/config` returns `links` (privacy, terms, support, deleteAccount). |
 
 ## iOS app
 

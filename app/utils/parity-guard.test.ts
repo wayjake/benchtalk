@@ -24,6 +24,10 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/clubs.tsx": "marketing: clubs lead form",
   "routes/public.game.tsx": ["lineups.share-link"],
   "routes/delete-account.tsx": ["account.delete"],
+  "routes/privacy.tsx": ["account.legal"],
+  "routes/terms.tsx": ["account.legal"],
+  "routes/support.tsx": ["account.legal"],
+  "routes/child-safety.tsx": ["account.legal"],
   "routes/guest-ended.tsx": "an end page for families whose guest access ran out",
 
   // Links from email, no sign-in
@@ -94,6 +98,10 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.teams.home.ts": ["schedule.overview"],
   "routes/api.v1.teams.schedule.ts": ["schedule.staff"],
   "routes/api.v1.teams.conversations.ts": ["messages.staff", "messages.groups", "messages.channels"],
+  "routes/api.v1.teams.emails-to-sort.ts": ["messages.email-sorting"],
+  "routes/api.v1.teams.emails-to-sort.email.ts": ["messages.email-sorting"],
+  "routes/api.v1.teams.family-notes.ts": ["messages.email-sorting"],
+  "routes/api.v1.teams.family-notes.note.ts": ["messages.email-sorting"],
   "routes/api.v1.teams.channels.ts": ["messages.channels"],
   "routes/api.v1.teams.announcements.ts": ["announcements.tracker", "announcements.compose"],
   "routes/api.v1.teams.announcements.new.ts": ["announcements.compose"],

@@ -5,7 +5,7 @@ import SwiftUI
 /// and their groups. Threads are the family side's ThreadView, which shows the
 /// staff parts (Email, Mark unread) from what the server says. Staff make
 /// channels here (NewChannelView) and change them from a channel's About sheet;
-/// archived ones are listed last. Sorting stray emails is on the web for now.
+/// archived ones are listed last. Stray emails are sorted in EmailsToSortView.
 /// Announcements is the second segment, as on the web (CoachAnnouncementsView).
 struct CoachMessagesView: View {
     let me: Me
@@ -48,6 +48,9 @@ struct CoachMessagesView: View {
                     ThreadView(conversationId: id, scope: .replies(rootId: rootId), path: $path)
                 case .announcement(let id):
                     AnnouncementTrackerView(teamId: team.id, id: id, path: $path)
+                case .emailsToSort:
+                    EmailsToSortView(teamId: team.id, path: $path)
+                        .onDisappear { Task { await model?.load() } }
                 }
             }
             .sheet(isPresented: $makingChannel) {
@@ -130,7 +133,15 @@ struct CoachMessagesView: View {
 
     @ViewBuilder
     private func conversations(_ model: MessagesModel) -> some View {
-        if model.emailsToSort > 0, let url = model.webPaths?.messages.flatMap(app.webURL) {
+        if model.emailsToSort > 0, app.isOn(.messagesEmailSorting) {
+            Button {
+                path.append(.emailsToSort)
+            } label: {
+                NoticeRow(systemImage: "tray.full", text: Self.toSort(model.emailsToSort), action: "Sort them", external: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("emailsToSort")
+        } else if model.emailsToSort > 0, let url = model.webPaths?.messages.flatMap(app.webURL) {
             Link(destination: url) {
                 NoticeRow(systemImage: "tray.full", text: Self.toSort(model.emailsToSort), action: "Sort on the web")
             }
@@ -268,6 +279,8 @@ private struct NoticeRow: View {
     let systemImage: String
     let text: String
     let action: String
+    /// Opens the web (an arrow out) rather than a screen here (a chevron)
+    var external = true
 
     var body: some View {
         HStack(spacing: 12) {
@@ -277,7 +290,7 @@ private struct NoticeRow: View {
                 Text(action).font(.btSmall).foregroundStyle(Palette.primary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "arrow.up.right").foregroundStyle(Palette.subtle)
+            Image(systemName: external ? "arrow.up.right" : "chevron.right").foregroundStyle(Palette.subtle)
         }
         .padding(16)
         .background(Palette.warningSoft, in: .rect(cornerRadius: 16))

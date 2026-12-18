@@ -4,8 +4,8 @@ import SwiftUI
 // An announcement's tracker, as the web's: how many did what was asked, the
 // filters, each family's row, and for the sender Remind and Send again. A row
 // opens the family's card: what happened to the email, their reply, Mark done,
-// and their thread (yours, or the team chat's replies). Family notes stay on
-// the web.
+// their thread (yours, or the team chat's replies) and the coaches' notes on
+// them (FamilyNotesView).
 
 @Observable
 final class TrackerModel {
@@ -392,6 +392,7 @@ private struct RecipientCard: View {
     let model: TrackerModel
     let open: (MessagesRoute) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
     @State private var error: String?
 
     var body: some View {
@@ -411,6 +412,16 @@ private struct RecipientCard: View {
                     }
                 }
                 replySection
+                if app.isOn(.messagesEmailSorting) {
+                    Section {
+                        NavigationLink {
+                            FamilyNotesView(teamId: model.teamId, family: recipient.email)
+                        } label: {
+                            Label("Notes · coaches only", systemImage: "note.text")
+                        }
+                        .accessibilityIdentifier("recipientNotes")
+                    }
+                }
                 Section("The email") {
                     ForEach(recipient.timeline, id: \.label) { step in
                         Label("\(step.label) \(MessageFormat.messageTime(step.time))", systemImage: step.problem ? "exclamationmark.triangle" : "checkmark")

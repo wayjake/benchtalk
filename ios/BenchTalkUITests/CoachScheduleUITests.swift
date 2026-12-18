@@ -13,7 +13,7 @@ final class CoachScheduleUITests: BenchTalkUITestCase {
 
         let game = app.buttons.matching(NSPredicate(format: "identifier == 'scheduleEvent' AND label CONTAINS 'vs Canyon Comets'")).firstMatch
         XCTAssertTrue(appears(game, timeout: 15))
-        // The seed's cancelled practice on Dec 17 still shows, marked
+        // The seed's cancelled practice (always the day after the rolling game) still shows, marked
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'scheduleEvent' AND label CONTAINS 'Cancelled'")).firstMatch.exists)
         XCTAssertTrue(app.buttons["scheduleAdd"].exists)
         snapshot("73 Coach schedule")
