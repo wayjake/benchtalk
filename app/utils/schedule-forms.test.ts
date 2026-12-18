@@ -26,7 +26,7 @@ const game = {
   coachNotes: "Mia in goal",
 };
 const gameForm = (over: Record<string, unknown> = {}) => {
-  const b = { ...game, ...over };
+  const b: Record<string, unknown> = { ...game, ...over };
   return jsonForm({ opponent: b.opponent, gameDate: b.date, gameTime: b.time, homeAway: b.homeAway, field: b.field, familyNotes: b.familyNotes, notes: b.coachNotes, arriveMinutes: arriveField(b.arriveMinutes as number | null | undefined) });
 };
 
