@@ -1,23 +1,19 @@
 import { useTeamWords } from "~/hooks/useTeamWords";
-import { linkingContact } from "~/utils/access-filters.server";
-import { currentPlayer } from "~/utils/guests.server";
 import type { Route } from "./+types/team.families";
 import { useState } from "react";
 import { Form, Link, data, redirect, useNavigate, useNavigation } from "react-router";
 import { getUser } from "~/utils/auth.server";
-import { getStaffRoles, removeFromStaff, requireTeamAccess, requireTeamOwner, setStaffRole, teamIdFromCode } from "~/utils/team-access.server";
+import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
 import { StaffBadge } from "~/components/StaffBadge";
-import { STAFF_ROLES, parseStaffRole, staffRoleLabel } from "~/utils/team-roles";
-import { db, contacts, players } from "~/db";
-import { and, eq, isNotNull, notInArray, sql } from "drizzle-orm";
-import { inviteFamily, listFamilies, type Family } from "~/utils/parent-invites.server";
+import { STAFF_ROLES, staffRoleLabel } from "~/utils/team-roles";
+import { listFamilies } from "~/utils/parent-invites.server";
+import { familiesView, inviteFamilies, inviteSummary, needsInvite, setFamilyRole } from "~/utils/families.server";
 import { isEmailConfigured } from "~/utils/email.server";
 import { formatMessageTime, todayISO } from "~/utils/dates";
 import { familyCutoff, guestLabel } from "~/utils/guests";
 import { handleNoteAction } from "~/utils/announcements.server";
 import { getOrCreateFamilyConversation } from "~/utils/messages.server";
 import { findFamily, getFamilyContext } from "~/utils/family-context.server";
-import { sendCoachInvite, staffAccountFor } from "~/utils/family-admin.server";
 import { groupHouseholds, householdOnApp } from "~/utils/households";
 import { FamilyContext, familyStatusBadge as statusBadge } from "~/components/FamilyContext";
 import { Alert, Badge, Button, Card, EmptyState, Page, PageHeader, buttonClass, cx, inputClass } from "~/components/ui";
@@ -32,31 +28,8 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const teamId = await teamIdFromCode(params.teamCode);
   const { team, role } = await requireTeamAccess(teamId, user.id);
-  const staffRoles = await getStaffRoles(teamId);
-  const families = (await listFamilies(request, teamId)).map((f) => {
-    const account = staffAccount(f.userIds, staffRoles);
-    return {
-      ...f,
-      // A coach invite link is the owner's to share, like on Settings
-      inviteUrl: f.staffInvite && role !== "owner" ? null : f.inviteUrl,
-      account: account
-        ? { userId: account, staffRole: staffRoles.get(account) ?? null, isOwner: account === team.coachId }
-        : null,
-    };
-  });
-
-  // Players with no family email can't be invited until the coach adds one
-  const withEmail = await db
-    .selectDistinct({ id: contacts.playerId })
-    .from(contacts)
-    // Only contacts that can be invited: an email, and the kind's (an adult player's own)
-    .where(and(eq(contacts.teamId, teamId), isNotNull(contacts.playerId), sql`trim(${contacts.email}) <> ''`, linkingContact()));
-  const ids = withEmail.map((r) => r.id!).filter(Boolean);
-  const missing = await db
-    .select({ id: players.id, name: players.name })
-    .from(players)
-    .where(and(eq(players.teamId, teamId), currentPlayer(), ids.length ? notInArray(players.id, ids) : undefined))
-    .orderBy(players.name);
+  const isOwner = role === "owner";
+  const { families, missing } = await familiesView(request, team, isOwner);
 
   // The family panel, opened with ?family=<email>
   const selectedEmail = new URL(request.url).searchParams.get("family")?.toLowerCase() ?? null;
@@ -68,46 +41,23 @@ async function loaderBody({ request, params }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
   const invited = { sent: parseInt(search.get("invited") ?? "") || 0, linkOnly: parseInt(search.get("linkOnly") ?? "") || 0 };
 
-  return data({ team, me: user.id, families, households, missing, panel, invited, isOwner: role === "owner", emailConfigured: isEmailConfigured(), today: todayISO() });
+  return data({ team, me: user.id, families, households, missing, panel, invited, isOwner, emailConfigured: isEmailConfigured(), today: todayISO() });
 }
-
-const staffAccount = staffAccountFor;
-
-// Families still waiting for a first (or fresh) invite. A parent invited as
-// staff gets their coach invite again, which only the owner can send.
-const needsInvite = (f: Family, isOwner: boolean) =>
-  (f.status === "not-invited" || f.status === "expired") && (!f.staffInvite || isOwner);
-
-type InviteOutcome = { email: string; result: "sent" | "link-only" | "linked" | "no-players"; url?: string; linkedCount?: number };
 
 export const action = timedRoute("action.team.families", actionBody);
 
 async function actionBody({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
   const teamId = await teamIdFromCode(params.teamCode);
-  const { team: myTeam, role: myRole } = await requireTeamAccess(teamId, user.id);
+  const { team, role } = await requireTeamAccess(teamId, user.id);
+  const isOwner = role === "owner";
   const formData = await request.formData();
   const intent = formData.get("_action");
 
   if (intent === "setRole") {
-    const { team } = await requireTeamOwner(teamId, user.id);
-    const email = String(formData.get("email") ?? "");
-    const value = formData.get("role");
-    const staffRole = parseStaffRole(value);
-    if (!staffRole && value !== "parent") return data({ error: "Pick a role" }, { status: 400 });
-
-    const family = (await listFamilies(null, teamId)).find((f) => f.email === email);
-    const userId = family ? staffAccount(family.userIds, await getStaffRoles(teamId)) : null;
-    if (!family || !userId) return data({ error: "That family isn't on the app yet. Invite them first." }, { status: 400 });
-    const who = family.parentNames[0] ?? email;
-
-    if (!staffRole) {
-      if (userId === team.coachId) return data({ error: "You own this team, so you're always on the staff" }, { status: 400 });
-      await removeFromStaff(teamId, userId);
-      return data({ roleChanged: `${who} is a ${teamWords(team.kind).parent} only now, without coach access.` });
-    }
-    await setStaffRole(teamId, userId, staffRole, user.id);
-    return data({ roleChanged: `${who} is now ${staffRoleLabel(staffRole).toLowerCase()}. They'll find the coach view from the ${team.kind === "adult" ? "app" : "family app"}.` });
+    const result = await setFamilyRole({ team, owner: user, isOwner, email: String(formData.get("email") ?? ""), value: String(formData.get("role") ?? "") });
+    if ("error" in result) return data({ error: result.error }, { status: result.status });
+    return data(result);
   }
 
   const notes = await handleNoteAction(formData, teamId, user.id);
@@ -118,34 +68,19 @@ async function actionBody({ request, params }: Route.ActionArgs) {
     if (!family) return data({ error: "That family isn't on this team" }, { status: 400 });
     // Your own private thread with them
     const conversation = await getOrCreateFamilyConversation(teamId, family.email, family.userIds[0], user.id);
-    return redirect(teamPath(myTeam, `messages/${conversation.id}`));
+    return redirect(teamPath(team, `messages/${conversation.id}`));
   }
 
-  const isOwner = myRole === "owner";
-  const families = await listFamilies(request, teamId);
-  let emails: string[] = [];
-  if (intent === "invite") {
-    emails = [String(formData.get("email") ?? "")];
-  } else if (intent === "inviteAll") {
-    emails = families.filter((f) => needsInvite(f, isOwner)).map((f) => f.email);
-  } else {
-    return data({ error: "Unknown action" }, { status: 400 });
-  }
-
-  const outcomes: InviteOutcome[] = [];
-  for (const email of emails) {
-    const family = families.find((f) => f.email === email.trim().toLowerCase());
-    // Invited as staff: resend that invite rather than a parent invite on top
-    if (family?.staffInvite && family.status !== "joined") {
-      if (!isOwner) return data({ error: "Only the team owner can resend a coach invite." }, { status: 403 });
-      const result = await sendCoachInvite({ request, team: myTeam, email: family.email, role: family.staffInvite, owner: user });
-      if (result) outcomes.push({ email, result });
-      continue;
-    }
-    const outcome = await inviteFamily({ request, teamId, email, invitedBy: user });
-    outcomes.push({ email, ...outcome });
-  }
-  return data({ outcomes });
+  if (intent !== "invite" && intent !== "inviteAll") return data({ error: "Unknown action" }, { status: 400 });
+  const result = await inviteFamilies({
+    request,
+    team,
+    inviter: user,
+    isOwner,
+    which: intent === "inviteAll" ? "all" : { email: String(formData.get("email") ?? "") },
+  });
+  if ("error" in result) return data({ error: result.error }, { status: result.status });
+  return data(result);
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -465,16 +400,7 @@ function FamilyPanel({ panel, teamCode, me, onClose }: { panel: Panel; teamCode:
   );
 }
 
-function summarize(outcomes: InviteOutcome[]) {
-  const sent = outcomes.filter((o) => o.result === "sent").length;
-  const linkOnly = outcomes.filter((o) => o.result === "link-only").length;
-  const linked = outcomes.filter((o) => o.result === "linked");
-  const parts: string[] = [];
-  if (sent) parts.push(`Emailed ${sent} ${sent === 1 ? "invite" : "invites"}.`);
-  if (linkOnly) parts.push(`${linkOnly} ${linkOnly === 1 ? "invite is" : "invites are"} ready: copy the link${linkOnly === 1 ? "" : "s"} below and send ${linkOnly === 1 ? "it" : "them"} yourself.`);
-  if (linked.length) parts.push(`Linked ${linked.reduce((n, o) => n + (o.linkedCount ?? 0), 0)} more ${linked.length === 1 ? "player" : "players"} to families already on the app.`);
-  return parts.join(" ") || "Nothing to do.";
-}
+const summarize = inviteSummary;
 
 // "Guest until Sun, Nov 30" when every kid in the household is a guest
 function guestTag(kids: { guestUntil: string | null }[], today: string) {
