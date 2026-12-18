@@ -2,9 +2,8 @@ import type { Route } from "./+types/team.roster.player.edit";
 import { Form, Link, data, redirect } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { canAccessTeam } from "~/utils/team-access.server";
-import { db, teams, players, positions } from "~/db";
-import { eq, and, or } from "drizzle-orm";
-import { deletePlayerImage } from "~/utils/upload.server";
+import { db, teams } from "~/db";
+import { eq, and } from "drizzle-orm";
 import { ImageUploader } from "~/components/ImageUploader";
 import { useState } from "react";
 import { Alert, Button, Card, Page, PageHeader, buttonClass, hintClass, inputClass, labelClass } from "~/components/ui";
@@ -12,12 +11,13 @@ import { Lightbulb } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
-import { GuestFields, readGuestFields } from "~/components/GuestFields";
-import { defaultGuestUntil, guestStatus, parseGuestForm, shortDay } from "~/utils/guests";
+import { GuestFields } from "~/components/GuestFields";
+import { defaultGuestUntil, guestStatus, shortDay } from "~/utils/guests";
 import { addDays, formatGameDate, todayISO } from "~/utils/dates";
 import { AdultPlayerFields } from "~/components/AdultPlayerFields";
-import { parseAdultContacts, readAdultContactsForm, type AdultContactsField } from "~/utils/player-contacts";
-import { emailTakenError, getAdultContacts, saveAdultContacts } from "~/utils/player-contacts.server";
+import { adultField } from "~/utils/player-contacts";
+import { getAdultContacts } from "~/utils/player-contacts.server";
+import { endGuestNow, findRosterPlayer, playerInputFromForm, rosterPositions, savePlayer } from "~/utils/roster.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
@@ -35,37 +35,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     throw new Response("Team not found", { status: 404 });
   }
   
-  // Get player details
-  const [player] = await db
-    .select()
-    .from(players)
-    .where(and(eq(players.id, playerId), eq(players.teamId, teamId)))
-    .limit(1);
-  
+  const player = await findRosterPlayer(teamId, playerId);
   if (!player) {
     throw new Response("Player not found", { status: 404 });
   }
-  
-  // Get positions for this format
-  const availablePositions = await db
-    .select({
-      number: positions.number,
-      abbreviation: positions.abbreviation,
-      fullName: positions.fullName,
-      category: positions.category,
-    })
-    .from(positions)
-    .where(or(
-      eq(positions.format, 'all'),
-      eq(positions.format, team.format)
-    ))
-    .orderBy(positions.number);
-  
+
   const today = todayISO();
   return data({
     team,
     player,
-    positions: availablePositions,
+    positions: await rosterPositions(team.format),
     today,
     suggestedGuestUntil: defaultGuestUntil(today),
     // Adult teams edit the player's own email and emergency contact here
@@ -90,85 +69,19 @@ export async function action({ request, params }: Route.ActionArgs) {
     throw new Response("Team not found", { status: 404 });
   }
   
-  // Verify player exists and belongs to team
-  const [existingPlayer] = await db
-    .select()
-    .from(players)
-    .where(and(eq(players.id, playerId), eq(players.teamId, teamId)))
-    .limit(1);
-  
-  if (!existingPlayer) {
-    throw new Response("Player not found", { status: 404 });
-  }
-  
+  if (!(await findRosterPlayer(teamId, playerId))) throw new Response("Player not found", { status: 404 });
+
   // End a guest's time now: yesterday was their last day, so they're archived today
   if (formData.get("_action") === "endGuest") {
-    if (guestStatus(existingPlayer.guestUntil, todayISO()) !== "guest") return data({ error: "They aren't a current guest." }, { status: 400 });
-    await db.update(players).set({ guestUntil: addDays(todayISO(), -1) }).where(eq(players.id, playerId));
+    const ended = await endGuestNow(teamId, playerId);
+    if (ended !== "done") return data({ error: "They aren't a current guest." }, { status: 400 });
     return redirect(`${teamPath(params.teamCode)}/roster`);
   }
 
-  // Get form data
-  const name = formData.get("name") as string;
-  const jerseyNumberStr = formData.get("jerseyNumber") as string;
-  const jerseyNumber = jerseyNumberStr ? parseInt(jerseyNumberStr, 10) : null;
-  const description = formData.get("description") as string;
-  const preferredPositions = formData.getAll("positions") as string[];
-  const profilePictureUrl = formData.get("profilePictureUrl") as string;
-  const removeCurrentPicture = formData.get("removeCurrentPicture") === "true";
-  
-  // Basic validation
-  if (!name || name.trim().length === 0) {
-    return data(
-      { error: "Player name is required" },
-      { status: 400 }
-    );
-  }
-  const guest = parseGuestForm(readGuestFields(formData), todayISO(), existingPlayer.guestUntil);
-  if ("error" in guest) return data({ error: guest.error }, { status: 400 });
-
-  const contactsResult = team.kind === "adult" ? parseAdultContacts(readAdultContactsForm(formData)) : null;
-  if (contactsResult && "error" in contactsResult) return data({ error: contactsResult.error, field: contactsResult.field }, { status: 400 });
-  if (contactsResult) {
-    const taken = await emailTakenError(teamId, contactsResult.values.email, playerId);
-    if (taken) return data({ error: taken, field: "email" as const }, { status: 400 });
-  }
-  
   try {
-    let profilePicturePath = existingPlayer.profilePicture;
-    
-    // Handle profile picture removal
-    if (removeCurrentPicture && existingPlayer.profilePicture) {
-      // If it's a local file, delete it
-      if (existingPlayer.profilePicture.startsWith('/images/')) {
-        await deletePlayerImage(existingPlayer.profilePicture);
-      }
-      profilePicturePath = null;
-    }
-    
-    // Handle new profile picture URL from UploadThing
-    if (profilePictureUrl && !removeCurrentPicture) {
-      // If old picture is a local file, delete it
-      if (existingPlayer.profilePicture && existingPlayer.profilePicture.startsWith('/images/')) {
-        await deletePlayerImage(existingPlayer.profilePicture);
-      }
-      profilePicturePath = profilePictureUrl;
-    }
-    
-    // Update player
-    await db.update(players)
-      .set({
-        name: name.trim(),
-        jerseyNumber: jerseyNumber,
-        description: description?.trim() || null,
-        preferredPositions: preferredPositions.length > 0 ? JSON.stringify(preferredPositions) : null,
-        profilePicture: profilePicturePath,
-        guestUntil: guest.guestUntil,
-      })
-      .where(eq(players.id, playerId));
-    // A new email moves sign-in to it at once: access is read from the contact
-    if (contactsResult) await saveAdultContacts(teamId, playerId, name.trim(), contactsResult.values);
-
+    const result = await savePlayer(team, playerId, playerInputFromForm(formData, team.kind === "adult"));
+    if ("missing" in result) return data({ error: "That player isn't on this team." }, { status: 404 });
+    if ("error" in result) return data({ error: result.error, field: result.field }, { status: 400 });
     return redirect(`${teamPath(params.teamCode)}/roster`);
   } catch (error) {
     console.error("Error updating player:", error);
@@ -188,7 +101,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function EditPlayer({ loaderData, actionData }: Route.ComponentProps) {
   const { team, player, positions, today, suggestedGuestUntil, adultContacts } = loaderData;
-  const invalid = (actionData as { field?: AdultContactsField } | undefined)?.field ?? null;
+  const invalid = adultField((actionData as { field?: string } | undefined)?.field);
   const status = guestStatus(player.guestUntil, today);
   const error = actionData?.error;
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);

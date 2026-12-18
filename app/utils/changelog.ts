@@ -13,6 +13,14 @@ export type Release = {
 export const releases: Release[] = [
   {
     date: "2026-12-18",
+    title: "Roster says why a player can't be removed",
+    summary: "When a player can't come off the roster, the Roster now tells you why instead of doing nothing.",
+    changes: [
+      { kind: "fixed", text: "Coaches: removing a player with money history or saved lineups now says so on the Roster, under their name. Before, nothing happened, and a player in saved lineups gave an error." },
+    ],
+  },
+  {
+    date: "2026-12-18",
     title: "Reports about coaches go to BenchTalk",
     summary: "When someone reports a coach, assistant coach or team manager, BenchTalk reviews it rather than the team's staff.",
     changes: [

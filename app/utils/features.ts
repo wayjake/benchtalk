@@ -96,12 +96,12 @@ export const FEATURES: readonly Feature[] = [
   { id: "lineups.planner", name: "Lineup planner, quarter by quarter", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
   { id: "lineups.game-day", name: "Game day sideline view", area: "lineups", who: "staff", screens: ["coach-05-game-day"], web: "live", ios: planned, android: planned },
   { id: "lineups.assistant", name: "AI assistant coach (text and voice)", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
-  { id: "lineups.game-card", name: "Printable game card (PDF)", area: "lineups", who: "staff", screens: [], web: "live", ios: planned, android: planned },
+  { id: "lineups.game-card", name: "Printable game card (PDF)", area: "lineups", who: "staff", screens: [], web: "live", ios: webOnly("Printed from a computer, on the web (decided 2026-12-18)"), android: webOnly("Printed from a computer, on the web (decided 2026-12-18)") },
   { id: "lineups.share-link", name: "Public lineup share link", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
 
   // Roster and families
-  { id: "roster.players", name: "Roster: add and edit players, photos", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: planned, android: planned },
-  { id: "roster.import", name: "Import a roster from a CSV, PDF or photo", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: planned, android: planned },
+  { id: "roster.players", name: "Roster: add and edit players, photos", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: { status: "beta", since: "0.22.0", note: "Add, edit and remove players, photos, positions and guest time. Inviting a new guest's family links to the web until roster.families" }, android: planned },
+  { id: "roster.import", name: "Import a roster from a CSV, PDF or photo", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: webOnly("Done once a season with a file on a computer; the app's Roster links to it on the web (decided 2026-12-18)"), android: webOnly("Done once a season with a file on a computer; the app's Roster links to it on the web (decided 2026-12-18)") },
   { id: "roster.families", name: "Families: invite, who's on the app, households and roles", area: "roster", who: "staff", screens: ["coach-08-families"], web: "live", ios: planned, android: planned },
   { id: "roster.household", name: "Your family: add or remove another parent", area: "roster", who: "family", screens: ["family-09-settings"], web: "live", ios: { status: "beta", since: "0.11.0" }, android: planned },
 

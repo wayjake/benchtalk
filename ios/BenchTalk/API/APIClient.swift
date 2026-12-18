@@ -135,8 +135,10 @@ struct APIClient: Sendable {
     }
 
     /// Sends a file (already written as a multipart body, `MultipartFile`) to
-    /// its upload address. The answer comes once it's saved as a draft.
-    func upload(_ body: URL, to target: UploadTarget, boundary: String, progress: @escaping @Sendable (Double) -> Void) async throws(APIFailure) {
+    /// its upload address. The answer comes once the server has it (a feed
+    /// file is then a draft), and is the file host's own JSON (`UploadedFile`).
+    @discardableResult
+    func upload(_ body: URL, to target: UploadTarget, boundary: String, progress: @escaping @Sendable (Double) -> Void) async throws(APIFailure) -> Data {
         var request = URLRequest(url: target.url, timeoutInterval: 120)
         request.httpMethod = target.method
         for (name, value) in target.headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -153,6 +155,7 @@ struct APIClient: Sendable {
             // The file host's own errors aren't in BenchTalk's shape
             throw .server(APIError(status: http.statusCode, code: .badRequest, message: "That file didn't upload. Try again.", storeURL: nil))
         }
+        return data
     }
 
     /// The person's drafts become one post; a retry returns the same post.
@@ -320,6 +323,43 @@ struct APIClient: Sendable {
 
     func resolveReport(_ teamId: String, _ reportId: String, _ body: ResolveReportBody) async throws(APIFailure) -> TeamReports {
         try await send("teams/\(teamId)/reports/\(reportId)", method: "POST", body: body, signedIn: true)
+    }
+
+    // MARK: Roster
+
+    func roster(_ teamId: String) async throws(APIFailure) -> TeamRoster {
+        try await send("teams/\(teamId)/players", signedIn: true)
+    }
+
+    func newPlayerForm(_ teamId: String) async throws(APIFailure) -> PlayerForm {
+        try await send("teams/\(teamId)/players/new", signedIn: true)
+    }
+
+    func playerForm(_ teamId: String, _ playerId: String) async throws(APIFailure) -> PlayerForm {
+        try await send("teams/\(teamId)/players/\(playerId)", signedIn: true)
+    }
+
+    func addPlayer(_ teamId: String, _ body: PlayerBody) async throws(APIFailure) -> PlayerSaved {
+        try await send("teams/\(teamId)/players", method: "POST", body: body, signedIn: true)
+    }
+
+    func savePlayer(_ teamId: String, _ playerId: String, _ body: PlayerBody) async throws(APIFailure) -> PlayerSaved {
+        try await send("teams/\(teamId)/players/\(playerId)", method: "PUT", body: body, signedIn: true)
+    }
+
+    /// Yesterday becomes a current guest's last day; the form as it is now.
+    func endGuest(_ teamId: String, _ playerId: String) async throws(APIFailure) -> PlayerForm {
+        try await send("teams/\(teamId)/players/\(playerId)/end-guest", method: "POST", signedIn: true)
+    }
+
+    /// 409 with the reason when they can't be removed (money history, saved lineups).
+    func removePlayer(_ teamId: String, _ playerId: String) async throws(APIFailure) {
+        let _: Empty = try await send("teams/\(teamId)/players/\(playerId)", method: "DELETE", signedIn: true)
+    }
+
+    func playerPhotoTarget(_ teamId: String, file: UploadFile) async throws(APIFailure) -> UploadTarget {
+        let answer: PlayerPhotoTarget = try await send("teams/\(teamId)/players/photo", method: "POST", body: file, signedIn: true)
+        return answer.upload
     }
 
     func familyNotes(_ teamId: String, family: String) async throws(APIFailure) -> FamilyNotes {

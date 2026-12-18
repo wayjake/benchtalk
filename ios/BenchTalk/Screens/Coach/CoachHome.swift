@@ -208,7 +208,7 @@ struct CoachWebTab: View {
     }
 }
 
-/// The Team tab: the rest of the team's pages, each on the web until it's in the app.
+/// The Team tab: the Roster, then the rest of the team's pages, each on the web until it's in the app.
 struct TeamTabView: View {
     let me: Me
     let team: StaffTeam
@@ -226,7 +226,6 @@ struct TeamTabView: View {
     private var rows: [Row] {
         let adult = team.kind == .adult
         return [
-            Row(title: "Roster", detail: "Players, photos and positions", systemImage: "person.crop.rectangle.stack", path: "roster"),
             Row(title: adult ? "Players on the app" : "Families",
                 detail: adult ? "Invite players and see who's joined" : "Invite families and see who's joined",
                 systemImage: "figure.2.and.child.holdinghands", path: "families"),
@@ -247,6 +246,30 @@ struct TeamTabView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)
+                    Card {
+                        NavigationLink {
+                            RosterView(team: team)
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "person.crop.rectangle.stack")
+                                    .font(.body)
+                                    .foregroundStyle(Palette.primary)
+                                    .frame(width: 30)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Roster").font(.btBodyStrong).foregroundStyle(Palette.ink)
+                                    Text("Players, photos and positions").font(.btSmall).foregroundStyle(Palette.muted)
+                                }
+                                .multilineTextAlignment(.leading)
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("teamRoster")
+                    }
                     Card {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             if index > 0 { Divider().overlay(Palette.line).padding(.leading, 60) }

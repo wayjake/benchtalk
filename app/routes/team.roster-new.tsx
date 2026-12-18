@@ -2,20 +2,20 @@ import type { Route } from "./+types/team.roster-new";
 import { Form, Link, data, redirect } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { canAccessTeam } from "~/utils/team-access.server";
-import { db, teams, players, positions } from "~/db";
-import { eq, and, or } from "drizzle-orm";
+import { db, teams } from "~/db";
+import { eq, and } from "drizzle-orm";
 import { ImageUploader } from "~/components/ImageUploader";
 import { useState } from "react";
 import { Alert, Button, Card, Page, PageHeader, buttonClass, hintClass, inputClass, labelClass } from "~/components/ui";
 import { Lightbulb, Plus } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { GuestFields, readGuestFields } from "~/components/GuestFields";
-import { defaultGuestUntil, parseGuestForm } from "~/utils/guests";
+import { GuestFields } from "~/components/GuestFields";
+import { defaultGuestUntil } from "~/utils/guests";
 import { todayISO } from "~/utils/dates";
 import { AdultPlayerFields } from "~/components/AdultPlayerFields";
-import { parseAdultContacts, readAdultContactsForm, type AdultContactsField } from "~/utils/player-contacts";
-import { emailTakenError, saveAdultContacts } from "~/utils/player-contacts.server";
+import { adultField } from "~/utils/player-contacts";
+import { playerInputFromForm, rosterPositions, savePlayer } from "~/utils/roster.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
@@ -32,24 +32,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     throw new Response("Team not found", { status: 404 });
   }
   
-  // Get positions for this format
-  const availablePositions = await db
-    .select({
-      number: positions.number,
-      abbreviation: positions.abbreviation,
-      fullName: positions.fullName,
-      category: positions.category,
-    })
-    .from(positions)
-    .where(or(
-      eq(positions.format, 'all'),
-      eq(positions.format, team.format)
-    ))
-    .orderBy(positions.number);
-  
   return data({
     team,
-    positions: availablePositions,
+    positions: await rosterPositions(team.format),
     suggestedGuestUntil: defaultGuestUntil(todayISO()),
   });
 }
@@ -70,48 +55,15 @@ export async function action({ request, params }: Route.ActionArgs) {
     throw new Response("Team not found", { status: 404 });
   }
   
-  // Get form data
-  const name = formData.get("name") as string;
-  const jerseyNumberStr = formData.get("jerseyNumber") as string;
-  const jerseyNumber = jerseyNumberStr ? parseInt(jerseyNumberStr, 10) : null;
-  const description = formData.get("description") as string;
-  const preferredPositions = formData.getAll("positions") as string[];
-  const profilePictureUrl = formData.get("profilePictureUrl") as string;
-  
-  // Basic validation
-  if (!name || name.trim().length === 0) {
-    return data(
-      { error: "Player name is required" },
-      { status: 400 }
-    );
-  }
-  const guest = parseGuestForm(readGuestFields(formData), todayISO());
-  if ("error" in guest) return data({ error: guest.error }, { status: 400 });
-
-  // Adult teams: the player's own email and an emergency contact, no family
+  // Adult teams also take the player's own email and an emergency contact (no family)
   const adult = team.kind === "adult";
-  const contactsResult = adult ? parseAdultContacts(readAdultContactsForm(formData)) : null;
-  if (contactsResult && "error" in contactsResult) return data({ error: contactsResult.error, field: contactsResult.field }, { status: 400 });
-  if (contactsResult) {
-    const taken = await emailTakenError(teamId, contactsResult.values.email);
-    if (taken) return data({ error: taken, field: "email" as const }, { status: 400 });
-  }
-
   try {
-    // Create player with UploadThing URL if provided
-    const [newPlayer] = await db.insert(players).values({
-      teamId: teamId,
-      name: name.trim(),
-      jerseyNumber: jerseyNumber,
-      description: description?.trim() || null,
-      preferredPositions: preferredPositions.length > 0 ? JSON.stringify(preferredPositions) : null,
-      profilePicture: profilePictureUrl || null,
-      guestUntil: guest.guestUntil,
-    }).returning({ id: players.id });
-    if (contactsResult) await saveAdultContacts(teamId, newPlayer.id, name.trim(), contactsResult.values);
+    const result = await savePlayer(team, null, playerInputFromForm(formData, adult));
+    if ("error" in result) return data({ error: result.error, field: result.field }, { status: 400 });
+    if ("missing" in result) throw new Error("A new player can't be missing");
 
     // A youth guest is usually added to invite their family straight away
-    return redirect(guest.guestUntil && !adult ? `${teamPath(params.teamCode)}/families/edit?playerId=${newPlayer.id}` : `${teamPath(params.teamCode)}/roster`);
+    return redirect(result.guestUntil && !adult ? `${teamPath(params.teamCode)}/families/edit?playerId=${result.playerId}` : `${teamPath(params.teamCode)}/roster`);
   } catch (error) {
     console.error("Error creating player:", error);
     return data(
@@ -131,7 +83,7 @@ export function meta({}: Route.MetaArgs) {
 export default function NewPlayer({ loaderData, actionData }: Route.ComponentProps) {
   const { team, positions, suggestedGuestUntil } = loaderData;
   const error = actionData?.error;
-  const invalid = (actionData as { field?: AdultContactsField } | undefined)?.field ?? null;
+  const invalid = adultField((actionData as { field?: string } | undefined)?.field);
   const adult = team.kind === "adult";
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);

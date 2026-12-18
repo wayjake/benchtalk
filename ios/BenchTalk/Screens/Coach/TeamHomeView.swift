@@ -41,7 +41,7 @@ struct TeamHomeView: View {
                     if !home.comingUp.isEmpty || !home.laterGames.isEmpty {
                         ComingUpCard(events: home.comingUp, later: home.laterGames, today: home.today, eventsOn: app.isOn(.scheduleEvent))
                     }
-                    RosterCard(players: home.roster) { open("/dashboard/team/\(team.code)/roster") }
+                    RosterCard(players: home.roster, team: team)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -313,20 +313,22 @@ private struct ComingUpCard: View {
 /// How many players, and their names.
 private struct RosterCard: View {
     let players: [TeamHome.Player]
-    let open: () -> Void
+    let team: StaffTeam
 
     var body: some View {
         Card {
-            Button(action: open) {
+            NavigationLink {
+                RosterView(team: team)
+            } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Roster").font(.btLabel).foregroundStyle(Palette.muted)
                         Chip(text: "\(players.count)", tone: .neutral)
                         Spacer()
-                        Image(systemName: "safari").font(.footnote).foregroundStyle(Palette.subtle)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
                     }
                     if players.isEmpty {
-                        Text("No players yet. Add them on the web.").font(.btBody).foregroundStyle(Palette.muted)
+                        Text("No players yet. Tap to add them.").font(.btBody).foregroundStyle(Palette.muted)
                     } else {
                         Text(players.map { player in player.jerseyNumber.map { "\(player.name) #\($0)" } ?? player.name }.joined(separator: ", "))
                             .font(.btSmall).foregroundStyle(Palette.ink).lineLimit(4)
@@ -336,7 +338,7 @@ private struct RosterCard: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Opens on the web")
+            .accessibilityIdentifier("homeRoster")
         }
     }
 }
