@@ -314,6 +314,14 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/emails-to-sort/\(emailId)", method: "POST", body: body, signedIn: true)
     }
 
+    func teamReports(_ teamId: String) async throws(APIFailure) -> TeamReports {
+        try await send("teams/\(teamId)/reports", signedIn: true)
+    }
+
+    func resolveReport(_ teamId: String, _ reportId: String, _ body: ResolveReportBody) async throws(APIFailure) -> TeamReports {
+        try await send("teams/\(teamId)/reports/\(reportId)", method: "POST", body: body, signedIn: true)
+    }
+
     func familyNotes(_ teamId: String, family: String) async throws(APIFailure) -> FamilyNotes {
         try await send("teams/\(teamId)/family-notes", query: [URLQueryItem(name: "family", value: family)], signedIn: true)
     }

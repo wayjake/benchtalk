@@ -13,7 +13,7 @@ Sources:
 | Folder | What |
 |---|---|
 | `ios/` | SwiftUI app. Project generated with xcodegen, linted with SwiftLint. |
-| `android/` | Kotlin and Jetpack Compose app, after iOS. |
+| `android/` | Kotlin and Jetpack Compose app (`android/README.md`). Gradle, linted with Android Lint. |
 | `docs/api/v1/` | The API both apps code against, with JSON fixtures captured from the real server. |
 | `app/routes/api.v1.*.ts`, `app/utils/api.server.ts` | The server side of the API. |
 | `app/utils/features.ts` | Parity catalog: every feature on web, iOS and Android, served to the apps by `/api/v1/config`. |
@@ -93,7 +93,25 @@ Also in Phase 1: push (`account.push`, **built 2026-12-10**, iOS beta from 0.9.0
 
 ### Then Android
 
-Same phases against the same contract, with the parity catalog showing how far it has caught up.
+Same phases against the same contract, with the parity catalog showing how far it has caught up. Started 2026-12-18; setup, commands and code rules are in `android/README.md`.
+
+**Phase 0: built** (Android 0.1.0, `auth.password`, `auth.email-code`, `account.legal`): launch, the `/config` gate with the update screen, sign-in by password or emailed code, and a home that shows `/me` and opens each team or kid on the web. Unit tests run every fixture through the decoders and `AppModel` against MockWebServer; UI tests sign in as the demo coach and a demo parent on an emulator.
+
+**Built, confirm:**
+- **Application id** `app.benchtalk.android`. Permanent once on Google Play.
+- **Minimum Android 10 (API 29)**, targeting 17 (API 37).
+- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; screens switched by hand in `Root` (Navigation Compose comes with the tab bars in Phase 1).
+
+**What iOS taught, built in from the start:**
+- Release calls `https://www.benchtalk.app`, never the bare domain: it redirects, and a client can drop the `Authorization` header on a redirect to another host (iOS `21c8e88`). OkHttp's redirects are off.
+- A failed `/me` right after sign-in keeps the token and shows Can't reach, instead of signing out (`517df12`).
+- Always light: the palette has no dark values, so Dark Mode would grey out bars and text (`493c635`).
+- Reload what's on screen when the app returns to the foreground, not only at launch (`037299c`); the next page of a list is asked for again after a reload, and a failed page shows Load more (`ca0afee`).
+- Polling sets only what changed, so long lists don't redraw mid-scroll (`70d05da`). For Compose: stable keys in lazy lists, and immutable models.
+- UI tests wait for a screen or sheet before tapping (`3e0b3b6`); Compose's `waitUntil` does the same.
+- New for Android: a debug build must declare and be granted `ACCESS_LOCAL_NETWORK` to reach the dev server from an Android 17 emulator.
+
+**Loops.** Android catches up a group at a time, bigger than the iOS loops because the API, fixtures and catalog entries already exist and the iOS screens are the reference: (1) the family app shell with Schedule and RSVPs, Messages and Settings with Delete account, push through FCM (needs a Firebase project and server support beside APNs), and report and block, which together clear `storeBlockers("android")`; (2) To do, Finances, the Feed and the household; (3) the coach side's five tabs; (4) Phase 3. Each loop bumps `versionName` and the catalog's `since` together and ends with the ship checklist, like iOS.
 
 ## Patterns to borrow (Mobbin, iOS)
 
@@ -189,7 +207,7 @@ One loop is one group below, in its own worktree: the v1 API (pure JSON module w
 3. ~~Family Finances, with I sent a payment~~ (`finances.family`): iOS 0.6.0.
 4. ~~Feed~~: view (`feed.view`) iOS 0.7.0, post (`feed.post`) iOS 0.8.0. Taking a photo or video with the camera from the composer is still web only.
 5. Family odds and ends, one PR each: ~~household~~ (`roster.household`, iOS 0.11.0), ~~invite links~~ (`auth.join-invite`, iOS 0.10.0), ~~read receipts~~ (`messages.thread`, iOS 0.12.0; Mark unread is staff only on the web and comes with the coach side), ~~group chats~~ (`messages.groups`, iOS 0.13.0: New message, the group's people, rename, add, remove and leave; a channel's topic and members with Leave, though `messages.channels` stays planned until staff can make and manage them on the coach side).
-6. The coach side, Phase 2, one PR each: ~~Home and switching teams~~ (`schedule.overview`, `account.teams`, iOS 0.14.0), ~~Schedule with the event page~~ (`schedule.event`, staff jobs, iOS 0.15.0: the list, who's coming, answering for a family, Remind, jobs), ~~Messages~~ (`messages.staff`, iOS 0.16.0: the inbox, private threads with the Email switch and Try again, New message and groups, Mark unread), ~~Announcements~~ (`announcements.compose`, `announcements.tracker`, iOS 0.17.0: the segment, compose with Send a test, the tracker with Remind, Send again and Mark done; family notes come with `messages.email-sorting`), ~~channels~~ (`messages.channels`, iOS 0.18.0: New channel from the # button, and Edit, Add and remove, Archive and Unarchive from a channel's About sheet; archived channels listed last), ~~adding and editing games, practices and tournaments~~ (`schedule.staff`, iOS 0.19.0: the Schedule's Add menu, Edit on the event page with a practice's Cancel, Restore and Delete, and a tournament's page with its games, Add a game, Edit and Delete; its files and the lineup stay on the web, and Send a test of a reminder too), ~~emails to sort and family notes~~ (`messages.email-sorting`, iOS 0.20.0: Emails to sort from the Messages list, Move to a family (which opens the thread) and Ignore; a family's Notes from a private thread's toolbar and the tracker's family card, add and delete your own), then Reports (`messages.reports`), Roster and Families, Tasks, and Finances' Payments to confirm. Then Phase 3. Coach pushes still open on the web (`PushRoute` only maps `/family/...`); map `/dashboard/team/<code>/rsvps/...` to the event page and `/messages/<id>` to the thread, and do the same for Home's Needs you rows ("New from …" and the emails to sort row open the web today). The coach Messages tab has no unread badge yet.
+6. The coach side, Phase 2, one PR each: ~~Home and switching teams~~ (`schedule.overview`, `account.teams`, iOS 0.14.0), ~~Schedule with the event page~~ (`schedule.event`, staff jobs, iOS 0.15.0: the list, who's coming, answering for a family, Remind, jobs), ~~Messages~~ (`messages.staff`, iOS 0.16.0: the inbox, private threads with the Email switch and Try again, New message and groups, Mark unread), ~~Announcements~~ (`announcements.compose`, `announcements.tracker`, iOS 0.17.0: the segment, compose with Send a test, the tracker with Remind, Send again and Mark done; family notes come with `messages.email-sorting`), ~~channels~~ (`messages.channels`, iOS 0.18.0: New channel from the # button, and Edit, Add and remove, Archive and Unarchive from a channel's About sheet; archived channels listed last), ~~adding and editing games, practices and tournaments~~ (`schedule.staff`, iOS 0.19.0: the Schedule's Add menu, Edit on the event page with a practice's Cancel, Restore and Delete, and a tournament's page with its games, Add a game, Edit and Delete; its files and the lineup stay on the web, and Send a test of a reminder too), ~~emails to sort and family notes~~ (`messages.email-sorting`, iOS 0.20.0: Emails to sort from the Messages list, Move to a family (which opens the thread) and Ignore; a family's Notes from a private thread's toolbar and the tracker's family card, add and delete your own), ~~Reports~~ (`messages.reports`, iOS 0.21.0: from the Messages list while any are open, Remove it (asked first) and Dismiss or Mark handled, the last 30 handled below), then Roster and Families, Tasks, and Finances' Payments to confirm. Then Phase 3. Coach pushes still open on the web (`PushRoute` only maps `/family/...`); map `/dashboard/team/<code>/rsvps/...` to the event page and `/messages/<id>` to the thread, and do the same for Home's Needs you rows ("New from …" and the emails to sort row open the web today); the report push (`/dashboard/team/<code>/reports`) should open Reports. The coach Messages tab has no unread badge yet.
 
 **Waiting on the user:** Decision 9 (realtime) stays open, and the app polls.
 

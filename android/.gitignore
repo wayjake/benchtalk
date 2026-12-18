@@ -1,0 +1,10 @@
+# Gradle and Android Studio output. Also kept out of Syncthing (~/Work/.stignore).
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
