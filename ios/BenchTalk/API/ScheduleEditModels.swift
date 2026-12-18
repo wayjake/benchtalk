@@ -173,10 +173,6 @@ nonisolated struct PracticesDeleted: Decodable, Sendable, Equatable {
     let deleted: Int
 }
 
-nonisolated struct Created: Decodable, Sendable, Equatable {
-    let id: String
-}
-
 /// GET /teams/:teamId/tournaments/:id, and PATCH's answer with `note`
 nonisolated struct TournamentPage: Decodable, Sendable, Equatable {
     struct Tournament: Decodable, Sendable, Equatable {
@@ -249,8 +245,8 @@ nonisolated enum FormDates {
     }
 
     static func iso(_ date: Date) -> String {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     /// "17:30" as today at 5:30 PM
@@ -262,8 +258,8 @@ nonisolated enum FormDates {
     }
 
     static func hhmm(_ date: Date) -> String {
-        let c = calendar.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }
 
     /// Text a form sends: trimmed, nil when empty

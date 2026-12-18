@@ -101,17 +101,17 @@ struct TournamentView: View {
         }
     }
 
-    private func summary(_ t: TournamentPage.Tournament) -> some View {
+    private func summary(_ tournament: TournamentPage.Tournament) -> some View {
         Card {
             HStack(alignment: .top, spacing: 14) {
-                DateTile(iso: t.startDate, kind: .other)
+                DateTile(iso: tournament.startDate, kind: .other)
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Tournament", systemImage: "trophy.fill").font(.btCaption).textCase(.uppercase).foregroundStyle(Palette.warning)
-                    Text(t.name).font(.btTitle).foregroundStyle(Palette.ink)
+                    Text(tournament.name).font(.btTitle).foregroundStyle(Palette.ink)
                     Group {
-                        Text(t.dates)
-                        if let place = t.location { Text(place) }
-                        if let notes = t.notes, !notes.isEmpty { Text(notes) }
+                        Text(tournament.dates)
+                        if let place = tournament.location { Text(place) }
+                        if let notes = tournament.notes, !notes.isEmpty { Text(notes) }
                     }
                     .font(.btSmall)
                     .foregroundStyle(Palette.muted)

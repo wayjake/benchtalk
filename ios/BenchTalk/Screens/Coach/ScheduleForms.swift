@@ -78,8 +78,8 @@ struct GameFormSheet: View {
                 Section {
                     Picker("Tournament", selection: $tournamentId) {
                         Text("Not part of a tournament").tag(String?.none)
-                        ForEach(form.tournaments) { t in
-                            Text("\(t.name) (\(t.dates))").tag(String?.some(t.id))
+                        ForEach(form.tournaments) { choice in
+                            Text("\(choice.name) (\(choice.dates))").tag(String?.some(choice.id))
                         }
                     }
                     .accessibilityIdentifier("gameTournament")
@@ -163,17 +163,17 @@ struct GameFormSheet: View {
                     try await app.api.newGameForm(team.id, tournament: target.tournamentId)
                 }
             }
-            let v = loaded.values
-            opponent = v.opponent ?? ""
-            if let day = FormDates.day(v.date) { date = day }
-            hasTime = v.time != nil
-            if let t = FormDates.time(v.time) { time = t }
-            homeAway = v.homeAway ?? ""
-            field = v.field ?? ""
-            familyNotes = v.familyNotes ?? ""
-            coachNotes = v.coachNotes ?? ""
-            arrive = v.arriveMinutes
-            tournamentId = v.tournamentId
+            let values = loaded.values
+            opponent = values.opponent ?? ""
+            if let day = FormDates.day(values.date) { date = day }
+            hasTime = values.time != nil
+            if let kickoff = FormDates.time(values.time) { time = kickoff }
+            homeAway = values.homeAway ?? ""
+            field = values.field ?? ""
+            familyNotes = values.familyNotes ?? ""
+            coachNotes = values.coachNotes ?? ""
+            arrive = values.arriveMinutes
+            tournamentId = values.tournamentId
             form = loaded
             loadError = nil
         } catch {
@@ -199,7 +199,7 @@ struct GameFormSheet: View {
             notifyFamilies: form.notify == nil ? nil : notify
         )
         do {
-            let id = try await app.call { () async throws(APIFailure) in
+            let id = try await app.call { () async throws(APIFailure) -> String in
                 if let gameId = target.gameId {
                     _ = try await app.api.updateGame(team.id, gameId, body)
                     return gameId
@@ -472,15 +472,15 @@ struct PracticeFormSheet: View {
                     try await app.api.newPracticeForm(team.id)
                 }
             }
-            let v = loaded.values
-            if let day = FormDates.day(v.date) { date = day }
-            hasStart = v.startTime != nil
-            if let t = FormDates.time(v.startTime) { start = t }
-            hasEnd = v.endTime != nil
-            if let t = FormDates.time(v.endTime) { end = t }
-            arrive = v.arriveMinutes
-            location = v.location ?? ""
-            notes = v.notes ?? ""
+            let values = loaded.values
+            if let day = FormDates.day(values.date) { date = day }
+            hasStart = values.startTime != nil
+            if let starts = FormDates.time(values.startTime) { start = starts }
+            hasEnd = values.endTime != nil
+            if let ends = FormDates.time(values.endTime) { end = ends }
+            arrive = values.arriveMinutes
+            location = values.location ?? ""
+            notes = values.notes ?? ""
             if let series = loaded.series {
                 weekly = series.repeatKind == "weekly"
                 weekdays = Set(series.weekdays)
@@ -625,19 +625,21 @@ struct PracticeStatusSheet: View {
                     .buttonStyle(restoring ? AnyButtonStyle(.btPrimary) : AnyButtonStyle(.btDanger))
                     .disabled(saving || !ready)
                     .accessibilityIdentifier("confirmStatus")
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(restoring ? "Keep it cancelled" : "Keep the practice").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.btRaised)
+                    .padding(.top, 8)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
             .scrollContentBackground(.hidden)
             .background(ScreenGround())
-            .navigationTitle("\(verb) this practice?")
+            .navigationTitle("\(verb) practice")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(restoring ? "Keep it cancelled" : "Keep the practice") { dismiss() }
-                }
-            }
         }
         .presentationDetents([.large])
     }
@@ -678,13 +680,13 @@ struct TournamentFormSheet: View {
         self.team = team
         self.page = page
         self.saved = saved
-        let t = page?.tournament
+        let tournament = page?.tournament
         let today = Calendar.current.startOfDay(for: .now)
-        _name = State(initialValue: t?.name ?? "")
-        _start = State(initialValue: FormDates.day(t?.startDate) ?? today)
-        _end = State(initialValue: FormDates.day(t?.endDate) ?? today)
-        _location = State(initialValue: t?.location ?? "")
-        _notes = State(initialValue: t?.notes ?? "")
+        _name = State(initialValue: tournament?.name ?? "")
+        _start = State(initialValue: FormDates.day(tournament?.startDate) ?? today)
+        _end = State(initialValue: FormDates.day(tournament?.endDate) ?? today)
+        _location = State(initialValue: tournament?.location ?? "")
+        _notes = State(initialValue: tournament?.notes ?? "")
     }
 
     private var families: String { team.kind == .adult ? "players" : "families" }
