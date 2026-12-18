@@ -1,0 +1,76 @@
+{
+  "player": null,
+  "adult": false,
+  "positionGroups": [
+    {
+      "label": "Goalkeepers",
+      "positions": [
+        {
+          "abbreviation": "GK",
+          "name": "Goalkeeper"
+        }
+      ]
+    },
+    {
+      "label": "Defenders",
+      "positions": [
+        {
+          "abbreviation": "RB",
+          "name": "Right Back"
+        },
+        {
+          "abbreviation": "LB",
+          "name": "Left Back"
+        },
+        {
+          "abbreviation": "CB",
+          "name": "Center Back"
+        }
+      ]
+    },
+    {
+      "label": "Midfielders",
+      "positions": [
+        {
+          "abbreviation": "CDM",
+          "name": "Defensive Midfielder"
+        },
+        {
+          "abbreviation": "RM",
+          "name": "Right Midfielder"
+        },
+        {
+          "abbreviation": "CM",
+          "name": "Central Midfielder"
+        },
+        {
+          "abbreviation": "CAM",
+          "name": "Attacking Midfielder"
+        },
+        {
+          "abbreviation": "LM",
+          "name": "Left Midfielder"
+        }
+      ]
+    },
+    {
+      "label": "Forwards",
+      "positions": [
+        {
+          "abbreviation": "CF",
+          "name": "Center Forward"
+        }
+      ]
+    }
+  ],
+  "suggestedGuestUntil": "2026-12-20",
+  "today": "2026-12-18",
+  "words": {
+    "guest": "With the team for a short time. Their family gets every message and announcement, sees the schedule only up to the last day, and loses the team after it.",
+    "lastDay": "The last day counts. After it, they move to Past guests on the roster. You can change it any time.",
+    "archived": null,
+    "endGuest": null,
+    "notes": "Strengths, preferences, or anything else worth remembering on game day.",
+    "positions": "Positions this player prefers or is strong at. Used when planning rotations."
+  }
+}

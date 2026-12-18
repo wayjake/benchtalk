@@ -1,0 +1,153 @@
+{
+  "players": [
+    {
+      "id": "01a28add-4cf7-703c-8736-da18f8216fb4",
+      "name": "Ava Lopez",
+      "jerseyNumber": 4,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "CB",
+        "CDM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cfe-7049-967f-6da9eac8d30c",
+      "name": "Chloe Nguyen",
+      "jerseyNumber": 2,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "RB",
+        "CB"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4d01-7078-ae91-69545de5ee9f",
+      "name": "Emma Lindqvist",
+      "jerseyNumber": 5,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "LB",
+        "CB"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4d00-701a-8943-e2be503e9610",
+      "name": "Grace Okafor",
+      "jerseyNumber": 10,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "CAM",
+        "CDM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cf9-704e-9a69-e12cda59c7e4",
+      "name": "Harper Chen",
+      "jerseyNumber": 11,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "RM",
+        "CM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cff-706f-91fa-369595e322cb",
+      "name": "Isla Murphy",
+      "jerseyNumber": 8,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "RM",
+        "CM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cfc-701b-b08b-f9591445c1c7",
+      "name": "Lily Brooks",
+      "jerseyNumber": 3,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "RB",
+        "LB"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cf5-7009-ad65-a0bfbd1f55eb",
+      "name": "Mia Kim",
+      "jerseyNumber": 7,
+      "description": "Fast on the ball, strong left foot.",
+      "photoUrl": null,
+      "positions": [
+        "CF",
+        "CAM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cfd-700d-b91b-e1afab91d352",
+      "name": "Nora Haddad",
+      "jerseyNumber": 6,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "CDM",
+        "CM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4d02-7044-a3da-42d1d2f86035",
+      "name": "Ruby Lopez",
+      "jerseyNumber": 12,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "LB",
+        "RM"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cf8-7016-81cf-f2136e297a99",
+      "name": "Sofia Patel",
+      "jerseyNumber": 1,
+      "description": "Steady keeper. Wants a turn up front now and then.",
+      "photoUrl": null,
+      "positions": [
+        "GK"
+      ],
+      "guestLabel": null
+    },
+    {
+      "id": "01a28add-4cfb-703b-b28c-e3e5040ce8cb",
+      "name": "Zoe Rivera",
+      "jerseyNumber": 9,
+      "description": null,
+      "photoUrl": null,
+      "positions": [
+        "CF",
+        "CAM"
+      ],
+      "guestLabel": null
+    }
+  ],
+  "pastGuests": [],
+  "importPath": "/dashboard/team/6tk6h79/roster",
+  "words": {
+    "empty": "Add players one at a time here, or import a roster from a photo, PDF or CSV file on the web.",
+    "pastGuests": "Their families no longer see the team. Open one to bring them back."
+  }
+}

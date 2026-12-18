@@ -21,11 +21,12 @@ const f = createUploadthing({
 });
 
 // Player photos and team logos: only signed-in team staff (anyone who can open
-// at least one team). Parents and signed-out visitors are refused.
+// at least one team). Parents and signed-out visitors are refused. The app's
+// token works too (POST /api/v1/teams/:teamId/players/photo passes it on).
 const forbidden = () => new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
 
 async function requireStaffUploader(request: Request) {
-  const user = await getUser(request, false);
+  const user = (await getUser(request, false)) ?? (await userForBearer(request));
   if (!user) throw forbidden();
   const [team] = await db.select({ id: teams.id }).from(teams).where(canAccessTeam(user.id)).limit(1);
   if (!team) throw forbidden();

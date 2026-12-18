@@ -72,11 +72,18 @@ const roster: { kid: string; num: number; pos: number[]; parent: string; email: 
   { kid: "Emma Lindqvist", num: 5, pos: [3, 4], parent: "Johan Lindqvist", email: "johan.l@example.com", app: false },
   { kid: "Ruby Lopez", num: 12, pos: [3, 7], parent: "Maria Lopez", email: "maria.lopez@example.com", app: true },
 ];
+// Preferred positions are stored as abbreviations, as the roster form saves them
+const POS: Record<number, string> = { 1: "GK", 2: "RB", 3: "LB", 4: "CB", 6: "CDM", 7: "RM", 8: "CM", 9: "CF", 10: "CAM", 11: "LM" };
+const NOTES: Record<string, string> = {
+  "Mia Kim": "Fast on the ball, strong left foot.",
+  "Sofia Patel": "Steady keeper. Wants a turn up front now and then.",
+};
 const P: Record<string, { id: string; parentId?: string }> = {};
 const parents: Record<string, typeof sam> = {};
 for (const r of roster) {
   const [p] = await db.insert(players).values({
-    teamId: team.id, coachId: sam.id, name: r.kid, jerseyNumber: r.num, preferredPositions: JSON.stringify(r.pos),
+    teamId: team.id, coachId: sam.id, name: r.kid, jerseyNumber: r.num, preferredPositions: JSON.stringify(r.pos.map((n) => POS[n])),
+    description: NOTES[r.kid] ?? null,
   }).returning();
   await db.insert(contacts).values({ teamId: team.id, playerId: p.id, name: r.parent, email: r.email, phone: "(555) 010-" + String(1000 + r.num).slice(1), relationship: "parent", isPrimary: true });
   P[r.kid] = { id: p.id };

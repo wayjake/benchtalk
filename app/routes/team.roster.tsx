@@ -3,7 +3,8 @@ import { Link, useFetcher, useRevalidator } from "react-router";
 import { data } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { canAccessTeam } from "~/utils/team-access.server";
-import { db, teams, players } from "~/db";
+import { db, teams } from "~/db";
+import { listRoster } from "~/utils/roster.server";
 import { eq, and } from "drizzle-orm";
 import { useState } from "react";
 import { RosterImportModal } from "~/components/RosterImportModal";
@@ -30,20 +31,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     throw new Response("Team not found", { status: 404 });
   }
   
-  // Get all players for this team
-  const teamPlayers = await db
-    .select({
-      id: players.id,
-      name: players.name,
-      description: players.description,
-      profilePicture: players.profilePicture,
-      preferredPositions: players.preferredPositions,
-      jerseyNumber: players.jerseyNumber,
-      guestUntil: players.guestUntil,
-    })
-    .from(players)
-    .where(eq(players.teamId, teamId))
-    .orderBy(players.name);
+  const teamPlayers = await listRoster(teamId);
   
   // Archived guests (past their last day) move to their own folded list
   const today = todayISO();
@@ -63,9 +51,11 @@ export function meta({ params }: Route.MetaArgs) {
 }
 
 function PlayerRow({ player, teamCode, today }: { player: any; teamCode: string; today: string }) {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<{ success: boolean; error?: string }>();
   const [showConfirm, setShowConfirm] = useState(false);
   const busy = fetcher.state !== "idle";
+  // A refused removal (money history, saved lineups) says why under the row
+  const refused = fetcher.state === "idle" && fetcher.data && !fetcher.data.success ? fetcher.data.error : null;
 
   const handleRemove = () => {
     if (showConfirm) {
@@ -145,6 +135,7 @@ function PlayerRow({ player, teamCode, today }: { player: any; teamCode: string;
           <Trash size={18} />
         </button>
       )}
+      {refused && <p className="w-full px-2 pb-2 text-sm text-danger" role="alert">{refused}</p>}
     </li>
   );
 }
