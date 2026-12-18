@@ -23,6 +23,13 @@ export type AdultContacts = {
 
 export type AdultContactsField = keyof AdultContactsForm;
 
+const ADULT_CONTACT_FIELDS: readonly AdultContactsField[] = ["email", "phone", "emergencyName", "emergencyPhone", "emergencyEmail"];
+
+/** The contact field an error points at, or null when it's about another field */
+export function adultField(field: unknown): AdultContactsField | null {
+  return ADULT_CONTACT_FIELDS.includes(field as AdultContactsField) ? (field as AdultContactsField) : null;
+}
+
 const clean = (v: unknown) => String(v ?? "").trim();
 const orNull = (v: string) => (v === "" ? null : v);
 

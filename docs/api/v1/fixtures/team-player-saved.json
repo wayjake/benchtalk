@@ -1,0 +1,14 @@
+{
+  "player": {
+    "id": "01a28add-9dc5-705d-a526-1f6322373ea9",
+    "name": "Noah Reyes",
+    "jerseyNumber": 21,
+    "description": null,
+    "photoUrl": null,
+    "positions": [
+      "CB"
+    ],
+    "guestLabel": "Guest until Sun, Dec 27"
+  },
+  "familyPath": "/dashboard/team/6tk6h79/families/edit?playerId=01a28add-9dc5-705d-a526-1f6322373ea9"
+}

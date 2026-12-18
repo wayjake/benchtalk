@@ -1,0 +1,12 @@
+{
+  "upload": {
+    "key": "5uPyib189jMlPhotoKeyExample0000000000000000000",
+    "url": "https://sea1.ingest.uploadthing.com/5uPyib189jMlPhotoKeyExample0000000000000000000?expires=1797629591124&x-ut-identifier=example&x-ut-file-name=photo.jpg&x-ut-file-size=24000&x-ut-file-type=image%2Fjpeg&x-ut-slug=playerImage&x-ut-content-disposition=inline&signature=hmac-sha256%3Dexample",
+    "method": "PUT",
+    "field": "file",
+    "headers": {
+      "Range": "bytes=0-",
+      "x-uploadthing-version": "7.7.4"
+    }
+  }
+}
