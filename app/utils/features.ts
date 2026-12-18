@@ -114,7 +114,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "messages.channels", name: "Channels (staff make and manage them)", area: "messages", who: "both", screens: ["coach-09-messages"], web: "live", ios: { status: "beta", since: "0.18.0", note: "Families read channels and Leave from 0.13.0; staff make, edit, archive and pick who's in them from 0.18.0" }, android: planned },
   { id: "messages.email-sorting", name: "Emails to sort, coach notes on a family", area: "messages", who: "staff", screens: ["coach-09-messages", "coach-10-thread"], web: "live", ios: { status: "beta", since: "0.20.0" }, android: planned },
   { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0", note: "Messages and people so far; posts and comments come with the feed" }, android: planned, storeRequired: true },
-  { id: "messages.reports", name: "Staff review reports: remove or dismiss", area: "messages", who: "staff", screens: [], web: "live", ios: planned, android: planned },
+  { id: "messages.reports", name: "Staff review reports: remove or dismiss", area: "messages", who: "staff", screens: [], web: "live", ios: { status: "beta", since: "0.21.0", note: "The report push still opens the web until coach pushes open screens" }, android: planned },
 
   // Announcements
   { id: "announcements.compose", name: "New announcement", area: "announcements", who: "staff", screens: ["coach-11-announcement-new"], web: "live", ios: { status: "beta", since: "0.17.0" }, android: planned },

@@ -191,8 +191,9 @@ export type ReportView = {
   reporterName: string;
   status: "open" | "removed" | "dismissed";
   createdAt: string;
-  /** False when it's about this staff member: BenchTalk handles those */
-  canResolve: boolean;
+  aboutViewer: boolean;
+  /** About someone on the team's staff: BenchTalk handles those (canResolveReport) */
+  aboutStaff: boolean;
 };
 
 /** A team's reports for its staff: open ones first, then the last 30 handled */
@@ -211,11 +212,17 @@ export async function listReports(teamId: string, viewerId: string): Promise<Rep
     status: contentReports.status,
     createdAt: contentReports.createdAt,
   };
-  const [open, done] = await Promise.all([
+  const [open, done, staff] = await Promise.all([
     db.select(columns).from(contentReports).where(and(eq(contentReports.teamId, teamId), eq(contentReports.status, "open"))).orderBy(desc(contentReports.id)),
     db.select(columns).from(contentReports).where(and(eq(contentReports.teamId, teamId), sql`${contentReports.status} <> 'open'`)).orderBy(desc(contentReports.id)).limit(30),
+    getCoachUserIds(teamId),
   ]);
-  return [...open, ...done].map(({ authorId, ...r }) => ({ ...r, canResolve: authorId !== viewerId }));
+  const staffIds = new Set(staff);
+  return [...open, ...done].map(({ authorId, ...r }) => ({
+    ...r,
+    aboutViewer: authorId === viewerId,
+    aboutStaff: authorId === viewerId || (authorId !== null && staffIds.has(authorId)),
+  }));
 }
 
 export async function countOpenReports(teamId: string) {
@@ -229,15 +236,25 @@ export async function countOpenReports(teamId: string) {
 /**
  * Staff remove what was reported (a message is wiped to a placeholder, a post
  * or comment is deleted) or dismiss the report. Every open report on the same
- * thing is closed with it. Staff can't act on a report about themselves.
+ * thing is closed with it. Staff can't act on a report about anyone on the
+ * team's staff, themselves included: BenchTalk handles those (REPORTS_EMAIL;
+ * decided 2026-12-18). Says what happened: done, or why not (no such report
+ * on this team, it's closed already, or it's about staff).
  */
-export async function resolveReport(teamId: string, reportId: string, staffId: string, action: "remove" | "dismiss") {
+export async function resolveReport(
+  teamId: string,
+  reportId: string,
+  staffId: string,
+  action: "remove" | "dismiss"
+): Promise<"done" | "missing" | "closed" | "staff"> {
   const [report] = await db
     .select()
     .from(contentReports)
     .where(and(eq(contentReports.id, reportId), eq(contentReports.teamId, teamId)))
     .limit(1);
-  if (!report || report.status !== "open" || report.targetUserId === staffId) return false;
+  if (!report) return "missing";
+  if (report.status !== "open") return "closed";
+  if (report.targetUserId && (report.targetUserId === staffId || (await getCoachUserIds(teamId)).includes(report.targetUserId))) return "staff";
 
   const removing = action === "remove" && report.targetKind !== "user";
   if (removing) {
@@ -258,5 +275,5 @@ export async function resolveReport(teamId: string, reportId: string, staffId: s
       eq(contentReports.status, "open")
     ));
   logEvent("moderation.resolve", { action: removing ? "removed" : "dismissed", kind: report.targetKind });
-  return true;
+  return "done";
 }

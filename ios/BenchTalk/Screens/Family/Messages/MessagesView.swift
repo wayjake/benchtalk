@@ -8,6 +8,8 @@ nonisolated enum MessagesRoute: Hashable {
     case announcement(String)
     /// Staff: emails that came in for no clear family (EmailsToSortView)
     case emailsToSort
+    /// Staff: what people on the team reported (ReportsView)
+    case reports
 }
 
 /// The family Messages tab: the team chat and channels, then private threads
@@ -58,7 +60,7 @@ struct MessagesView: View {
                             .onAppear { model.markSeen(id) }
                     case .replies(let id, let rootId):
                         ThreadView(conversationId: id, scope: .replies(rootId: rootId), path: $path)
-                    case .announcement, .emailsToSort:
+                    case .announcement, .emailsToSort, .reports:
                         EmptyView()
                     }
                 }

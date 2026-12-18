@@ -58,6 +58,8 @@ export default [
   route("api/v1/teams/:teamId/emails-to-sort/:emailId", "routes/api.v1.teams.emails-to-sort.email.ts"),
   route("api/v1/teams/:teamId/family-notes", "routes/api.v1.teams.family-notes.ts"),
   route("api/v1/teams/:teamId/family-notes/:noteId", "routes/api.v1.teams.family-notes.note.ts"),
+  route("api/v1/teams/:teamId/reports", "routes/api.v1.teams.reports.ts"),
+  route("api/v1/teams/:teamId/reports/:reportId", "routes/api.v1.teams.reports.report.ts"),
   route("api/v1/teams/:teamId/channels", "routes/api.v1.teams.channels.ts"),
   route("api/v1/teams/:teamId/announcements", "routes/api.v1.teams.announcements.ts"),
   route("api/v1/teams/:teamId/announcements/new", "routes/api.v1.teams.announcements.new.ts"),

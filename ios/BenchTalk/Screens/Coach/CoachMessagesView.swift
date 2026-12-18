@@ -51,6 +51,9 @@ struct CoachMessagesView: View {
                 case .emailsToSort:
                     EmailsToSortView(teamId: team.id, path: $path)
                         .onDisappear { Task { await model?.load() } }
+                case .reports:
+                    ReportsView(teamId: team.id)
+                        .onDisappear { Task { await model?.load() } }
                 }
             }
             .sheet(isPresented: $makingChannel) {
@@ -131,8 +134,18 @@ struct CoachMessagesView: View {
         .refreshable { await reload() }
     }
 
+    /// Reports to look at and emails to sort, above the conversations
     @ViewBuilder
-    private func conversations(_ model: MessagesModel) -> some View {
+    private func notices(_ model: MessagesModel) -> some View {
+        if model.openReports > 0, app.isOn(.messagesReports) {
+            Button {
+                path.append(.reports)
+            } label: {
+                NoticeRow(systemImage: "flag", text: Self.toReview(model.openReports), action: "Look at them", external: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("openReports")
+        }
         if model.emailsToSort > 0, app.isOn(.messagesEmailSorting) {
             Button {
                 path.append(.emailsToSort)
@@ -147,6 +160,11 @@ struct CoachMessagesView: View {
             }
             .accessibilityIdentifier("emailsToSort")
         }
+    }
+
+    @ViewBuilder
+    private func conversations(_ model: MessagesModel) -> some View {
+        notices(model)
         ForEach(model.sections, id: \.title) { section in
             Card {
                 Text(section.title)
@@ -178,6 +196,10 @@ struct CoachMessagesView: View {
                 .foregroundStyle(Palette.muted)
                 .padding(.horizontal, 4)
         }
+    }
+
+    static func toReview(_ count: Int) -> String {
+        count == 1 ? "1 report to look at: someone on the team reported something" : "\(count) reports to look at: people on the team reported something"
     }
 
     static func toSort(_ count: Int) -> String {

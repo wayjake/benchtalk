@@ -3,19 +3,21 @@ import { apiError, apiRoute, readBody, requireApiStaff, requireApiUser } from "~
 import { listCoachConversations } from "~/utils/messages.server";
 import { archivedChannels } from "~/utils/channels.server";
 import { countUnmatched } from "~/utils/inbound-email.server";
+import { countOpenReports } from "~/utils/moderation.server";
 import { conversationRowJson } from "~/utils/conversation-json";
 import { startConversation } from "~/utils/groups.server";
 import { teamPath } from "~/utils/team-path";
 import { eq } from "drizzle-orm";
 import { db, users } from "~/db";
 
-// GET /api/v1/teams/:teamId/conversations -> 200 { conversations, emailsToSort, webPaths }
+// GET /api/v1/teams/:teamId/conversations -> 200 { conversations, emailsToSort, openReports, webPaths }
 // A staff member's Messages list, as the web's (listCoachConversations): the
 // team chat and the channels they can read, then their own private threads
 // with families (`emailOnly` for a family not on the app yet) and their
 // groups, by latest message. No other staff member's private threads: those
 // are only theirs. `emailsToSort` counts emails that came in for no clear
-// family, sorted on the web (`webPaths.messages`). `archivedChannels` are
+// family (GET /teams/:teamId/emails-to-sort), and `openReports` the reports
+// staff haven't handled (GET /teams/:teamId/reports). `archivedChannels` are
 // the read-only channels this person can see, listed apart (open one to
 // unarchive it). 404 for anyone not on the
 // team's staff.
@@ -24,14 +26,16 @@ export const loader = apiRoute("teams.conversations", async ({ request, params, 
   const { team } = await requireApiStaff(user.id, params.teamId);
   // Admins also count emails that matched no team
   const [{ role }] = await db.select({ role: users.role }).from(users).where(eq(users.id, user.id)).limit(1);
-  const [list, emailsToSort, archived] = await Promise.all([
+  const [list, emailsToSort, archived, openReports] = await Promise.all([
     listCoachConversations(team.id, user.id),
     countUnmatched({ id: user.id, role }, team.id),
     archivedChannels(team.id, user.id),
+    countOpenReports(team.id),
   ]);
   return Response.json({
     conversations: list.map(conversationRowJson),
     emailsToSort,
+    openReports,
     archivedChannels: archived.map((c) => ({ id: c.id, name: c.name })),
     webPaths: { messages: teamPath(team.code, "messages"), newChannel: teamPath(team.code, "messages/channels/new") },
   });

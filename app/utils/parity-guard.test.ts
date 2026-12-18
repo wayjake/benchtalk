@@ -186,6 +186,8 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/team.settings.tsx": ["settings.team", "settings.staff"],
   "routes/team.families.tsx": ["roster.families"],
   "routes/team.families.edit.tsx": ["roster.families"],
+  "routes/api.v1.teams.reports.ts": ["messages.reports"],
+  "routes/api.v1.teams.reports.report.ts": ["messages.reports"],
   "routes/team.reports.tsx": ["messages.reports"],
   "routes/team.messages.tsx": "layout",
   "routes/team.messages._index.tsx": ["messages.inbox", "messages.staff", "messages.groups", "messages.email-sorting"],

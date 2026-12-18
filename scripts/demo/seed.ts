@@ -12,7 +12,7 @@ import {
   practices, tournaments, rsvps, conversations, conversationMembers, messages, messageReactions,
   conversationReads, announcements, announcementRecipients, posts, postMedia, postLikes, postComments,
   tasks, taskAssignments, eventJobs, eventJobSignups, eventChanges, ledgerItems, ledgerItemEvents, paymentAccounts,
-  ledgerClaims, ledgerReceivedPayments, familyNotes, inboundEmails,
+  ledgerClaims, ledgerReceivedPayments, familyNotes, inboundEmails, contentReports,
 } from "../../app/db";
 import { newId } from "../../app/utils/ids";
 import { saveShares, sendInvoices } from "../../app/utils/billing.server";
@@ -370,6 +370,22 @@ await db.insert(familyNotes).values([
 await db.insert(inboundEmails).values([
   { ...at("2026-12-03T09:05:00"), resendEmailId: "demo-inbound-2", fromEmail: "auto-reply@lakeshore-clinic.example.com", fromName: "Lakeshore Clinic", toEmails: JSON.stringify([sam.email]), subject: "Automatic reply: Rockets update", text: "Thank you for your email. I'm out of the office until Monday, December 7.", authPassed: null, isAutoReply: true, status: "unmatched", teamId: team.id, ownerUserId: sam.id, receivedAt: "2026-12-03 09:05:00" },
   { ...at("2026-12-04T18:12:00"), resendEmailId: "demo-inbound-1", fromEmail: "johan.lindqvist@northwind-example.com", fromName: "Johan Lindqvist", toEmails: JSON.stringify([sam.email]), subject: "Emma out Saturday", text: "Hi Sam, Emma has a fever, so she'll miss Saturday's game. Sorry for the short notice!\n\nJohan\n\nSent from my work phone", authPassed: true, isAutoReply: false, status: "unmatched", teamId: team.id, ownerUserId: sam.id, receivedAt: "2026-12-04 18:12:00" },
+]);
+
+// Reports for staff to look at, all in Dana's private thread with the Haddad
+// family, which no UI test opens (Remove wipes the message for everyone): a
+// rude message Dana reported, an earlier one she reported and Sam dismissed,
+// and Sami reported as a person by Thao Nguyen. Newest first on Reports.
+const sami = parents["sami.haddad@example.com"];
+const thao = parents["thao.nguyen@example.com"];
+const [dmDana] = await db.insert(conversations).values({ teamId: team.id, kind: "direct", staffUserId: dana.id, parentUserId: sami.id, familyEmail: "sami.haddad@example.com", createdAt: "2026-11-15 17:00:00" }).returning();
+const mild = await say(dmDana.id, sami.id, "Why is Nora on the bench again? Every week it's the same.", "2026-12-01T02:10:00Z");
+await say(dmDana.id, dana.id, "Everyone gets the same minutes over the season. Happy to talk it through.", "2026-12-01T15:00:00Z");
+const rude = await say(dmDana.id, sami.id, "You people have no idea what you're doing. Learn to coach or quit.", "2026-12-05T03:40:00Z");
+await db.insert(contentReports).values([
+  { ...at("2026-12-01T15:05:00"), teamId: team.id, reporterId: dana.id, targetKind: "message", targetId: mild.id, targetUserId: sami.id, reason: "other", excerpt: mild.body, status: "dismissed", resolvedBy: sam.id, resolvedAt: "2026-12-01 18:00:00" },
+  { ...at("2026-12-04T20:00:00"), teamId: team.id, reporterId: thao.id, targetKind: "user", targetId: sami.id, targetUserId: sami.id, reason: "harassment", details: "He's messaged me three times about the playing time. Please ask him to stop." },
+  { ...at("2026-12-05T13:20:00"), teamId: team.id, reporterId: dana.id, targetKind: "message", targetId: rude.id, targetUserId: sami.id, reason: "harassment", excerpt: rude.body, details: "Third message like this since Thanksgiving." },
 ]);
 
 console.log(JSON.stringify({ team: team.code, invite: DEMO_INVITE, coach: sam.email, parent: jordan.email, nextGame: next.id, cup: cup.id, dm: dm.id, chat: chat.id, refs: refs.id, cupFee: cupFee.id, mia: P["Mia Kim"].id, announcement: ann.id, post: f3.id }, null, 2));
