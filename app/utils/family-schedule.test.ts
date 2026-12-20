@@ -57,6 +57,8 @@ const base = {
   changes: {},
   tournaments: [],
   guestTeams: [],
+  now: { date: "2026-12-08", time: "12:00" },
+  formats: { t1: "9v9" },
 };
 
 test("a change says whether there was an earlier value, so null isn't lost", () => {
@@ -138,4 +140,19 @@ test("tournaments carry how many of the listed games are theirs", () => {
     events: [event("g1", { tournament: { id: "tn1", name: "Winter Cup" } }), event("g2", { tournament: { id: "tn1", name: "Winter Cup" } }), event("g3")],
   });
   assert.equal(out.tournaments[0].games, 2);
+});
+
+test("Next game is the first game not cancelled or over, so a morning game moves on once it ends", () => {
+  const events = [
+    event("done", { date: "2026-12-08", time: "09:30" }),
+    event("p", { key: "practice-p", type: "practice", date: "2026-12-08", time: "18:00" }),
+    event("off", { date: "2026-12-09", cancelled: true }),
+    event("g2", { date: "2026-12-12" }),
+  ];
+  // 9v9 runs 75 minutes: 9:30 is over by 10:45
+  assert.equal(familyScheduleJson({ ...base, events, now: { date: "2026-12-08", time: "10:44" } }).nextGameKey, "game-done");
+  const evening = familyScheduleJson({ ...base, events, now: { date: "2026-12-08", time: "20:00" } });
+  assert.equal(evening.nextGameKey, "game-g2");
+  assert.equal(evening.events.length, 4, "Today's events stay on the list");
+  assert.equal(familyScheduleJson({ ...base, events: [events[0]], now: { date: "2026-12-08", time: "20:00" } }).nextGameKey, null);
 });

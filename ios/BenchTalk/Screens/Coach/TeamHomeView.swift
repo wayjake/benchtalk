@@ -115,6 +115,10 @@ private struct NextGameCard: View {
                             }
                             Text([ScheduleFormat.longDate(game.date), ScheduleFormat.time(game.time)].compactMap { $0 }.joined(separator: " · "))
                                 .font(.btSmall).foregroundStyle(Palette.muted)
+                            if let arrive = ScheduleFormat.time(game.arriveBy) {
+                                Label("Arrive \(arrive)", systemImage: "timer").font(.btSmall).foregroundStyle(Palette.ink)
+                                    .accessibilityIdentifier("nextGameArrive")
+                            }
                             if let field = game.field {
                                 Label(field, systemImage: "mappin.and.ellipse").font(.btSmall).foregroundStyle(Palette.muted)
                             }
@@ -297,7 +301,7 @@ private struct ComingUpCard: View {
         let listed = Set(events.filter { $0.type == .game }.map(\.id))
         let near = events.map { event in
             Row(id: event.key, date: event.date, kind: event.type == .practice ? .practice : .game, title: event.title,
-                when: [ScheduleFormat.shortDate(event.date), ScheduleFormat.timeRange(event.time, event.endTime)].compactMap { $0 }.joined(separator: " · "),
+                when: [ScheduleFormat.shortDate(event.date), ScheduleFormat.timeRange(event.time, event.endTime), ScheduleFormat.time(event.arriveBy).map { "Arrive \($0)" }].compactMap { $0 }.joined(separator: " · "),
                 place: event.location, rsvps: event.rsvps,
                 route: event.type == .unknown ? nil : StaffEventRoute(type: event.type, id: event.id, title: event.title))
         }

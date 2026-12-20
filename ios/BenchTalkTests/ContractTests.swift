@@ -101,6 +101,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(schedule.today.count, 10)
         XCTAssertEqual(schedule.kids.map(\.firstName), ["Ava", "Ruby"])
         XCTAssertEqual(schedule.tournaments.first?.games, 3)
+        XCTAssertEqual(schedule.nextGame?.type, .game)
 
         // Two kids on every event, and today's practice answered by this parent
         XCTAssertTrue(schedule.events.allSatisfy { $0.players.count == 2 })

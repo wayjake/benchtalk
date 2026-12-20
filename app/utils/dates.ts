@@ -56,6 +56,15 @@ export function todayISO(timeZone = APP_TIME_ZONE) {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
+// The app's wall clock now: { date: "YYYY-MM-DD", time: "HH:MM" } in its time zone
+export function nowInZone(now = new Date(), timeZone = APP_TIME_ZONE) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
+}
+
 // Adds days to a "YYYY-MM-DD" date
 export function addDays(iso: string, days: number) {
   const date = isoToUTCDate(iso)!;
