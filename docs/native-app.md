@@ -88,7 +88,7 @@ Also in Phase 1: push (`account.push`, **built 2026-12-10**, iOS beta from 0.9.0
 
 ### Phase 3: coach depth
 
-- **Screens:** the lineup planner, Game day and the AI assistant (`coach-04`, `coach-05`); tournaments and files (`coach-06`); expenses and invoices (`coach-15`, `coach-16`); Jobs by family (`coach-17`); team settings and staff (`coach-19`, `coach-20`); coach sign-up (`entry-03-signup`).
+- **Screens:** ~~the lineup planner~~ (`lineups.planner`, `lineups.share-link`, iOS 0.25.0, brought ahead of the rest of Phase 3 on 2026-12-19: tap a position to put a player there, a player already on the field swaps, bench, absent or injured for some quarters, formations, Copy a quarter, what changes going into each quarter, Share with families and Clear lineup; from Home's next game, the event page and past games), Game day and the AI assistant (`coach-04`, `coach-05`; the planner's menu links to them on the web); tournaments and files (`coach-06`); expenses and invoices (`coach-15`, `coach-16`); Jobs by family (`coach-17`); team settings and staff (`coach-19`, `coach-20`); coach sign-up (`entry-03-signup`).
 - **Web only** (decided 2026-12-18): the printable game card (`lineups.game-card`) and roster import (`roster.import`), both done from a computer; the app's Roster links to the import.
 - **Stays on the web for now:** payment account setup (Gmail forwarding is done on a computer; the app links to the page), and guided tours.
 

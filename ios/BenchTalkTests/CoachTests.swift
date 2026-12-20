@@ -15,6 +15,7 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(next.title, "vs \(next.opponent ?? "")")
         XCTAssertNotNil(next.lineup)
         XCTAssertNotNil(next.rsvps)
+        XCTAssertEqual(next.arriveBy, "08:30")
         XCTAssertFalse(home.needsYou.isEmpty)
         XCTAssertTrue(home.needsYou.allSatisfy { $0.webPath.hasPrefix("/dashboard/team/\(home.team.code)") })
         XCTAssertTrue(home.needsYou.contains { $0.kind == .unread && $0.targetId != nil })

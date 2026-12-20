@@ -23,6 +23,9 @@ struct TeamHomeView: View {
                 .navigationDestination(for: StaffEventRoute.self) { route in
                     StaffEventView(team: team, route: route) { Task { await load() } }
                 }
+                .navigationDestination(for: LineupRoute.self) { route in
+                    LineupView(team: team, route: route) { Task { await load() } }
+                }
         }
         .task { await load() }
         .onChange(of: scenePhase) { _, now in
@@ -36,7 +39,7 @@ struct TeamHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if app.updateAvailable { UpdateAvailableCard() }
-                    NextGameCard(game: home.nextGame, today: home.today, hasPastGames: home.hasPastGames, eventsOn: app.isOn(.scheduleEvent), web: web)
+                    NextGameCard(game: home.nextGame, today: home.today, hasPastGames: home.hasPastGames, eventsOn: app.isOn(.scheduleEvent), lineupOn: app.isOn(.lineupsPlanner), web: web)
                     NeedsYouCard(items: home.needsYou) { item in open(item.webPath) }
                     if !home.comingUp.isEmpty || !home.laterGames.isEmpty {
                         ComingUpCard(events: home.comingUp, later: home.laterGames, today: home.today, eventsOn: app.isOn(.scheduleEvent))
@@ -92,6 +95,8 @@ private struct NextGameCard: View {
     let hasPastGames: Bool
     /// The event page is in the app (schedule.event)
     let eventsOn: Bool
+    /// The lineup planner is in the app (lineups.planner)
+    let lineupOn: Bool
     let web: (String) -> URL
 
     var body: some View {
@@ -115,6 +120,10 @@ private struct NextGameCard: View {
                             }
                             Text([ScheduleFormat.longDate(game.date), ScheduleFormat.time(game.time)].compactMap { $0 }.joined(separator: " · "))
                                 .font(.btSmall).foregroundStyle(Palette.muted)
+                            if let arrive = ScheduleFormat.time(game.arriveBy) {
+                                Label("Arrive \(arrive)", systemImage: "timer").font(.btSmall).foregroundStyle(Palette.ink)
+                                    .accessibilityIdentifier("nextGameArrive")
+                            }
                             if let field = game.field {
                                 Label(field, systemImage: "mappin.and.ellipse").font(.btSmall).foregroundStyle(Palette.muted)
                             }
@@ -132,10 +141,18 @@ private struct NextGameCard: View {
                         .buttonStyle(.btRaised)
                         .accessibilityIdentifier("nextGameEvent")
                     }
-                    Link(destination: web("games/\(game.id)/lineup")) {
-                        Label("Plan the lineup", systemImage: "safari")
+                    if lineupOn {
+                        NavigationLink(value: LineupRoute(gameId: game.id, title: game.title)) {
+                            Label("Plan the lineup", systemImage: "sportscourt")
+                        }
+                        .buttonStyle(.btRaised)
+                        .accessibilityIdentifier("nextGameLineup")
+                    } else {
+                        Link(destination: web("games/\(game.id)/lineup")) {
+                            Label("Plan the lineup", systemImage: "safari")
+                        }
+                        .buttonStyle(.btRaised)
                     }
-                    .buttonStyle(.btRaised)
                 }
                 .padding(20)
             } else {
@@ -297,7 +314,7 @@ private struct ComingUpCard: View {
         let listed = Set(events.filter { $0.type == .game }.map(\.id))
         let near = events.map { event in
             Row(id: event.key, date: event.date, kind: event.type == .practice ? .practice : .game, title: event.title,
-                when: [ScheduleFormat.shortDate(event.date), ScheduleFormat.timeRange(event.time, event.endTime)].compactMap { $0 }.joined(separator: " · "),
+                when: [ScheduleFormat.shortDate(event.date), ScheduleFormat.timeRange(event.time, event.endTime), ScheduleFormat.time(event.arriveBy).map { "Arrive \($0)" }].compactMap { $0 }.joined(separator: " · "),
                 place: event.location, rsvps: event.rsvps,
                 route: event.type == .unknown ? nil : StaffEventRoute(type: event.type, id: event.id, title: event.title))
         }

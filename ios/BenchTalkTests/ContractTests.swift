@@ -38,6 +38,7 @@ final class ContractTests: XCTestCase {
         "team-emails-to-sort": { try JSONDecoder.api.decode(EmailsToSort.self, from: $0) },
         "team-family-notes": { try JSONDecoder.api.decode(FamilyNotes.self, from: $0) },
         "team-reports": { try JSONDecoder.api.decode(TeamReports.self, from: $0) },
+        "team-lineup": { try JSONDecoder.api.decode(LineupPage.self, from: $0) },
         "team-roster": { try JSONDecoder.api.decode(TeamRoster.self, from: $0) },
         "team-player-form": { try JSONDecoder.api.decode(PlayerForm.self, from: $0) },
         "team-player-form-new": { try JSONDecoder.api.decode(PlayerForm.self, from: $0) },
@@ -101,6 +102,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(schedule.today.count, 10)
         XCTAssertEqual(schedule.kids.map(\.firstName), ["Ava", "Ruby"])
         XCTAssertEqual(schedule.tournaments.first?.games, 3)
+        XCTAssertEqual(schedule.nextGame?.type, .game)
 
         // Two kids on every event, and today's practice answered by this parent
         XCTAssertTrue(schedule.events.allSatisfy { $0.players.count == 2 })

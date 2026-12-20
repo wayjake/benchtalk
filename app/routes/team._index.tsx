@@ -26,6 +26,7 @@ import {
   Plus,
   Printer,
   SoccerBall,
+  Timer,
   UsersThree,
 } from "@phosphor-icons/react";
 
@@ -45,7 +46,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function TeamOverview({ loaderData }: Route.ComponentProps) {
-  const { team, today, upcomingGames, plannedQuarters, roster, totalGames, schedule, todo } = loaderData;
+  const { team, today, upcomingGames, nextArriveBy, plannedQuarters, roster, totalGames, schedule, todo } = loaderData;
   const base = teamPath(team);
   const [nextGame, ...laterGames] = upcomingGames;
   const plannedCount = plannedQuarters.length;
@@ -81,6 +82,12 @@ export default function TeamOverview({ loaderData }: Route.ComponentProps) {
                 <span className="flex items-center gap-1.5">
                   <Clock size={16} />
                   {formatGameTime(nextGame.gameTime)}
+                </span>
+              )}
+              {nextArriveBy && (
+                <span className="flex items-center gap-1.5">
+                  <Timer size={16} className="text-subtle" />
+                  Arrive {formatGameTime(nextArriveBy)}
                 </span>
               )}
               {nextGame.field && (

@@ -48,6 +48,21 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(ScheduleItem.list(schedule, leaving: "game-2").map(\.id), ["practice-1", "tournament-cup"])
     }
 
+    func testNextGameIsTheServersPick() throws {
+        let events = #"""
+          {"key":"game-1","type":"game","id":"1","teamId":"t","date":"2026-12-08","time":"09:30","title":"vs Rays","cancelled":false,"canAnswer":true},
+          {"key":"game-2","type":"game","id":"2","teamId":"t","date":"2026-12-12","title":"vs Comets","cancelled":false,"canAnswer":true}
+        """#
+        func decode(_ tail: String) throws -> FamilySchedule {
+            try JSONDecoder.api.decode(FamilySchedule.self, from: Data(#"{"today":"2026-12-08","kids":[],"guestTeams":[],"tournaments":[],"events":[\#(events)]\#(tail)}"#.utf8))
+        }
+        // This morning's game is over, so the server names the next one
+        XCTAssertEqual(try decode(#","nextGameKey":"game-2""#).nextGame?.key, "game-2")
+        XCTAssertNil(try decode(#","nextGameKey":null"#).nextGame)
+        // A server that doesn't send it: the first game, as before
+        XCTAssertEqual(try decode("").nextGame?.key, "game-1")
+    }
+
     // MARK: RSVP against a stubbed server
 
     private let schedule = #"""

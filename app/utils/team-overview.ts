@@ -97,6 +97,8 @@ export function lineupProgress(plannedQuarters: number[]) {
 export type HomeInput = {
   today: string;
   upcomingGames: { id: string; opponent: string | null; gameDate: string; gameTime: string | null; field: string | null; homeAway: string | null }[];
+  /** HH:MM to arrive by for the next game; null when it has no arrival time */
+  nextArriveBy: string | null;
   plannedQuarters: number[];
   roster: { id: string; name: string; jerseyNumber: number | null; profilePicture: string | null }[];
   totalGames: number;
@@ -109,6 +111,7 @@ export type HomeInput = {
     time: string | null;
     endTime: string | null;
     location: string | null;
+    arriveBy: string | null;
     counts: { yes: number; no: number; maybe: number; none: number };
   }[];
   todo: OverviewTodo;
@@ -135,13 +138,13 @@ export function teamHomeJson(o: HomeInput, words: Words, teamCode: string) {
   return {
     today: o.today,
     nextGame: next
-      ? { ...gameJson(next), lineup: lineupProgress(o.plannedQuarters), plannedQuarters: [...new Set(o.plannedQuarters)].sort(), rsvps: nextEvent?.counts ?? null }
+      ? { ...gameJson(next), arriveBy: o.nextArriveBy, lineup: lineupProgress(o.plannedQuarters), plannedQuarters: [...new Set(o.plannedQuarters)].sort(), rsvps: nextEvent?.counts ?? null }
       : null,
     laterGames: later.map(gameJson),
     hasPastGames: o.totalGames > 0,
     comingUp: o.schedule
       .filter((e) => e !== nextEvent)
-      .map((e) => ({ key: e.key, type: e.type === "practice" ? "practice" : "game", id: e.id, title: e.title, date: e.date, time: e.time, endTime: e.endTime, location: e.location, rsvps: e.counts })),
+      .map((e) => ({ key: e.key, type: e.type === "practice" ? "practice" : "game", id: e.id, title: e.title, date: e.date, time: e.time, endTime: e.endTime, location: e.location, arriveBy: e.arriveBy, rsvps: e.counts })),
     roster: o.roster.map((p) => ({ id: p.id, name: p.name, jerseyNumber: p.jerseyNumber })),
     needsYou: needsYouItems(o.todo, words).map(({ key, kind, title, detail, id, path }) => ({
       key,

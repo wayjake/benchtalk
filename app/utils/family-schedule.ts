@@ -11,6 +11,7 @@ import type { ChangeMarks } from "./event-changes.ts";
 import type { JobView } from "./jobs.ts";
 import type { RsvpStatus, ScheduleEvent } from "./schedule.ts";
 import { withinCutoff } from "./guests.ts";
+import { isOver, type Clock } from "./event-end.ts";
 
 type TeamKind = "youth" | "adult";
 
@@ -98,6 +99,8 @@ export type FamilyScheduleJson = {
   guestTeams: { teamId: string; teamName: string; lastDay: string }[];
   tournaments: (ScheduleTournament & { games: number })[];
   events: EventJson[];
+  /** The game shown as Next game: the first one not cancelled and not over yet (a game today stays until it ends). Null when none */
+  nextGameKey: string | null;
 };
 
 export function changesJson(marks: ChangeMarks | undefined): ChangeJson[] {
@@ -141,6 +144,10 @@ export function familyScheduleJson(input: {
   changes: Record<string, ChangeMarks>;
   tournaments: ScheduleTournament[];
   guestTeams: { teamId: string; teamName: string; lastDay: string }[];
+  /** The app's wall clock (nowInZone), for which game is next */
+  now: Clock;
+  /** Each team's format ("9v9"), for how long its games run */
+  formats: Record<string, string | null>;
 }): FamilyScheduleJson {
   const { today, userId, kids } = input;
   const mineSet = new Set(input.myPlayerIds);
@@ -186,5 +193,6 @@ export function familyScheduleJson(input: {
     guestTeams: input.guestTeams,
     tournaments: input.tournaments.map((t) => ({ ...t, games: input.events.filter((e) => e.tournament?.id === t.id).length })),
     events,
+    nextGameKey: input.events.find((e) => e.type === "game" && !e.cancelled && !isOver(e, input.formats[e.teamId], input.now))?.key ?? null,
   };
 }

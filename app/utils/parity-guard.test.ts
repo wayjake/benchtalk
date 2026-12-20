@@ -113,6 +113,7 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.teams.games.ts": ["schedule.staff"],
   "routes/api.v1.teams.games.new.ts": ["schedule.staff"],
   "routes/api.v1.teams.games.game.ts": ["schedule.staff"],
+  "routes/api.v1.teams.games.lineup.ts": ["lineups.planner", "lineups.share-link"],
   "routes/api.v1.teams.practices.ts": ["schedule.staff"],
   "routes/api.v1.teams.practices.new.ts": ["schedule.staff"],
   "routes/api.v1.teams.practices.practice.ts": ["schedule.staff"],
