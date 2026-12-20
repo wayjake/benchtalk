@@ -129,44 +129,109 @@ export async function getAbsentInjuredPlayers(gameId: string) {
   return absentInjuredPlayers;
 }
 
-export async function getPastGamesAndAssignments(teamId: string, currentGameDate: string) {
-  const { db, games, assignments } = await import('~/db');
-  const { eq, and, lt, desc } = await import('drizzle-orm');
+// Earlier games that have a lineup saved, newest first: before this game's
+// date, or earlier the same day (a tournament), never cancelled ones. Up to 7,
+// for position history; the prompt shows the newest 5 (see ai-past-games.ts).
+export async function getPastGamesAndAssignments(
+  teamId: string,
+  currentGame: { id: string; gameDate: string; gameTime: string | null }
+) {
+  const { db, games, assignments, sitOuts } = await import('~/db');
+  const { eq, and, lte, ne, desc, inArray, or, isNull } = await import('drizzle-orm');
+  const { isEarlierGame, compareNewestFirst } = await import('~/utils/ai-past-games');
 
-  // Get last 7 games that occurred before this game
-  const pastGames = await db
+  const candidates = await db
     .select({
       id: games.id,
       gameDate: games.gameDate,
+      gameTime: games.gameTime,
       opponent: games.opponent,
+      notes: games.notes,
     })
     .from(games)
     .where(and(
       eq(games.teamId, teamId),
-      lt(games.gameDate, currentGameDate)
+      lte(games.gameDate, currentGame.gameDate),
+      or(isNull(games.status), ne(games.status, 'cancelled'))
     ))
     .orderBy(desc(games.gameDate))
-    .limit(7);
+    .limit(30);
 
-  // Get assignments for past games
-  const pastGameIds = pastGames.map(g => g.id);
-  let pastAssignments: any[] = [];
-
-  if (pastGameIds.length > 0) {
-    pastAssignments = await db
-      .select({
-        gameId: assignments.gameId,
-        playerId: assignments.playerId,
-        positionNumber: assignments.positionNumber,
-        positionName: assignments.positionName,
-        quarter: assignments.quarter,
-      })
-      .from(assignments)
-      .where(eq(assignments.isSittingOut, false))
-      .then(results => results.filter(a => pastGameIds.includes(a.gameId)));
+  const earlier = candidates.filter(g => isEarlierGame(g, currentGame)).sort(compareNewestFirst);
+  const earlierIds = earlier.map(g => g.id);
+  if (earlierIds.length === 0) {
+    return { pastGames: [], pastAssignments: [], pastBench: [], pastOut: [] };
   }
 
-  return { pastGames, pastAssignments };
+  const rows = await db
+    .select({
+      gameId: assignments.gameId,
+      playerId: assignments.playerId,
+      positionNumber: assignments.positionNumber,
+      positionName: assignments.positionName,
+      quarter: assignments.quarter,
+      isSittingOut: assignments.isSittingOut,
+    })
+    .from(assignments)
+    .where(inArray(assignments.gameId, earlierIds));
+
+  // Games with nobody placed have no lineup to learn from or show
+  const withLineup = new Set(rows.filter(r => !r.isSittingOut).map(r => r.gameId));
+  const pastGames = earlier.filter(g => withLineup.has(g.id)).slice(0, 7);
+  const pastIds = new Set(pastGames.map(g => g.id));
+
+  const pastOut = pastGames.length === 0 ? [] : await db
+    .select({ gameId: sitOuts.gameId, playerId: sitOuts.playerId, quarter: sitOuts.quarter, reason: sitOuts.reason })
+    .from(sitOuts)
+    .where(and(inArray(sitOuts.gameId, [...pastIds]), inArray(sitOuts.reason, ['absent', 'injured'])));
+
+  return {
+    pastGames,
+    pastAssignments: rows.filter(r => pastIds.has(r.gameId) && !r.isSittingOut),
+    pastBench: rows.filter(r => pastIds.has(r.gameId) && r.isSittingOut),
+    pastOut,
+  };
+}
+
+// Each past game written out by quarter, with that quarter's formation and
+// position names (numbers mean different spots in different formations).
+// Player ids are whatever the rows carry (aliases in the prompt). Out wins
+// over the field, and the field over the bench, as in the planner.
+export async function buildPastLineups(
+  pastGames: { id: string; gameDate: string; gameTime: string | null; opponent: string | null; notes: string | null }[],
+  field: { gameId: string; playerId: string; positionNumber: number; quarter: number }[],
+  bench: { gameId: string; playerId: string; quarter: number }[],
+  out: { gameId: string; playerId: string; quarter: number | null; reason: string | null }[],
+  format: GameFormat
+) {
+  const lineups = [];
+  for (const g of pastGames) {
+    const formations = await getQuarterFormations(g, format);
+    const quarters = [1, 2, 3, 4].map(quarter => {
+      const outHere = out.filter(o => o.gameId === g.id && (o.quarter === null || o.quarter === quarter));
+      const outIds = new Set(outHere.map(o => o.playerId));
+      const positions = formations[quarter]?.positions ?? [];
+      const onField = field
+        .filter(a => a.gameId === g.id && a.quarter === quarter && !outIds.has(a.playerId))
+        .sort((a, b) => a.positionNumber - b.positionNumber)
+        .map(a => ({
+          position: positions.find((p: any) => p.number === a.positionNumber)?.abbreviation ?? `Pos ${a.positionNumber}`,
+          playerId: a.playerId,
+        }));
+      const fieldIds = new Set(onField.map(f => f.playerId));
+      return {
+        quarter,
+        formation: formations[quarter]?.name ?? '',
+        field: onField,
+        bench: [...new Set(bench
+          .filter(b => b.gameId === g.id && b.quarter === quarter && !outIds.has(b.playerId) && !fieldIds.has(b.playerId))
+          .map(b => b.playerId))],
+        out: [...new Map(outHere.map(o => [o.playerId, { playerId: o.playerId, reason: o.reason ?? 'absent' }])).values()],
+      };
+    });
+    lineups.push({ gameDate: g.gameDate, gameTime: g.gameTime, opponent: g.opponent ?? 'TBD', quarters });
+  }
+  return lineups;
 }
 
 export function calculatePositionHistory(
