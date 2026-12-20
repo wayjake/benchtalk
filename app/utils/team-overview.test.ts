@@ -53,12 +53,13 @@ test("Home JSON: the next game gets its RSVPs and lineup, the rest come after", 
         { id: "g1", opponent: "Blue Thunder", gameDate: "2026-12-20", gameTime: "09:00", field: "Field 3", homeAway: "home" },
         { id: "g2", opponent: "Coastal Rays", gameDate: "2026-12-27", gameTime: null, field: null, homeAway: "away" },
       ],
+      nextArriveBy: "08:30",
       plannedQuarters: [2, 1, 2],
       roster: [{ id: "p1", name: "Ava Lopez", jerseyNumber: 7, profilePicture: null }],
       totalGames: 5,
       schedule: [
-        { key: "practice-x", type: "practice", id: "x", title: "Practice", date: "2026-12-17", time: "17:30", endTime: "19:00", location: "Field 1", counts },
-        { key: "game-g1", type: "game", id: "g1", title: "vs Blue Thunder", date: "2026-12-20", time: "09:00", endTime: null, location: "Field 3", counts },
+        { key: "practice-x", type: "practice", id: "x", title: "Practice", date: "2026-12-17", time: "17:30", endTime: "19:00", location: "Field 1", arriveBy: "17:15", counts },
+        { key: "game-g1", type: "game", id: "g1", title: "vs Blue Thunder", date: "2026-12-20", time: "09:00", endTime: null, location: "Field 3", arriveBy: "08:30", counts },
       ],
       todo: { unreadThreads: [{ id: "c1", title: "Jordan Kim", subtitle: "Mia's family", preview: "Hi", at: null }], waiting: [], unmatched: 0, notJoined: 0, familyCount: 0, missingEmail: 0 },
     },
@@ -68,6 +69,8 @@ test("Home JSON: the next game gets its RSVPs and lineup, the rest come after", 
   assert.equal(json.nextGame?.lineup, "2 of 4 quarters");
   assert.deepEqual(json.nextGame?.plannedQuarters, [1, 2]);
   assert.deepEqual(json.nextGame?.rsvps, counts);
+  assert.equal(json.nextGame?.arriveBy, "08:30");
+  assert.equal(json.comingUp[0].arriveBy, "17:15");
   assert.deepEqual(json.comingUp.map((e) => e.key), ["practice-x"], "The next game isn't listed twice");
   assert.equal(json.laterGames[0].homeAway, "away");
   assert.equal(json.needsYou[0].webPath, "/dashboard/team/abc2345/messages/c1");

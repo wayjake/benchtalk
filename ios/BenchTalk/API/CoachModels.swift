@@ -41,6 +41,8 @@ nonisolated struct TeamHome: Decodable, Sendable, Equatable {
         let time: String?
         let field: String?
         let homeAway: HomeAway?
+        /// "HH:MM" to arrive by (the next game only)
+        let arriveBy: String?
         /// The next game only
         let lineup: String?
         let plannedQuarters: [Int]?
@@ -58,6 +60,8 @@ nonisolated struct TeamHome: Decodable, Sendable, Equatable {
         let time: String?
         let endTime: String?
         let location: String?
+        /// "HH:MM" to arrive by, or nil
+        let arriveBy: String?
         let rsvps: Counts?
     }
 

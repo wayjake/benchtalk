@@ -12,6 +12,11 @@ nonisolated struct FamilySchedule: Decodable, Sendable, Equatable {
     let guestTeams: [GuestTeam]
     let tournaments: [Tournament]
     var events: [ScheduleEvent]
+    /// The game shown as Next game, chosen by the server: the first one not
+    /// cancelled and not over, so a game today moves on once it ends.
+    let nextGameKey: String?
+
+    var nextGame: ScheduleEvent? { nextGameKey.flatMap { key in events.first { $0.key == key } } }
 
     struct GuestTeam: Decodable, Sendable, Equatable {
         let teamId: String
@@ -19,14 +24,15 @@ nonisolated struct FamilySchedule: Decodable, Sendable, Equatable {
         let lastDay: String
     }
 
-    enum CodingKeys: String, CodingKey { case today, kids, guestTeams, tournaments, events }
+    enum CodingKeys: String, CodingKey { case today, kids, guestTeams, tournaments, events, nextGameKey }
 
-    init(today: String, kids: [ScheduleKid], guestTeams: [GuestTeam], tournaments: [Tournament], events: [ScheduleEvent]) {
+    init(today: String, kids: [ScheduleKid], guestTeams: [GuestTeam], tournaments: [Tournament], events: [ScheduleEvent], nextGameKey: String?) {
         self.today = today
         self.kids = kids
         self.guestTeams = guestTeams
         self.tournaments = tournaments
         self.events = events
+        self.nextGameKey = nextGameKey
     }
 
     init(from decoder: Decoder) throws {
@@ -36,6 +42,10 @@ nonisolated struct FamilySchedule: Decodable, Sendable, Equatable {
         guestTeams = try container.decodeIfPresent(Lossy<GuestTeam>.self, forKey: .guestTeams)?.items ?? []
         tournaments = try container.decodeIfPresent(Lossy<Tournament>.self, forKey: .tournaments)?.items ?? []
         events = try container.decodeIfPresent(Lossy<ScheduleEvent>.self, forKey: .events)?.items ?? []
+        // A server from before 2026-12-19 doesn't send it: the first game not cancelled, as before
+        nextGameKey = container.contains(.nextGameKey)
+            ? try container.decodeIfPresent(String.self, forKey: .nextGameKey)
+            : events.first { $0.type == .game && !$0.cancelled }?.key
     }
 }
 

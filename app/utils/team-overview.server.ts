@@ -1,6 +1,7 @@
 import { and, count, eq, gte } from "drizzle-orm";
-import { db, games, players, assignments } from "~/db";
-import { addDays, todayISO } from "~/utils/dates";
+import { db, games, players, assignments, teams } from "~/db";
+import { addDays, nowInZone } from "~/utils/dates";
+import { isOver } from "~/utils/event-end";
 import { currentPlayer } from "~/utils/guests.server";
 import { withinCutoff } from "~/utils/guests";
 import { getEvents, getRsvps } from "~/utils/schedule.server";
@@ -20,9 +21,13 @@ import type { OverviewTodo } from "~/utils/team-overview";
 type Viewer = Parameters<typeof countUnmatched>[0];
 
 export async function getTeamOverview(teamId: string, user: Viewer) {
-  // Next few games; the first one gets the spotlight
-  const today = todayISO();
-  const upcomingGames = await db
+  // Next few games; the first one gets the spotlight. A game today stays next
+  // until it's over, then the one after takes its place (event-end.ts)
+  const now = nowInZone();
+  const today = now.date;
+  const [team] = await db.select({ format: teams.format }).from(teams).where(eq(teams.id, teamId));
+  const format = team?.format ?? null;
+  const gamesFromToday = await db
     .select({
       id: games.id,
       opponent: games.opponent,
@@ -34,7 +39,10 @@ export async function getTeamOverview(teamId: string, user: Viewer) {
     .from(games)
     .where(and(eq(games.teamId, teamId), gte(games.gameDate, today)))
     .orderBy(games.gameDate, games.gameTime)
-    .limit(5);
+    .limit(10);
+  const upcomingGames = gamesFromToday
+    .filter((g) => !isOver({ type: "game", date: g.gameDate, time: g.gameTime, endTime: null }, format, now))
+    .slice(0, 5);
 
   // Which quarters of the next game already have players on the field
   const nextGame = upcomingGames[0];
@@ -70,7 +78,7 @@ export async function getTeamOverview(teamId: string, user: Viewer) {
     getRsvps([teamId]),
   ]);
   const schedule = events
-    .filter((e) => !e.cancelled)
+    .filter((e) => !e.cancelled && !isOver(e, format, now))
     .slice(0, 6)
     .map((e) => ({
       key: e.key,
@@ -81,6 +89,7 @@ export async function getTeamOverview(teamId: string, user: Viewer) {
       time: e.time,
       endTime: e.endTime,
       location: e.location,
+      arriveBy: e.arriveBy,
       // Guests count only for events up to their last day
       counts: countRsvps(roster.filter((p) => withinCutoff(e.date, p.guestUntil)).map((p) => p.id), answers.filter((a) => a.eventType === e.type && a.eventId === e.id)),
     }));
@@ -124,5 +133,12 @@ export async function getTeamOverview(teamId: string, user: Viewer) {
     missingEmail: roster.filter((p) => !withEmail.has(p.id)).length,
   };
 
-  return { today, upcomingGames, plannedQuarters, roster, totalGames: gameCount?.count || 0, schedule, todo: todo satisfies OverviewTodo };
+  // When to arrive for the next game, from its event (looked up on its own when it's past the two weeks)
+  const nextEvent = nextGame
+    ? (events.find((e) => e.key === `game-${nextGame.id}`) ??
+      (await getEvents([teamId], { from: nextGame.gameDate, to: nextGame.gameDate })).find((e) => e.key === `game-${nextGame.id}`))
+    : undefined;
+  const nextArriveBy = nextEvent?.arriveBy ?? null;
+
+  return { today, upcomingGames, nextArriveBy, plannedQuarters, roster, totalGames: gameCount?.count || 0, schedule, todo: todo satisfies OverviewTodo };
 }

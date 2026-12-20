@@ -1,10 +1,10 @@
 import { inArray } from "drizzle-orm";
-import { db, users } from "~/db";
+import { db, teams, users } from "~/db";
 import { getCoachUserIds, type Kid } from "~/utils/family.server";
 import { getEvents, getRsvps, getTeamEvent, setRsvp } from "~/utils/schedule.server";
 import { eventDayPhrase, eventPhrase, isRsvpStatus, type RsvpStatus } from "~/utils/schedule";
 import { clipEvents, clipTournaments, cutoffsByTeam, withinCutoff } from "~/utils/guests";
-import { todayISO } from "~/utils/dates";
+import { nowInZone, todayISO } from "~/utils/dates";
 import { sendPush } from "~/utils/push.server";
 import { teamPath } from "~/utils/team-path";
 import { alertJobGivenBack, getJob, getSignup, jobsByEvent, releaseSpot, takeSpot, teamFamilies } from "~/utils/jobs.server";
@@ -21,7 +21,8 @@ import { jobJson, type JobJson } from "~/utils/family-schedule";
 /** Everything the family schedule shows from today on, for every team the family has kids on */
 export async function loadFamilySchedule(userId: string, kids: Kid[]) {
   const teamIds = [...new Set(kids.map((k) => k.teamId))];
-  const today = todayISO();
+  const now = nowInZone();
+  const today = now.date;
   // A guest family sees nothing after their guest's last day (guests.ts)
   const cutoffs = cutoffsByTeam(kids);
   const events = clipEvents(await getEvents(teamIds, { from: today }), cutoffs);
@@ -50,7 +51,11 @@ export async function loadFamilySchedule(userId: string, kids: Kid[]) {
     notes: t.notes,
   }));
 
-  return { today, events, answers, responderNames, jobs, myPlayerIds, guestTeams, tournaments, changes: await changeMarksFor(events) };
+  // How long each team's games run, so Next game moves on once one is over
+  const formatRows = teamIds.length ? await db.select({ id: teams.id, format: teams.format }).from(teams).where(inArray(teams.id, teamIds)) : [];
+  const formats = Object.fromEntries(formatRows.map((t) => [t.id, t.format]));
+
+  return { today, now, formats, events, answers, responderNames, jobs, myPlayerIds, guestTeams, tournaments, changes: await changeMarksFor(events) };
 }
 
 type Refusal = { error: string; status: 400 | 404 | 409 };
