@@ -401,6 +401,7 @@ Component → Drag/drop UI, visual indicators, AI assistant
 ```
 
 ### 2. AI Assistant Coach (`/app/components/AIAssistantCoach.tsx` + `/app/api/ai-lineup/`)
+Only `route-openai-hybrid.ts` is live. Earlier games' lineups (same-day earlier kickoffs count, cancelled and empty games skipped) are fetched by `getPastGamesAndAssignments` and written into the prompt by `utils/ai-past-games.ts` (pure, tested), newest first with the newest as PREVIOUS GAME.
 Features:
 - Text-based lineup suggestions
 - Voice recording and transcription (OpenAI Whisper)

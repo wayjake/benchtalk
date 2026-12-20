@@ -131,7 +131,7 @@ async function handleLineupGeneration(formData: FormData, user: any) {
     const teamPlayers = alias.players;
     const currentAssignments = alias.rows(await getCurrentAssignments(gameId));
     const absentInjuredPlayers = alias.rows(await getAbsentInjuredPlayers(gameId));
-    const past = await getPastGamesAndAssignments(teamId, game.gameDate);
+    const past = await getPastGamesAndAssignments(teamId, game);
     const pastGames = past.pastGames;
     const pastAssignments = alias.rows(past.pastAssignments);
 
