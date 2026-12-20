@@ -34,6 +34,9 @@ struct CoachScheduleView: View {
                 .navigationDestination(for: TournamentRoute.self) { route in
                     TournamentView(team: team, route: route) { Task { await load() } }
                 }
+                .navigationDestination(for: LineupRoute.self) { route in
+                    LineupView(team: team, route: route) { Task { await load() } }
+                }
         }
         .sheet(item: $addingGame) { target in
             GameFormSheet(team: team, target: target) { id in
@@ -191,7 +194,7 @@ struct CoachScheduleView: View {
                 Card {
                     ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
                         if index > 0 { Divider().overlay(Palette.line).padding(.leading, 86) }
-                        PastGameRow(game: game, url: game.lineupPath.flatMap(app.webURL))
+                        PastGameRow(game: game, url: game.lineupPath.flatMap(app.webURL), native: app.isOn(.lineupsPlanner))
                     }
                 }
             }
@@ -343,6 +346,8 @@ private struct StaffTournamentRow: View {
 private struct PastGameRow: View {
     let game: TeamSchedule.PastGame
     let url: URL?
+    /// The lineup opens in the app (lineups.planner)
+    let native: Bool
 
     var body: some View {
         let row = HStack(alignment: .top, spacing: 14) {
@@ -356,13 +361,21 @@ private struct PastGameRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if url != nil { Image(systemName: "safari").font(.footnote).foregroundStyle(Palette.subtle) }
+            if native {
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
+            } else if url != nil {
+                Image(systemName: "safari").font(.footnote).foregroundStyle(Palette.subtle)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
 
-        if let url {
+        if native {
+            NavigationLink(value: LineupRoute(gameId: game.id, title: game.title)) { row }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the lineup")
+        } else if let url {
             Link(destination: url) { row }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the lineup on the web")

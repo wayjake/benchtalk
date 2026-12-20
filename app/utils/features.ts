@@ -83,7 +83,7 @@ export const FEATURES: readonly Feature[] = [
 
   // Schedule, RSVPs, jobs
   { id: "schedule.overview", name: "Team overview: next game, two weeks ahead, Needs you", area: "schedule", who: "staff", screens: ["coach-01-overview"], web: "live", ios: { status: "beta", since: "0.14.0", note: "Needs you rows open on the web until their screens are in the app" }, android: planned },
-  { id: "schedule.staff", name: "Schedule: add and edit games, practices, tournaments", area: "schedule", who: "staff", screens: ["coach-02-schedule", "coach-06-tournament"], web: "live", ios: { status: "beta", since: "0.19.0", note: "Tournament files and the lineup stay on the web (schedule.tournament-files, lineups.planner)" }, android: planned },
+  { id: "schedule.staff", name: "Schedule: add and edit games, practices, tournaments", area: "schedule", who: "staff", screens: ["coach-02-schedule", "coach-06-tournament"], web: "live", ios: { status: "beta", since: "0.19.0", note: "Tournament files stay on the web (schedule.tournament-files); the lineup opens in the app from 0.25.0 (lineups.planner)" }, android: planned },
   { id: "schedule.family", name: "Family schedule with arrive-by times and changes marked", area: "schedule", who: "family", screens: ["family-01-schedule"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "schedule.rsvp", name: "RSVP per kid (Going, Maybe, Can't go)", area: "schedule", who: "both", screens: ["family-01-schedule", "coach-03-event"], web: "live", ios: { status: "beta", since: "0.2.0" }, android: planned },
   { id: "schedule.event", name: "Event page: who's coming, remind the rest, answer for a family", area: "schedule", who: "staff", screens: ["coach-03-event"], web: "live", ios: { status: "beta", since: "0.15.0", note: "With the coach Schedule list; Send a test of the reminder email stays on the web" }, android: planned },
@@ -93,11 +93,11 @@ export const FEATURES: readonly Feature[] = [
   { id: "schedule.calendar-feed", name: "Calendar feed link", area: "schedule", who: "both", screens: ["coach-20-account", "family-09-settings"], web: "live", ios: { status: "beta", since: "0.4.0" }, android: planned },
 
   // Lineups
-  { id: "lineups.planner", name: "Lineup planner, quarter by quarter", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
+  { id: "lineups.planner", name: "Lineup planner, quarter by quarter", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: { status: "beta", since: "0.25.0", note: "Tap a position to put a player there, bench, absent or injured, formations, copy a quarter, what changes each quarter, Clear lineup. The AI assistant and Game day stay on the web" }, android: planned },
   { id: "lineups.game-day", name: "Game day sideline view", area: "lineups", who: "staff", screens: ["coach-05-game-day"], web: "live", ios: planned, android: planned },
   { id: "lineups.assistant", name: "AI assistant coach (text and voice)", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
   { id: "lineups.game-card", name: "Printable game card (PDF)", area: "lineups", who: "staff", screens: [], web: "live", ios: webOnly("Printed from a computer, on the web (decided 2026-12-18)"), android: webOnly("Printed from a computer, on the web (decided 2026-12-18)") },
-  { id: "lineups.share-link", name: "Public lineup share link", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: planned, android: planned },
+  { id: "lineups.share-link", name: "Public lineup share link", area: "lineups", who: "staff", screens: ["coach-04-lineup"], web: "live", ios: { status: "beta", since: "0.25.0" }, android: planned },
 
   // Roster and families
   { id: "roster.players", name: "Roster: add and edit players, photos", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: { status: "beta", since: "0.22.0", note: "Add, edit and remove players, photos, positions and guest time." }, android: planned },

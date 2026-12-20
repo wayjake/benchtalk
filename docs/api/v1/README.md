@@ -561,6 +561,26 @@ The web's Schedule game, Add practice and Add tournament forms and their edit pa
 - `PATCH /tournaments/:tournamentId` with the same fields → `200 { "note", ...the page }`: `note` says when games left it because they aren't on its days any more. `DELETE` → `200 { "deleted": true }`: its games stay on the schedule, ungrouped, and its files go.
 
 
+#### The lineup planner: `/teams/:teamId/games/:gameId/lineup`
+
+The web's lineup planner, quarter by quarter, with the same writes (`utils/lineup-edit.server.ts`); the rules are in `utils/lineup-json.ts`. `404 not_found` when the game isn't this team's.
+
+- `GET` → `200 { "game", "format", "formations", "progress", "players", "quarters", "shareUrl", "webPath" }`. Fixture: `team-lineup.json`.
+  - `game` is `{ "id", "title", "opponent", "date", "time", "field", "homeAway", "cancelled" }`.
+  - `formations` are the team format's, in order, each `{ "index", "key", "name", "positions" }`; a position is `{ "number", "x", "y", "abbreviation" }`, with `x` and `y` from 0 to 100 across and down the field (the goal is at the bottom).
+  - `progress` is "Ready", "Not started" or "2 of 4 quarters" (quarters with anyone on the field), as Home shows it.
+  - `players` are the players on the team that day (a guest only up to their last day), by name: `{ "id", "name", "jerseyNumber", "photoUrl", "positions" (their preferred abbreviations), "quartersOn", "quartersBench", "quartersOut" }`.
+  - `quarters` are always four, each `{ "quarter", "formation" (an index into `formations`), "field", "bench", "out", "changes" }`. `field` is `[{ "position", "playerId" }]` by position number, only the positions filled; `bench` is player ids sitting out; `out` is `[{ "playerId", "reason" }]` with `reason` `absent` or `injured`. A player in none of them is still to place. `changes` (null for the first quarter) is what changes going into it: `comingOn` `[{ "playerId", "position" }]`, `goingOff` `[{ "playerId", "position" }]` (the position they leave) and `moving` `[{ "playerId", "from", "to" }]`; anyone not on the field counts as off it.
+  - `shareUrl` is the public link for families while one is live (24 hours), else null. `webPath` opens the planner on the web, for the AI assistant and Game day.
+- `POST { "action", ... }` → `200` the planner as it is now. `400 bad_request` with a message to show for an edit that can't be made; `404` for a player not on the team that day.
+  - `{ "action": "assign", "quarter", "playerId", "position" }`: puts the player on a position of that quarter's formation. A player moving from another position swaps with whoever held it; from the bench or still to place, whoever held it becomes still to place. A player out that quarter comes back.
+  - `{ "action": "bench", "quarter", "playerId" }` sits them out; `{ "action": "unplace", "quarter", "playerId" }` takes them off the field or bench, back to still to place.
+  - `{ "action": "out", "quarters": [1, 2], "playerId", "reason": "absent" | "injured" }`; `{ "action": "back", "quarter", "playerId" }` brings them back for one quarter, still to place.
+  - `{ "action": "formation", "quarter", "formation" }` (an index). Players stay on their position numbers; one whose number the new formation doesn't have drops off the field until the formation changes back.
+  - `{ "action": "copy", "from", "to" }`: the `to` quarter takes the other's formation, field and bench; anyone out in `to` stays out.
+  - `{ "action": "clear" }` empties the field and bench in every quarter; absences and formations stay.
+  - `{ "action": "share" }` makes a new 24-hour public link (any older one stops working) and answers with it in `shareUrl`.
+
 ## Tokens
 
 - `bt1_` plus 43 URL-safe characters. Keep it in the Keychain (iOS) or the Keystore (Android), never in user defaults or logs.
