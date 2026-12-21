@@ -3,7 +3,11 @@ import { Band, Container, Eyebrow, Icon, ICON, SectionTitle } from "./primitives
 import { Reveal } from "./Reveal";
 
 const QUESTIONS = [
-  { q: "Is it really free?", a: "Yes. Everything but AI is free, and AI costs nothing unless you turn it on." },
+  {
+    q: "Is it really free?",
+    a: "Yes. Everything it takes to run a team is free, and everything families touch stays free for good. Pro adds the coach’s power tools for $39 a team per three-month season, or $79 a year.",
+  },
+  { q: "Who pays for Pro?", a: "Pro is bought per team, by any coach on its staff, from the team’s settings on the web. Families never pay BenchTalk anything." },
   { q: "Do families need the app?", a: "No. They can use the iPhone app, or sign in from their email in any browser. Android is coming soon." },
   { q: "Does it work on my computer?", a: "Yes. Everything works in any browser, and the big screen is the easiest place to plan a season." },
   { q: "What if a family never signs up?", a: "They still get your messages and announcements by email. Their replies land in their private thread with you." },

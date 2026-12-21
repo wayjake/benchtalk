@@ -19,7 +19,7 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Schedule, RSVPs, family messages and team fees in one place. Plan it on your laptop, run it from your phone. Free for volunteer coaches.",
+        "Schedule, RSVPs, family messages and team fees in one place. Plan it on your laptop, run it from your phone. Free for every team, with Pro when you want more.",
     },
   ];
 }
@@ -35,7 +35,7 @@ export default function Home() {
       <EverythingElse />
       <Devices startHref={startHref} />
       <WhoItsFor />
-      <Pricing startHref={startHref} />
+      <Pricing startHref={startHref} signedIn={signedIn} />
       <Faq />
       <FinalCta startHref={startHref} signedIn={signedIn} />
     </>
