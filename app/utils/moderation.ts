@@ -4,7 +4,7 @@
 // and unit tested; the database side is moderation.server.ts.
 
 /** The terms in force. Bump it when /terms changes, and the apps ask again. */
-export const TERMS_VERSION = "2026-12-07";
+export const TERMS_VERSION = "2026-12-21";
 
 export const REPORT_REASONS = ["harassment", "inappropriate", "spam", "safety", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
