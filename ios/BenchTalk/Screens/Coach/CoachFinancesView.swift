@@ -4,8 +4,8 @@ import SwiftUI
 /// finances.record-payment): the four totals, Payments to confirm (Record it,
 /// Confirm it arrived, Dismiss), Ready to invoice, the expenses, People (each
 /// opens their page here), Recent activity with Undo and Send receipt, and How
-/// families pay. Expenses open their page here (finances.expenses); invoices
-/// and payment accounts open on the web until they're in the app.
+/// families pay. Expenses (finances.expenses) and Invoices (finances.invoices)
+/// open here; payment accounts open on the web until they're in the app.
 struct CoachFinancesView: View {
     let me: Me
     let team: StaffTeam
@@ -45,6 +45,9 @@ struct CoachFinancesView: View {
             }
             .navigationDestination(for: ExpenseRoute.self) { route in
                 ExpenseView(team: team, route: route) { Task { await load() } }
+            }
+            .navigationDestination(for: InvoicesRoute.self) { _ in
+                InvoicesView(team: team) { Task { await load() } }
             }
         }
         .task { await load() }
@@ -108,7 +111,11 @@ struct CoachFinancesView: View {
                 }
 
                 if finances.toConfirm > 0 { toConfirm(finances) }
-                if let toInvoice = finances.toInvoice { readyToInvoice(toInvoice, finances: finances) }
+                if let toInvoice = finances.toInvoice {
+                    readyToInvoice(toInvoice, finances: finances)
+                } else if app.isOn(.financesInvoices) {
+                    invoicesLink
+                }
                 expenses(finances)
                 people(finances)
                 activity(finances)
@@ -162,29 +169,63 @@ struct CoachFinancesView: View {
         .accessibilityElement(children: .contain)
     }
 
+    @ViewBuilder
     private func readyToInvoice(_ toInvoice: ToInvoice, finances: TeamFinances) -> some View {
-        WebRowLink(path: "\(finances.webPath)/invoices") {
+        let inApp = app.isOn(.financesInvoices)
+        let row = HStack(spacing: 14) {
+            Image(systemName: "doc.text.fill")
+                .font(.title3)
+                .foregroundStyle(Palette.primary)
+                .frame(width: 40, height: 40)
+                .background(Palette.surface, in: .rect(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ready to invoice").font(.btBodyStrong).foregroundStyle(Palette.ink)
+                Text("\(toInvoice.families) \(toInvoice.families == 1 ? finances.words.family : finances.words.families) · \(Money.format(toInvoice.totalCents)) not invoiced yet. \(finances.words.capitalFamilies) only see it once you send.\(inApp ? "" : " Opens on the web.")")
+                    .font(.btSmall)
+                    .foregroundStyle(Palette.muted)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: inApp ? "chevron.right" : "arrow.up.right").font(.footnote).foregroundStyle(Palette.subtle)
+        }
+        .padding(16)
+        .background(Palette.primarySoft, in: .rect(cornerRadius: 18))
+        if inApp {
+            NavigationLink(value: InvoicesRoute()) { row }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("readyToInvoice")
+        } else {
+            WebRowLink(path: "\(finances.webPath)/invoices") { row }
+                .accessibilityIdentifier("readyToInvoice")
+        }
+    }
+
+    /// Nothing to send: the sent invoices and the emails are still a tap away
+    private var invoicesLink: some View {
+        NavigationLink(value: InvoicesRoute()) {
             HStack(spacing: 14) {
-                Image(systemName: "doc.text.fill")
+                Image(systemName: "doc.text")
                     .font(.title3)
                     .foregroundStyle(Palette.primary)
                     .frame(width: 40, height: 40)
                     .background(Palette.surface, in: .rect(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ready to invoice").font(.btBodyStrong).foregroundStyle(Palette.ink)
-                    Text("\(toInvoice.families) \(toInvoice.families == 1 ? finances.words.family : finances.words.families) · \(Money.format(toInvoice.totalCents)) not invoiced yet. \(finances.words.capitalFamilies) only see it once you send. Opens on the web.")
+                    Text("Invoices").font(.btBodyStrong).foregroundStyle(Palette.ink)
+                    Text("Nothing new to send. Every invoice sent, and the invoice and receipt emails.")
                         .font(.btSmall)
                         .foregroundStyle(Palette.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(Palette.subtle)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.subtle)
             }
             .padding(16)
-            .background(Palette.primarySoft, in: .rect(cornerRadius: 18))
+            .background(Palette.surface, in: .rect(cornerRadius: 18))
         }
-        .accessibilityIdentifier("readyToInvoice")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("invoicesLink")
     }
 
     // MARK: Expenses

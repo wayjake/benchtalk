@@ -1,0 +1,239 @@
+{
+  "intro": "One bill per family, with every share not yet invoiced, for all their kids. Each family gets it by email with a link to pay, no sign-in needed. Once sent, an invoice never changes: anything later goes on the next one.",
+  "nextNumber": 24,
+  "totalCents": 6000,
+  "drafts": [
+    {
+      "key": "players:01a29a82-90d4-706b-a83a-da9a93b93c5f,01a29a82-90e4-700d-9ddc-0b2debb98c7c",
+      "name": "Ava & Ruby Lopez",
+      "totalCents": 4000,
+      "lines": [
+        {
+          "label": "Share of End of season party (Ava)",
+          "cents": 2000,
+          "refundable": null
+        },
+        {
+          "label": "Share of End of season party (Ruby)",
+          "cents": 2000,
+          "refundable": null
+        }
+      ],
+      "footnote": null,
+      "to": "To maria.lopez@example.com",
+      "noEmail": false,
+      "emailed": true
+    },
+    {
+      "key": "players:01a29a82-90e3-7059-9d25-5c70eb57bbd6",
+      "name": "Emma Lindqvist",
+      "totalCents": 2000,
+      "lines": [
+        {
+          "label": "Share of End of season party",
+          "cents": 2000,
+          "refundable": null
+        }
+      ],
+      "footnote": null,
+      "to": "To johan.l@example.com",
+      "noEmail": false,
+      "emailed": true
+    }
+  ],
+  "emptyText": "When you add an expense or change who shares one, it shows up here until you send it.",
+  "sendNote": "Each family picked gets their invoice by email and a notification. Once sent, an invoice never changes.",
+  "sent": [
+    {
+      "id": "01a29a82-ba6f-7065-9d68-137875909152",
+      "number": 23,
+      "name": "Chloe Nguyen",
+      "issuedOn": "2026-12-21",
+      "totalCents": 2000,
+      "status": "due",
+      "tone": "neutral",
+      "lines": [
+        {
+          "label": "Share of End of season party",
+          "cents": 2000,
+          "refundable": null
+        }
+      ],
+      "footnote": null,
+      "payUrl": "https://benchtalk.app/pay/01a29a82-90d1-7034-ba8e-684007b11a04.01a29a82-90df-704a-bc55-86d08ae682e2.63R4j1sqg6OdPhs4T7QAbj"
+    },
+    {
+      "id": "01a29a82-9199-7038-b484-dd609059424c",
+      "number": 22,
+      "name": "Zoe Rivera",
+      "issuedOn": "2026-12-21",
+      "totalCents": 13400,
+      "status": "due",
+      "tone": "neutral",
+      "lines": [
+        {
+          "label": "Share of Winter Kickoff Cup entry",
+          "cents": 9200,
+          "refundable": "$33.33 refundable*"
+        },
+        {
+          "label": "Share of Team hoodies",
+          "cents": 4200,
+          "refundable": null
+        }
+      ],
+      "footnote": "*Up to $33.33 of this could come back to you later, like a deposit returned to the team. It isn't guaranteed.",
+      "payUrl": "https://benchtalk.app/pay/01a29a82-90d1-7034-ba8e-684007b11a04.01a29a82-90da-706d-be94-1f740bf7c88c.4a6J73HoEoAmIjH32SGlwu"
+    }
+  ],
+  "invoiceEmail": {
+    "subject": "{team}: invoice #{number} for {total}",
+    "body": "Hi,\n\nHere's invoice #{number} from {team}, for {family}:\n\n{items}\n\n{balance}\n\n{pay_link}\n\nQuestions? Just reply to this email.\n\n{coach}",
+    "defaultSubject": "{team}: invoice #{number} for {total}",
+    "defaultBody": "Hi,\n\nHere's invoice #{number} from {team}, for {family}:\n\n{items}\n\n{balance}\n\n{pay_link}\n\nQuestions? Just reply to this email.\n\n{coach}",
+    "subjectMax": 200,
+    "bodyMax": 5000,
+    "placeholders": [
+      {
+        "key": "family",
+        "label": "Family",
+        "hint": "Who it's for, like “Holden & Jude Smith”",
+        "token": "{family}"
+      },
+      {
+        "key": "players",
+        "label": "Kids' first names",
+        "hint": "Like “Holden and Jude”",
+        "token": "{players}"
+      },
+      {
+        "key": "team",
+        "label": "Team",
+        "hint": "The team's name",
+        "token": "{team}"
+      },
+      {
+        "key": "number",
+        "label": "Invoice #",
+        "hint": "The invoice number",
+        "token": "{number}"
+      },
+      {
+        "key": "total",
+        "label": "Invoice total",
+        "hint": "This invoice's total",
+        "token": "{total}"
+      },
+      {
+        "key": "items",
+        "label": "Line items",
+        "hint": "Each share on this invoice, as a table",
+        "token": "{items}"
+      },
+      {
+        "key": "balance",
+        "label": "Amount due",
+        "hint": "“You owe $X in all”, or what's coming back to them",
+        "token": "{balance}"
+      },
+      {
+        "key": "pay_link",
+        "label": "Pay button",
+        "hint": "The button to see it and pay, no sign-in needed",
+        "token": "{pay_link}"
+      },
+      {
+        "key": "coach",
+        "label": "Your name",
+        "hint": "The sender's name",
+        "token": "{coach}"
+      }
+    ],
+    "intro": "The same email goes to every family, with their own details filled in. A blank line starts a new paragraph.",
+    "insertHint": "Line items, the amount due and the pay button are filled in for each family. The pay button is added at the end if you leave it out.",
+    "previewFor": [
+      {
+        "key": "players:01a29a82-90d4-706b-a83a-da9a93b93c5f,01a29a82-90e4-700d-9ddc-0b2debb98c7c",
+        "name": "Ava & Ruby Lopez"
+      },
+      {
+        "key": "players:01a29a82-90e3-7059-9d25-5c70eb57bbd6",
+        "name": "Emma Lindqvist"
+      }
+    ]
+  },
+  "receiptEmail": {
+    "subject": "{team}: we got your {amount} payment",
+    "body": "Hi,\n\nThanks! {team} got your payment of {amount} for {players}.\n\n{details}\n\n{balance}\n\n{pay_link}\n\nQuestions? Just reply to this email.\n\n{coach}",
+    "defaultSubject": "{team}: we got your {amount} payment",
+    "defaultBody": "Hi,\n\nThanks! {team} got your payment of {amount} for {players}.\n\n{details}\n\n{balance}\n\n{pay_link}\n\nQuestions? Just reply to this email.\n\n{coach}",
+    "subjectMax": 200,
+    "bodyMax": 5000,
+    "placeholders": [
+      {
+        "key": "family",
+        "label": "Family",
+        "hint": "Who it's for, like “Holden & Jude Smith”",
+        "token": "{family}"
+      },
+      {
+        "key": "players",
+        "label": "Kids' first names",
+        "hint": "Like “Holden and Jude”",
+        "token": "{players}"
+      },
+      {
+        "key": "team",
+        "label": "Team",
+        "hint": "The team's name",
+        "token": "{team}"
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "hint": "How much arrived",
+        "token": "{amount}"
+      },
+      {
+        "key": "method",
+        "label": "Paid with",
+        "hint": "Venmo, cash, check…",
+        "token": "{method}"
+      },
+      {
+        "key": "date",
+        "label": "Date",
+        "hint": "When it arrived",
+        "token": "{date}"
+      },
+      {
+        "key": "details",
+        "label": "Receipt",
+        "hint": "Amount, how it was paid and the date, as a table",
+        "token": "{details}"
+      },
+      {
+        "key": "balance",
+        "label": "What's left",
+        "hint": "“You still owe $X”, their credit, or that they're paid up",
+        "token": "{balance}"
+      },
+      {
+        "key": "pay_link",
+        "label": "Invoices button",
+        "hint": "A button to see their invoices (and pay what's left), no sign-in needed",
+        "token": "{pay_link}"
+      },
+      {
+        "key": "coach",
+        "label": "Your name",
+        "hint": "The name of whoever recorded it",
+        "token": "{coach}"
+      }
+    ],
+    "intro": "Families get it when you record a Venmo or Zelle payment from Payments to confirm, when you tick “Email the family a receipt” on a payment, or when you send one later from their page.",
+    "insertHint": "A blank line starts a new paragraph. It never says who paid or shows your staff notes.",
+    "previewFor": []
+  },
+  "webPath": "/dashboard/team/k7m2p9q/finances/invoices"
+}

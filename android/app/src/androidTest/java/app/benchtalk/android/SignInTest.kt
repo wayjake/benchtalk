@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 /**
  * Signs in for real, against a dev server with the demo team and email off
  * (android/README.md, "Testing"). Build with that server's address:
- * ./gradlew connectedDebugAndroidTest -Pbenchtalk.apiBase=http://10.0.2.2:5174
+ * ./gradlew connectedDebugAndroidTest -Pbenchtalk.apiBase=http://localhost:5174, after adb reverse tcp:5174 tcp:5174
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -49,7 +49,7 @@ class SignInTest {
         rule.waitUntilAtLeastOneExists(hasTestTag("email"), wait)
     }
 
-    /** The family side keeps Sign out in the menu, top right. */
+    /** Both sides keep Sign out in the menu, top right. */
     private fun signOutFromTheMenu() {
         rule.onNodeWithTag("menu").performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("signOutMenu"), wait)
@@ -69,16 +69,22 @@ class SignInTest {
         rule.onNodeWithTag("password").performTextInput("Testing123")
         rule.onNodeWithTag("submit").performClick()
 
-        rule.waitUntilAtLeastOneExists(hasText("Coaching"), wait)
-        rule.onNodeWithText("Hi, Sam").assertExists()
-        rule.onNodeWithText("Riverside Rockets").performClick()
+        // The coach side: Home, then the Schedule and an event's page
+        rule.waitUntilAtLeastOneExists(hasTestTag("coachHome"), wait)
+        rule.onNodeWithText("Riverside Rockets").assertExists()
+        rule.onNodeWithTag("tab-schedule").performClick()
+        rule.waitUntilAtLeastOneExists(hasTestTag("staffEvent"), wait)
+        rule.onAllNodes(hasTestTag("staffEvent"))[0].performClick()
+        rule.waitUntilAtLeastOneExists(hasTestTag("addJob"), wait)
+        rule.onNodeWithTag("back").performClick()
+        rule.waitUntilAtLeastOneExists(hasTestTag("coachSchedule"), wait)
+
+        // A tab that isn't in the app yet opens on the web
+        rule.onNodeWithTag("tab-messages").performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("openWeb"), wait)
         rule.onNodeWithText("On its way").assertExists()
-        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        rule.waitUntilAtLeastOneExists(hasTestTag("signOut"), wait)
-        rule.onNodeWithTag("signOut").performClick()
-        rule.waitUntilAtLeastOneExists(hasTestTag("email"), wait)
+        signOutFromTheMenu()
     }
 
     @Test fun aWrongPasswordSaysSoAndStays() {

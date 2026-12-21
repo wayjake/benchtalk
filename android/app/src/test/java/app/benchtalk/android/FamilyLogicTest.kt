@@ -41,10 +41,24 @@ class FamilyLogicTest {
         assertEquals(PushRoute.Web("/family/messages/new"), PushRoute.parse("/family/messages/new"))
         // A thread that isn't an id is dropped, the conversation still opens
         assertEquals(PushRoute.Messages(conversation, null), PushRoute.parse("/family/messages/$conversation?thread=x"))
-        assertEquals(PushRoute.Web("/dashboard/team/abc2345"), PushRoute.parse("/dashboard/team/abc2345"))
+        assertEquals(PushRoute.Web("/dashboard/teams"), PushRoute.parse("/dashboard/teams"))
         // Never another site
         assertEquals(PushRoute.Schedule, PushRoute.parse("https://evil.example/family"))
         assertEquals(PushRoute.Schedule, PushRoute.parse("//evil.example/family"))
+    }
+
+    @Test fun coachLinksGoToTheCoachSide() {
+        val event = "01a27bbc-74a1-7015-ad4e-ceec79492624"
+        val home = PushRoute.parse("/dashboard/team/abc2345") as PushRoute.Coach
+        assertEquals("abc2345", home.teamCode)
+        assertEquals(emptyList<String>(), home.rest)
+        assertEquals(null, home.event)
+        val page = PushRoute.parse("/dashboard/team/abc2345/rsvps/game/$event?x=1") as PushRoute.Coach
+        assertEquals("game" to event, page.event)
+        assertEquals("/dashboard/team/abc2345/rsvps/game/$event?x=1", page.url)
+        // Not an event page: the coach side opens it on the web
+        assertEquals(null, (PushRoute.parse("/dashboard/team/abc2345/rsvps/game/new") as PushRoute.Coach).event)
+        assertEquals(null, (PushRoute.parse("/dashboard/team/abc2345/rsvps/lunch/$event") as PushRoute.Coach).event)
     }
 
     // MessageMerge: pages over what's loaded

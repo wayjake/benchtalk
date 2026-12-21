@@ -67,6 +67,16 @@ sealed interface PushRoute {
     data object Todo : PushRoute
     data object Finances : PushRoute
 
+    /**
+     * A coach page, "/dashboard/team/<code>/…": the coach side opens what it
+     * has as a screen, and the rest on the web. `rest` is what follows the code.
+     */
+    data class Coach(val teamCode: String, val rest: List<String>, val url: String) : PushRoute {
+        /** "/rsvps/<type>/<id>": the event page */
+        val event: Pair<String, String>?
+            get() = if (rest.size == 3 && rest[0] == "rsvps" && rest[1] in setOf("game", "practice") && isId(rest[2])) rest[1] to rest[2] else null
+    }
+
     /** A page the app doesn't have: open it in the browser. */
     data class Web(val path: String) : PushRoute
 
@@ -78,6 +88,7 @@ sealed interface PushRoute {
             val query = url.substringBefore('#').substringAfter('?', "")
             val thread = query.split('&').firstOrNull { it.startsWith("thread=") }?.substringAfter('=')?.takeIf { it.isNotEmpty() }
             val segments = path.split('/').filter { it.isNotEmpty() }
+            if (segments.size >= 3 && segments[0] == "dashboard" && segments[1] == "team") return Coach(segments[2], segments.drop(3), url)
             if (segments.firstOrNull() != "family") return Web(url)
             val rest = segments.drop(1)
             val page = rest.firstOrNull() ?: ""
@@ -95,6 +106,6 @@ sealed interface PushRoute {
         }
 
         /** Ids are UUIDs (docs/api/v1/README.md); "new" and other words aren't. */
-        private fun isId(text: String) = runCatching { UUID.fromString(text) }.isSuccess && text.length == 36
+        internal fun isId(text: String) = runCatching { UUID.fromString(text) }.isSuccess && text.length == 36
     }
 }
