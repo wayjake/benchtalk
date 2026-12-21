@@ -78,7 +78,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "account.delete", name: "Delete my account", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.4.0" }, android: { status: "beta", since: "0.2.0" }, storeRequired: true },
   { id: "account.legal", name: "Privacy policy, terms and support links", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.1.0", note: "The account menu has opened them since 0.1.0; the pages went up on the web in December 2026" }, android: { status: "beta", since: "0.1.0", note: "In the menu, top right" }, storeRequired: true },
   { id: "account.terms", name: "Agree to the terms before posting", area: "account", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0" }, android: { status: "beta", since: "0.2.0" }, storeRequired: true },
-  { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.9.0", note: "Tapping a coach notification opens the web until the coach side is built" }, android: planned },
+  { id: "account.push", name: "Push notifications", area: "account", who: "both", screens: [], web: "live", ios: { status: "beta", since: "0.9.0", note: "Tapping a coach notification opens the web until the coach side is built" }, android: { status: "beta", since: "0.2.0", note: "Family pushes open in the app; coach ones open the web" } },
   { id: "account.tours", name: "Guided tours and Help", area: "account", who: "staff", screens: [], web: "live", ios: webOnly("Native screens teach in place instead"), android: webOnly("Native screens teach in place instead") },
 
   // Schedule, RSVPs, jobs
