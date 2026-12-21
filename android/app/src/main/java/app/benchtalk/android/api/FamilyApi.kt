@@ -173,3 +173,61 @@ suspend fun ApiClient.forgetPushToken(token: String) {
 
 /** One notification to this phone only, with Google's answer. */
 suspend fun ApiClient.sendTestPush(): PushTestResult = send("push/test", PushTestResult.serializer(), method = "POST", signedIn = true)
+
+// To do (tasks.family)
+
+suspend fun ApiClient.familyTasks(): FamilyTasks = send("family/tasks", FamilyTasks.serializer(), signedIn = true)
+
+/** The family's Done, or taking their own check back. Answers with the list. */
+suspend fun ApiClient.setTaskDone(task: FamilyTask, done: Boolean): FamilyTasks = send(
+    "family/tasks",
+    FamilyTasks.serializer(),
+    method = "PUT",
+    body = buildJsonObject {
+        put("taskId", task.taskId)
+        put("playerIds", kotlinx.serialization.json.JsonArray(task.playerIds.map(::JsonPrimitive)))
+        put("done", done)
+    },
+    signedIn = true,
+)
+
+// Finances (finances.family)
+
+suspend fun ApiClient.familyFinances(): FamilyFinances = send("family/finances", FamilyFinances.serializer(), signedIn = true)
+
+/**
+ * "I sent a payment". [amount] goes as typed (the server reads it without
+ * floats); [clientKey] is made once per form and kept across retries.
+ */
+suspend fun ApiClient.claimPayment(teamId: String, amount: String, method: String, note: String, clientKey: String): FamilyFinances = send(
+    "family/finances/claims",
+    FamilyFinances.serializer(),
+    method = "POST",
+    body = buildJsonObject {
+        put("teamId", teamId)
+        put("amount", amount)
+        put("method", method)
+        put("note", note)
+        put("clientKey", clientKey)
+    },
+    signedIn = true,
+)
+
+suspend fun ApiClient.cancelClaim(claimId: String): FamilyFinances =
+    send("family/finances/claims/$claimId", FamilyFinances.serializer(), method = "DELETE", signedIn = true)
+
+// Your family (roster.household)
+
+suspend fun ApiClient.households(): Households = send("family/household", Households.serializer(), signedIn = true)
+
+suspend fun ApiClient.addToHousehold(teamId: String, name: String, email: String): HouseholdSaved =
+    household(buildJsonObject { put("teamId", teamId); put("action", "add"); put("name", name); put("email", email) })
+
+suspend fun ApiClient.inviteToHousehold(teamId: String, email: String): HouseholdSaved =
+    household(buildJsonObject { put("teamId", teamId); put("action", "invite"); put("email", email) })
+
+suspend fun ApiClient.removeFromHousehold(teamId: String, email: String): HouseholdSaved =
+    household(buildJsonObject { put("teamId", teamId); put("action", "remove"); put("email", email) })
+
+private suspend fun ApiClient.household(body: JsonObject): HouseholdSaved =
+    send("family/household", HouseholdSaved.serializer(), method = "POST", body = body, signedIn = true)

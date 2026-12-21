@@ -2,22 +2,17 @@ import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.money.items-new";
 import { useState } from "react";
 import { data, redirect, useFetcher } from "react-router";
-import { and, asc, eq, gte, sql } from "drizzle-orm";
-import { db, ledgerItems } from "~/db";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import { getMembers, loadBook, memberKey } from "~/utils/ledger.server";
-import { saveExpenseGames, saveShares } from "~/utils/billing.server";
-import { games } from "~/db";
-import { formatGameDate, todayISO } from "~/utils/dates";
-import { FormError, newFormKey, readCents, readRefundable, readShares, readText } from "~/utils/ledger-forms.server";
-import { CATEGORY_LABELS, FULL_SHARE, ITEM_CATEGORIES, LedgerError, type ItemCategory } from "~/utils/ledger";
+import { createExpense, newExpenseOptions } from "~/utils/finances-expense.server";
+import { formatGameDate } from "~/utils/dates";
+import { FormError, newFormKey } from "~/utils/ledger-forms.server";
+import { CATEGORY_LABELS, FULL_SHARE, ITEM_CATEGORIES, LedgerError } from "~/utils/ledger";
 import { parseCents } from "~/utils/money";
 import { RefundableField, ShareEditor } from "~/components/money";
 import { Alert, Button, Card, Page, PageHeader, cx, inputClass, labelClass } from "~/components/ui";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { parseIds } from "~/utils/ids";
 
 export function meta() {
   return [{ title: "New expense - BenchTalk" }];
@@ -26,68 +21,15 @@ export function meta() {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
-  const book = await loadBook(team.id);
-  const members = (await getMembers(team.id, book)).filter((m) => m.onTeam);
-  return data({
-    teamId: team.id,
-    teamCode: team.code,
-    formKey: newFormKey(),
-    members: members.map((m) => ({ key: memberKey(m.member), label: m.name, detail: m.detail ?? undefined, guest: m.guest })),
-    upcomingGames: await db
-      .select({ id: games.id, opponent: games.opponent, gameDate: games.gameDate })
-      .from(games)
-      .where(and(eq(games.teamId, team.id), gte(games.gameDate, todayISO())))
-      .orderBy(asc(games.gameDate), asc(games.gameTime)),
-  });
+  return data({ teamId: team.id, teamCode: team.code, formKey: newFormKey(), ...(await newExpenseOptions(team.id)) });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
-  const formData = await request.formData();
   try {
-    const name = readText(formData, "name", 120);
-    if (!name) throw new FormError("Give it a name, like “Surf Cup hotel”");
-    const categoryRaw = String(formData.get("category") ?? "other");
-    const category: ItemCategory = (ITEM_CATEGORIES as readonly string[]).includes(categoryRaw) ? (categoryRaw as ItemCategory) : "other";
-    const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(formData.get("dueDate"))) ? String(formData.get("dueDate")) : null;
-    const mode = formData.get("mode") === "fixed" ? "fixed" : "split";
-    const totalCents = mode === "split" ? readCents(formData, "total", "the total") : null;
-    const shares = readShares(formData, mode);
-    if (shares.length === 0) throw new FormError("Pick who shares it");
-
-    // A double submit: the same person made the same expense a moment ago
-    const [recent] = await db
-      .select({ id: ledgerItems.id })
-      .from(ledgerItems)
-      .where(and(eq(ledgerItems.teamId, team.id), eq(ledgerItems.name, name), eq(ledgerItems.createdBy, user.id), sql`${ledgerItems.createdAt} > datetime('now', '-30 seconds')`))
-      .limit(1);
-    if (recent) return redirect(teamPath(team, `finances/items/${recent.id}`));
-
-    const [item] = await db
-      .insert(ledgerItems)
-      .values({
-        teamId: team.id,
-        name,
-        category,
-        details: readText(formData, "details", 1000),
-        ...readRefundable(formData, totalCents),
-        dueDate,
-        shareMode: mode,
-        totalCents,
-        rounding: formData.get("rounding") === "dollar" ? "dollar" : "cent",
-        createdBy: user.id,
-      })
-      .returning({ id: ledgerItems.id });
-    try {
-      await saveShares(team.id, item.id, shares);
-      await saveExpenseGames(team.id, item.id, parseIds(formData.getAll("gameId")));
-    } catch (e) {
-      // Nothing points at it yet, so take it back out
-      await db.delete(ledgerItems).where(and(eq(ledgerItems.id, item.id), eq(ledgerItems.teamId, team.id)));
-      throw e;
-    }
-    return redirect(teamPath(team, `finances/items/${item.id}`));
+    const itemId = await createExpense(team.id, user, await request.formData());
+    return redirect(teamPath(team, `finances/items/${itemId}`));
   } catch (e) {
     if (e instanceof LedgerError || e instanceof FormError) return data({ error: e.message }, { status: 400 });
     throw e;

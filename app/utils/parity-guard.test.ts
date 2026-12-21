@@ -80,6 +80,8 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.family.tasks.ts": ["tasks.family"],
   "routes/api.v1.teams.finances.ts": ["finances.overview", "finances.record-payment"],
   "routes/api.v1.teams.finances.member.ts": ["finances.overview", "finances.record-payment"],
+  "routes/api.v1.teams.finances.expenses.ts": ["finances.expenses"],
+  "routes/api.v1.teams.finances.expenses.expense.ts": ["finances.expenses"],
   "routes/api.v1.teams.tasks.ts": ["tasks.staff"],
   "routes/api.v1.teams.tasks.message.ts": ["tasks.staff"],
   "routes/api.v1.teams.tasks.remind.ts": ["tasks.staff"],

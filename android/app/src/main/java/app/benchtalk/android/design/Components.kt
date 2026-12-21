@@ -196,7 +196,7 @@ fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
     )
 }
 
-enum class ChipTone { Primary, Success, Warning }
+enum class ChipTone { Primary, Success, Warning, Danger, Neutral }
 
 /** A small rounded label: "Up to date", "On its way". */
 @Composable
@@ -205,6 +205,8 @@ fun Chip(text: String, tone: ChipTone, icon: ImageVector? = null) {
         ChipTone.Primary -> Palette.primarySoft to Palette.primaryInk
         ChipTone.Success -> Palette.successSoft to Palette.success
         ChipTone.Warning -> Palette.warningSoft to Palette.warning
+        ChipTone.Danger -> Palette.dangerSoft to Palette.danger
+        ChipTone.Neutral -> Palette.surface2 to Palette.muted
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,

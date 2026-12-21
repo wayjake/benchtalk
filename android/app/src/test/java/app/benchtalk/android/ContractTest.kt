@@ -1,6 +1,15 @@
 package app.benchtalk.android
 
 import app.benchtalk.android.api.Account
+import app.benchtalk.android.api.FamilyFinances
+import app.benchtalk.android.api.FeedPage
+import app.benchtalk.android.api.Media
+import app.benchtalk.android.api.PostDetail
+import app.benchtalk.android.api.UploadSlots
+import app.benchtalk.android.api.FamilyTask
+import app.benchtalk.android.api.FamilyTasks
+import app.benchtalk.android.api.Households
+import app.benchtalk.android.api.Invoice
 import app.benchtalk.android.api.AccountDeletePlan
 import app.benchtalk.android.api.ApiError
 import app.benchtalk.android.api.ApiTime
@@ -71,6 +80,13 @@ class ContractTest {
         "account" to { json -> ApiJson.decodeFromString(Account.serializer(), json) },
         "account-delete-plan" to { json -> ApiJson.decodeFromString(AccountDeletePlan.serializer(), json) },
         "push-test" to { json -> ApiJson.decodeFromString(PushTestResult.serializer(), json) },
+        // To do, Finances, Your family (0.3.0)
+        "family-tasks" to { json -> ApiJson.decodeFromString(FamilyTasks.serializer(), json) },
+        "family-finances" to { json -> ApiJson.decodeFromString(FamilyFinances.serializer(), json) },
+        "family-household" to { json -> ApiJson.decodeFromString(Households.serializer(), json) },
+        "feed" to { json -> ApiJson.decodeFromString(FeedPage.serializer(), json) },
+        "feed-post" to { json -> ApiJson.decodeFromString(PostDetail.serializer(), json) },
+        "feed-uploads" to { json -> ApiJson.decodeFromString(UploadSlots.serializer(), json) },
     )
 
     /**
@@ -81,13 +97,11 @@ class ContractTest {
     private val notModelledYet = setOf(
         "announcement-compose", "announcement-tracker",
         "channel-people", "channel-people-staff",
-        "family-finances",
-        "family-household", "family-people", "family-tasks", "feed", "feed-post",
-        "feed-uploads", "group-people", "invite", "invite-accepted",
+        "family-people", "group-people", "invite", "invite-accepted",
         "team-announcements",
         "team-channels", "team-conversations", "team-emails-to-sort", "team-event", "team-event-remind",
         "team-event-reminded", "team-families", "team-families-invite", "team-family", "team-family-household",
-        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-member", "team-game-form", "team-game-form-new", "team-home", "team-lineup",
+        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-expense", "team-finances-expense-new", "team-finances-member", "team-game-form", "team-game-form-new", "team-home", "team-lineup",
         "team-player-form", "team-player-form-new", "team-player-photo", "team-player-saved",
         "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-schedule", "team-task",
         "team-task-message", "team-tasks", "team-tasks-remind", "team-tasks-reminded", "team-tournament",
@@ -132,6 +146,50 @@ class ContractTest {
         val family = ApiJson.decodeFromString(Me.serializer(), fixture("me-family"))
         assertTrue(family.family.isNotEmpty())
         assertFalse(family.isEmpty)
+    }
+
+    @Test fun familyTasks() {
+        val list = ApiJson.decodeFromString(FamilyTasks.serializer(), fixture("family-tasks"))
+        assertTrue(list.tasks.isNotEmpty())
+        assertEquals(list.open, list.tasks.count { it.state == FamilyTask.State.Open })
+        // Rows are keyed on id, which is unique even when a task shows once per kid
+        assertEquals(list.tasks.size, list.tasks.map { it.id }.toSet().size)
+    }
+
+    @Test fun familyFinances() {
+        val finances = ApiJson.decodeFromString(FamilyFinances.serializer(), fixture("family-finances"))
+        val team = finances.teams.single()
+        assertEquals(16600L, team.owedCents)
+        assertTrue(team.pay!!.accounts.first { it.provider == app.benchtalk.android.api.PayAccount.Provider.Venmo }.payUrl!!.startsWith("https://venmo.com/"))
+        assertTrue(team.pay!!.accounts.any { it.provider == app.benchtalk.android.api.PayAccount.Provider.Zelle && it.payUrl == null })
+        assertEquals(Invoice.Status.PartPaid, team.invoices.first().status)
+        assertTrue(team.invoices.first().isOpen)
+        assertTrue(team.history.isNotEmpty())
+        assertTrue(finances.methods.isNotEmpty())
+    }
+
+    @Test fun familyHousehold() {
+        val household = ApiJson.decodeFromString(Households.serializer(), fixture("family-household")).households.single()
+        val me = household.members.first()
+        assertTrue(me.isYou)
+        assertFalse(me.canRemove)
+        assertFalse(me.canInvite)
+    }
+
+    @Test fun feed() {
+        val page = ApiJson.decodeFromString(FeedPage.serializer(), fixture("feed"))
+        assertTrue(page.posts.isNotEmpty())
+        val video = page.posts.flatMap { it.media }.first { it.type == Media.Type.Video }
+        // A video draws its poster and plays its url
+        assertEquals(video.displayUrl, video.picture)
+        assertTrue(video.url.startsWith("https://"))
+        val detail = ApiJson.decodeFromString(PostDetail.serializer(), fixture("feed-post"))
+        assertTrue(detail.comments.isNotEmpty())
+        assertTrue(detail.post.stats.liked)
+        val slot = ApiJson.decodeFromString(UploadSlots.serializer(), fixture("feed-uploads")).uploads.first()
+        assertEquals("PUT", slot.method)
+        assertEquals("file", slot.field)
+        assertTrue(slot.headers.isNotEmpty())
     }
 
     @Test fun errorsKeepTheServersCodeAndMessage() {

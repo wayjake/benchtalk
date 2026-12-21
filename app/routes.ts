@@ -71,6 +71,8 @@ export default [
   route("api/v1/teams/:teamId/families/family", "routes/api.v1.teams.families.family.ts"),
   route("api/v1/teams/:teamId/families/household", "routes/api.v1.teams.families.household.ts"),
   route("api/v1/teams/:teamId/finances", "routes/api.v1.teams.finances.ts"),
+  route("api/v1/teams/:teamId/finances/expenses", "routes/api.v1.teams.finances.expenses.ts"),
+  route("api/v1/teams/:teamId/finances/expenses/:itemId", "routes/api.v1.teams.finances.expenses.expense.ts"),
   route("api/v1/teams/:teamId/finances/:memberType/:memberId", "routes/api.v1.teams.finances.member.ts"),
   route("api/v1/teams/:teamId/tasks", "routes/api.v1.teams.tasks.ts"),
   route("api/v1/teams/:teamId/tasks/message", "routes/api.v1.teams.tasks.message.ts"),

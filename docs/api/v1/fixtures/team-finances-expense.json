@@ -1,0 +1,250 @@
+{
+  "today": "2026-12-21",
+  "id": "01a29a36-4e99-7025-b31c-350f4b671367",
+  "name": "Winter Kickoff Cup entry",
+  "category": "tournament",
+  "categoryLabel": "Tournament fees",
+  "details": "Entry fee plus a $400 referee deposit that comes back after the cup.",
+  "dueDate": "2026-12-10",
+  "refundable": true,
+  "refundableCents": 40000,
+  "pricing": "$1,100.00 split, rounded up",
+  "settled": false,
+  "settledNote": null,
+  "matchTotal": null,
+  "figures": [
+    {
+      "id": "shares",
+      "label": "Shares",
+      "cents": 110400,
+      "sub": "12 people"
+    },
+    {
+      "id": "collected",
+      "label": "Collected",
+      "cents": 6000,
+      "sub": "Paid by families"
+    },
+    {
+      "id": "owed",
+      "label": "Still owed",
+      "cents": 104400,
+      "sub": "On invoices, not paid yet"
+    },
+    {
+      "id": "paidOut",
+      "label": "Paid out",
+      "cents": 0,
+      "sub": "To the hotel, league or tournament"
+    }
+  ],
+  "people": [
+    {
+      "type": "player",
+      "id": "01a29a36-4e0e-7052-9e1a-dc0eb0f2be7d",
+      "name": "Ava Lopez",
+      "detail": "#4",
+      "half": false,
+      "shareCents": 9200,
+      "invoicedCents": 9200,
+      "nextInvoiceCents": 0,
+      "coveredCents": 0,
+      "refundedCents": 0,
+      "paidCents": 6000,
+      "leftCents": 3200
+    },
+    {
+      "type": "player",
+      "id": "01a29a36-4e15-7042-a614-065ac1b6c7b1",
+      "name": "Chloe Nguyen",
+      "detail": "#2",
+      "half": false,
+      "shareCents": 9200,
+      "invoicedCents": 9200,
+      "nextInvoiceCents": 0,
+      "coveredCents": 0,
+      "refundedCents": 0,
+      "paidCents": 0,
+      "leftCents": 9200
+    }
+  ],
+  "history": [
+    {
+      "txnId": "01a29a36-4e9f-7067-b9d4-a313a8e358f6",
+      "text": "Invoiced 12 people for their share of Winter Kickoff Cup entry",
+      "memo": null,
+      "occurredOn": "2026-12-21",
+      "by": "Dana Wells",
+      "amountCents": 110400,
+      "reversed": false,
+      "canUndo": false
+    }
+  ],
+  "settle": {
+    "ready": false,
+    "message": "Record what the team paid out first (Pay out). Settling splits what it really cost."
+  },
+  "shares": {
+    "mode": "split",
+    "totalCents": 110000,
+    "rounding": "dollar",
+    "unitCents": 9200,
+    "hint": "Changes go on each family's next invoice.",
+    "note": "A full share is fixed at $92.00 since the first invoice, so anyone added pays the same. Settle up at the end to even it out.",
+    "options": [
+      {
+        "key": "player:01a29a36-4e0e-7052-9e1a-dc0eb0f2be7d",
+        "name": "Ava Lopez",
+        "detail": "#4",
+        "guest": false,
+        "ticked": true,
+        "half": false,
+        "fixedCents": null
+      },
+      {
+        "key": "player:01a29a36-4e15-7042-a614-065ac1b6c7b1",
+        "name": "Chloe Nguyen",
+        "detail": "#2",
+        "guest": false,
+        "ticked": true,
+        "half": false,
+        "fixedCents": null
+      },
+      {
+        "key": "player:01a29a36-4e19-7013-b939-b57b675db5f2",
+        "name": "Emma Lindqvist",
+        "detail": "#5",
+        "guest": false,
+        "ticked": true,
+        "half": false,
+        "fixedCents": null
+      }
+    ],
+    "cantGo": {
+      "games": 3,
+      "keys": []
+    }
+  },
+  "payOut": {
+    "hint": "To the hotel, league or tournament. The team holds $540.00.",
+    "suggestedCents": 54000,
+    "paidFrom": [
+      {
+        "id": "cash",
+        "label": "Team money"
+      },
+      {
+        "id": "staff:01a29a36-4e08-7000-bec2-85e351c0743f",
+        "label": "Sam Ortega's own money (the team owes them)"
+      }
+    ]
+  },
+  "contribute": {
+    "hint": "A coach or sponsor pays part of it so families don't, like a card fee.",
+    "suggestedCents": null,
+    "from": [
+      {
+        "id": "cash",
+        "label": "New money in (a sponsor or coach)",
+        "newMoney": true
+      }
+    ]
+  },
+  "refundReceived": {
+    "hint": "Then settle up, and each family's part comes back to them."
+  },
+  "refundFamilies": {
+    "title": "Refund families",
+    "memoLabel": "Note the family sees",
+    "options": [
+      {
+        "key": "player:01a29a36-4e0e-7052-9e1a-dc0eb0f2be7d",
+        "name": "Ava Lopez",
+        "invoicedCents": 9200
+      },
+      {
+        "key": "player:01a29a36-4e15-7042-a614-065ac1b6c7b1",
+        "name": "Chloe Nguyen",
+        "invoicedCents": 9200
+      }
+    ]
+  },
+  "files": [
+    {
+      "id": "01a29a36-0000-7000-8000-00000000f11e",
+      "name": "kickoff-cup-invoice.pdf",
+      "url": "https://utfs.io/f/example-file-key",
+      "isImage": false
+    }
+  ],
+  "games": [
+    {
+      "id": "01a29a36-4e1b-7047-9ffd-c1c72932e77b",
+      "opponent": "Westside Wildcats",
+      "gameDate": "2026-11-14",
+      "linked": false
+    },
+    {
+      "id": "01a29a36-4e1c-703b-82e1-00814f4e29ff",
+      "opponent": "Harbor Eagles",
+      "gameDate": "2026-11-21",
+      "linked": false
+    }
+  ],
+  "edit": {
+    "detailsLabel": "Details for families",
+    "totalEditable": false,
+    "totalCents": 110000,
+    "roundUp": true,
+    "totalLocked": "The total can't change once it's been invoiced. If the real cost turns out different, settling up at the end evens it out."
+  },
+  "categories": [
+    {
+      "id": "ref_fees",
+      "label": "Ref fees"
+    },
+    {
+      "id": "tournament",
+      "label": "Tournament fees"
+    },
+    {
+      "id": "lodging_travel",
+      "label": "Lodging & travel"
+    },
+    {
+      "id": "uniform",
+      "label": "Uniforms & gear"
+    },
+    {
+      "id": "other",
+      "label": "Other"
+    }
+  ],
+  "methods": [
+    {
+      "id": "venmo",
+      "label": "Venmo"
+    },
+    {
+      "id": "zelle",
+      "label": "Zelle"
+    },
+    {
+      "id": "card",
+      "label": "Credit card"
+    },
+    {
+      "id": "cash",
+      "label": "Cash"
+    },
+    {
+      "id": "check",
+      "label": "Check"
+    },
+    {
+      "id": "other",
+      "label": "Other"
+    }
+  ],
+  "webPath": "/dashboard/team/r4z96c2/finances/items/01a29a36-4e99-7025-b31c-350f4b671367"
+}
