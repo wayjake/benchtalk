@@ -9,7 +9,7 @@ export const LEGAL = {
   /** Whose laws govern the terms */
   governingLaw: "California",
   /** The date shown as "Last updated" on each page, YYYY-MM-DD */
-  updated: "2026-12-18",
+  updated: "2026-12-21",
 } as const;
 
 /** "December 18, 2026", from a calendar date, whatever the server's time zone */

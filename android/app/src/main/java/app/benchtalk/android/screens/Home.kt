@@ -283,7 +283,7 @@ private fun ConnectionCard(model: AppModel) {
 
 /** A newer build is out; this one still works. */
 @Composable
-private fun UpdateAvailableCard(model: AppModel) {
+internal fun UpdateAvailableCard(model: AppModel) {
     val context = LocalContext.current
     Row(
         verticalAlignment = Alignment.CenterVertically,

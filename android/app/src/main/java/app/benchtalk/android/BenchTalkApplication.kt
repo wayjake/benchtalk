@@ -8,6 +8,7 @@ import app.benchtalk.android.api.ClientInfo
 import app.benchtalk.android.api.KeystoreTokenStore
 import app.benchtalk.android.app.AppModel
 import app.benchtalk.android.app.PrefsSettings
+import app.benchtalk.android.push.FirebasePush
 
 /** Holds the one AppModel for the whole process. */
 class BenchTalkApplication : Application() {
@@ -21,6 +22,6 @@ class BenchTalkApplication : Application() {
         val api = ApiClient(ClientInfo.current(), tokens, device, onFailure = { path, failure ->
             if (BuildConfig.DEBUG) Log.w("BenchTalk", "$path failed", failure)
         })
-        model = AppModel(api, tokens, PrefsSettings(this))
+        model = AppModel(api, tokens, PrefsSettings(this), FirebasePush(this))
     }
 }

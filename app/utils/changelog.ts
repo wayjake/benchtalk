@@ -12,6 +12,14 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    date: "2026-12-21",
+    title: "Updated terms",
+    summary: "BenchTalk is now for anyone 13 or older, with a parent's or guardian's permission under 18.",
+    changes: [
+      { kind: "improved", text: "Everyone: the terms of use now say you must be 13 or older, and need a parent's or guardian's permission if you're under 18. The apps ask you to agree again before your next post." },
+    ],
+  },
+  {
     date: "2026-12-20",
     title: "The Assistant Coach knows your last game",
     summary: "Ask the AI Assistant Coach about your previous game's lineup, or to start from it, and it can read it.",

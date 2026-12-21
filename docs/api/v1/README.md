@@ -459,7 +459,10 @@ Which kinds of notification come is account-wide (`PUT /account/notifications`).
 
 #### `PUT /push/device` and `DELETE /push/device`
 
-`PUT { "token", "environment": "sandbox" | "production" }` → `204`. Send it every time the OS hands over a token (iOS does on every launch once notifications are allowed), not only the first time. `token` is the APNs device token as lowercase hex. `environment` is the APNs host the build's tokens work on: `sandbox` for builds Xcode installs (a development provisioning profile), `production` for TestFlight and the App Store. A token sent to the wrong host is refused by Apple and deleted. iOS only for now; another platform gets `400 bad_request`.
+`PUT { "token", "environment"? }` → `204`. Send it every time the OS hands over a token (iOS does on every launch once notifications are allowed; Android's FirebaseMessagingService `onNewToken`, and on launch), not only the first time.
+- **iOS:** `token` is the APNs device token as lowercase hex. `environment` (required) is the APNs host the build's tokens work on: `sandbox` for builds Xcode installs (a development provisioning profile), `production` for TestFlight and the App Store. A token sent to the wrong host is refused by Apple and deleted.
+- **Android:** `token` is the FCM registration token. `environment` can be left out (FCM has one host; it's stored as `production`). Pushes arrive as data-only FCM messages at high priority, so the app always builds the notification itself: `data` holds `title`, `body`, `url` and, when set, `tag` (a newer push with the same tag replaces the older one), all strings.
+- Any other platform gets `400 bad_request`.
 
 The token is tied to this sign-in: Sign out (`POST /auth/logout`), a password reset or an expired token stops its pushes, and signing in again sends it again. A token someone else had on this phone moves to whoever sends it.
 
@@ -467,7 +470,7 @@ The token is tied to this sign-in: Sign out (`POST /auth/logout`), a password re
 
 #### `POST /push/test`
 
-→ `200 { "sent", "failed": [{ "status", "reason" }] }`, after one notification to this phone only, titled "BenchTalk", saying "Notifications work on this phone." `reason` is Apple's (`BadDeviceToken`, `Unregistered`, …). `409 conflict` when this phone hasn't sent a token; `503` when the server has no APNs key (a preview deploy). Fixture: `push-test.json`.
+→ `200 { "sent", "failed": [{ "status", "reason" }] }`, after one notification to this phone only, titled "BenchTalk", saying "Notifications work on this phone." `reason` is Apple's (`BadDeviceToken`, `Unregistered`, …) or Google's (`UNREGISTERED`, `SENDER_ID_MISMATCH`, …). `409 conflict` when this phone hasn't sent a token; `503` when the server has no key for this platform, APNs for iOS or FCM for Android (a preview deploy). Fixture: `push-test.json`.
 
 ### Invites
 

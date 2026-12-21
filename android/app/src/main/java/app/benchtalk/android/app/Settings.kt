@@ -15,6 +15,10 @@ interface Settings {
     var lastSide: String?
     /** The team or kid picked last (Pick.raw) */
     var lastPick: String?
+    /** The app's own notifications ask has been shown (once, ever) */
+    var pushAsked: Boolean
+    /** The FCM token last sent to the server, to take back if notifications are turned off */
+    var pushToken: String?
 }
 
 class PrefsSettings(context: Context) : Settings {
@@ -40,6 +44,12 @@ class PrefsSettings(context: Context) : Settings {
     override var lastPick: String?
         get() = string("lastPick")
         set(value) = set("lastPick", value)
+    override var pushAsked: Boolean
+        get() = prefs.getBoolean("pushAsked", false)
+        set(value) = prefs.edit { putBoolean("pushAsked", value) }
+    override var pushToken: String?
+        get() = string("pushToken")
+        set(value) = set("pushToken", value)
 }
 
 /** For tests. */
@@ -49,4 +59,6 @@ class MemorySettings : Settings {
     override var tokenExpires: String? = null
     override var lastSide: String? = null
     override var lastPick: String? = null
+    override var pushAsked: Boolean = false
+    override var pushToken: String? = null
 }
