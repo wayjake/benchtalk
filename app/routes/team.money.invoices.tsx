@@ -1,12 +1,11 @@
-import { teamWords } from "~/utils/team-words";
 import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.money.invoices";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { data, useFetcher } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import { invoicePreview, payPath, saveInvoiceTemplate, sendInvoices, teamInvoices } from "~/utils/billing.server";
-import { FormError, newFormKey, runLedgerAction } from "~/utils/ledger-forms.server";
+import { INVOICE_ACTIONS, invoicesAction, invoicesPage } from "~/utils/finances-invoices.server";
+import { newFormKey, runLedgerAction } from "~/utils/ledger-forms.server";
 import { formatCents } from "~/utils/money";
 import {
   BODY_MAX,
@@ -14,7 +13,6 @@ import {
   DEFAULT_INVOICE_SUBJECT,
   invoicePlaceholders,
   SUBJECT_MAX,
-  cleanTemplate,
   invoiceLineLabel,
   renderInvoiceEmail,
 } from "~/utils/invoice-email";
@@ -23,16 +21,14 @@ import { Alert, Badge, Button, Card, CardHeader, EmptyState, Page, PageHeader, c
 import { ArrowCounterClockwise, CaretDown, CheckCircle, EnvelopeSimple, Eye, Invoice, LinkSimple, PaperPlaneTilt, WarningCircle } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { appOrigin, latestReceiptPreview, saveReceiptTemplate } from "~/utils/receipts.server";
+import { appOrigin } from "~/utils/receipts.server";
 import {
   DEFAULT_RECEIPT_BODY,
   DEFAULT_RECEIPT_SUBJECT,
   receiptPlaceholders,
-  cleanReceiptTemplate,
   renderReceiptEmail,
   type ReceiptEmailData,
 } from "~/utils/receipt-email";
-import { todayISO } from "~/utils/dates";
 
 export function meta() {
   return [{ title: "Invoices - Finances - BenchTalk" }];
@@ -41,63 +37,16 @@ export function meta() {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
-  const [preview, sent] = await Promise.all([invoicePreview(team.id), teamInvoices(team.id)]);
-  const origin = appOrigin(request);
-  const coachName = user.name || user.email.split("@")[0];
-  return data({
-    teamId: team.id,
-    teamCode: team.code,
-    teamName: team.name,
-    coachName: user.name || user.email.split("@")[0],
-    formKey: newFormKey(),
-    template: { subject: team.invoiceEmailSubject ?? DEFAULT_INVOICE_SUBJECT, body: team.invoiceEmailBody ?? DEFAULT_INVOICE_BODY },
-    preview: {
-      ...preview,
-      drafts: preview.drafts.map((d) => ({ ...d, payUrl: `${origin}${payPath(team.id, d.familyKey) ?? "/pay/…"}` })),
-    },
-    sampleUrl: `${origin}/pay/…`,
-    sent,
-    receiptTemplate: { subject: team.receiptEmailSubject ?? DEFAULT_RECEIPT_SUBJECT, body: team.receiptEmailBody ?? DEFAULT_RECEIPT_BODY },
-    receiptLatest: await latestReceiptPreview(team.id, coachName, origin),
-    receiptSample: {
-      team: team.name,
-      coach: coachName,
-      family: "Alex Sample",
-      players: ["Alex Sample"],
-      cents: 8500,
-      method: "Venmo",
-      date: todayISO(),
-      balanceCents: 0,
-      payUrl: `${origin}/pay/…`,
-    },
-  });
+  return data({ teamId: team.id, teamCode: team.code, formKey: newFormKey(), ...(await invoicesPage(team, user, appOrigin(request))) });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
   const formData = await request.formData();
-  const intent = formData.get("_action");
-  const template = () => cleanTemplate(String(formData.get("subject") ?? ""), String(formData.get("body") ?? ""));
-
-  if (intent === "saveReceiptEmail") {
-    return runLedgerAction(() => saveReceiptTemplate(team.id, cleanReceiptTemplate(String(formData.get("subject") ?? ""), String(formData.get("body") ?? ""))));
-  }
-  if (intent === "saveEmail") {
-    return runLedgerAction(() => saveInvoiceTemplate(team.id, template()));
-  }
-  if (intent === "send") {
-    return runLedgerAction(async () => {
-      const key = String(formData.get("sendKey") ?? "");
-      if (!key) throw new FormError("Reload the page and try again");
-      const families = formData.getAll("family").map(String).filter(Boolean);
-      if (families.length === 0) throw new FormError(`Pick at least one ${teamWords(team.kind).family} to send to`);
-      // What's in the editor is what goes out
-      await saveInvoiceTemplate(team.id, template());
-      await sendInvoices(team.id, user.id, key, appOrigin(request), families);
-    });
-  }
-  return data({ ok: false as const, error: "Unknown action" }, { status: 400 });
+  const intent = String(formData.get("_action") ?? "");
+  if (!(INVOICE_ACTIONS as readonly string[]).includes(intent)) return data({ ok: false as const, error: "Unknown action" }, { status: 400 });
+  return runLedgerAction(() => invoicesAction(team, user, intent, formData, appOrigin(request)));
 }
 
 type Draft = Route.ComponentProps["loaderData"]["preview"]["drafts"][number];
