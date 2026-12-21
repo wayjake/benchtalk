@@ -23,7 +23,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.benchtalk.android.app.AppModel
 import app.benchtalk.android.app.AppModel.Phase
 import app.benchtalk.android.api.FeatureId
+import app.benchtalk.android.app.Side
+import app.benchtalk.android.screens.coach.CoachHome
 import app.benchtalk.android.screens.family.FamilyHome
+import androidx.compose.runtime.key
 
 /** The one AppModel, for the few views deep in a screen that need it (links to the web). */
 val LocalAppModel = staticCompositionLocalOf<AppModel> { error("No AppModel") }
@@ -35,6 +38,7 @@ fun Root(model: AppModel) {
     val phase by model.phase.collectAsStateWithLifecycle()
     val launched by model.launched.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
+    val sideChanges by model.sideChanges.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     // On launch, then /config and /me again each time the app comes back to the foreground.
@@ -60,11 +64,18 @@ fun Root(model: AppModel) {
                 Phase.Unreachable -> UnreachableScreen(model)
                 is Phase.UpdateRequired -> UpdateRequiredScreen(shown.info)
                 Phase.SignedOut -> SignedOutFlow(model)
-                is Phase.SignedIn -> when {
-                    shown.me.isEmpty -> NothingYetScreen(model, shown.me)
-                    // Families get the family side; coaches keep Phase 0's home until the coach side comes
-                    shown.me.family.isNotEmpty() && model.isOn(FeatureId.ScheduleFamily) -> FamilyHome(model, shown.me)
-                    else -> HomeScreen(model, shown.me)
+                is Phase.SignedIn -> {
+                    // Read so a switch of side or team shows the other one
+                    @Suppress("UNUSED_VARIABLE") val switched = sideChanges
+                    val me = shown.me
+                    val team = model.staffTeam(me)
+                    when {
+                        me.isEmpty -> NothingYetScreen(model, me)
+                        model.side(me) == Side.Family && model.isOn(FeatureId.ScheduleFamily) -> FamilyHome(model, me)
+                        team != null && model.isOn(FeatureId.ScheduleOverview) -> key(team.id) { CoachHome(model, me, team) }
+                        // A family whose side is off, or staff while the coach side is off
+                        else -> HomeScreen(model, me)
+                    }
                 }
             }
         }

@@ -21,6 +21,10 @@ struct FinancesMemberView: View {
     @State private var payingBack = false
     @State private var undoing: MemberHistoryRow?
     @State private var copied: String?
+    @State private var sendingInvoice = false
+    @State private var resending: SentInvoice?
+    /// One per invoice to send, so a second tap sends nothing more
+    @State private var sendKey = UUID().uuidString
 
     var body: some View {
         Group {
@@ -48,6 +52,22 @@ struct FinancesMemberView: View {
             if let page, let payBack = page.payBack {
                 PayBackSheet(form: payBack, methods: page.methods, today: page.today) { action in await act(action, row: "payBack", closeSheet: true) }
             }
+        }
+        .confirmationDialog("Send their invoice?", isPresented: $sendingInvoice, titleVisibility: .visible) {
+            Button("Send it") { Task { await sendInvoice() } }
+                .accessibilityIdentifier("confirmSendFamily")
+            Button("Not yet", role: .cancel) {}
+        } message: {
+            Text("Everything not invoiced yet goes on one invoice, emailed to them with a link to pay. Once sent, an invoice never changes.")
+        }
+        .confirmationDialog(
+            "Email it again?", isPresented: Binding(get: { resending != nil }, set: { if !$0 { resending = nil } }), titleVisibility: .visible, presenting: resending
+        ) { invoice in
+            Button("Email it") { Task { await act(.resendInvoice(invoice.id), row: invoice.id, done: "Emailed invoice #\(invoice.number) again.") } }
+                .accessibilityIdentifier("confirmResend")
+            Button("Not now", role: .cancel) {}
+        } message: { invoice in
+            Text("Invoice #\(invoice.number) goes to them again, as it was sent.")
         }
         .confirmationDialog("Undo this?", isPresented: Binding(get: { undoing != nil }, set: { if !$0 { undoing = nil } }), titleVisibility: .visible, presenting: undoing) { row in
             Button("Undo it", role: .destructive) { Task { await act(.undo(row.txnId), row: row.txnId) } }
@@ -173,10 +193,7 @@ struct FinancesMemberView: View {
                                     Text(Money.format(line.cents)).font(.btSmall).foregroundStyle(Palette.muted)
                                 }
                             }
-                            WebRowLink(path: page.webPath) {
-                                Label("Send their invoice on the web", systemImage: "arrow.up.right").font(.btLabel).foregroundStyle(Palette.primaryInk)
-                            }
-                            .padding(.top, 4)
+                            sendInvoiceButton(page).padding(.top, 4)
                         }
                         .padding(12)
                         .background(Palette.primarySoft, in: .rect(cornerRadius: 12))
@@ -193,20 +210,46 @@ struct FinancesMemberView: View {
                             Spacer(minLength: 8)
                             Text(Money.format(invoice.totalCents)).font(.btBodyStrong).foregroundStyle(Palette.ink)
                         }
-                        if let url = invoice.payUrl {
-                            Button(copied == invoice.id ? "Copied" : "Copy pay link") {
-                                UIPasteboard.general.string = url
-                                copied = invoice.id
+                        HStack(spacing: 20) {
+                            if let url = invoice.payUrl {
+                                Button(copied == invoice.id ? "Copied" : "Copy pay link") {
+                                    UIPasteboard.general.string = url
+                                    copied = invoice.id
+                                }
+                                .accessibilityIdentifier("copyPayLink-\(invoice.number)")
                             }
-                            .font(.btLabel)
-                            .accessibilityIdentifier("copyPayLink-\(invoice.number)")
+                            if app.isOn(.financesInvoices) {
+                                Button { resending = invoice } label: { BusyLabel(title: "Email it again", busy: busy == invoice.id) }
+                                    .disabled(busy != nil)
+                                    .accessibilityIdentifier("resend-\(invoice.number)")
+                            }
                         }
+                        .font(.btLabel)
                     }
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    @ViewBuilder
+    private func sendInvoiceButton(_ page: MemberFinances) -> some View {
+        if app.isOn(.financesInvoices) {
+            Button { sendingInvoice = true } label: { BusyLabel(title: "Send their invoice", busy: busy == "sendFamily") }
+                .buttonStyle(.btRaised)
+                .disabled(busy != nil)
+                .accessibilityIdentifier("sendFamily")
+        } else {
+            WebRowLink(path: page.webPath) {
+                Label("Send their invoice on the web", systemImage: "arrow.up.right").font(.btLabel).foregroundStyle(Palette.primaryInk)
+            }
+        }
+    }
+
+    private func sendInvoice() async {
+        await act(.sendFamily(clientKey: "ios-invoice-\(sendKey)"), row: "sendFamily", done: "Sent their invoice.")
+        sendKey = UUID().uuidString
     }
 
     private func history(_ page: MemberFinances) -> some View {
@@ -259,14 +302,15 @@ struct FinancesMemberView: View {
         }
     }
 
-    private func act(_ action: FinanceAction, row: String, closeSheet: Bool = false) async {
+    /// `done` is what to say when the server has nothing to add
+    private func act(_ action: FinanceAction, row: String, closeSheet: Bool = false, done note: String = "Done.") async {
         busy = row
         defer { busy = nil }
         do {
             let done = try await app.call { () async throws(APIFailure) in try await app.api.memberFinancesAction(team.id, type: type, id: id, action) }
             page = done.page
             actionError = nil
-            banner = (done.message ?? "Done.", done.warn)
+            banner = (done.message ?? note, done.warn)
             if closeSheet {
                 paying = false
                 payingBack = false

@@ -21,8 +21,9 @@ import { todayISO } from "~/utils/dates";
 // - payBack { cents, method, occurredOn, memo, clientKey }
 // - reverse { txnId, clientKey }: Undo
 // - sendReceipt { txnId }
+// - sendFamily { clientKey }: just this family's invoice; resendInvoice { invoiceId }: email a sent one again
 // A refusal is 400 with a message; someone not on the team's books is 404.
-const Body = z.object({ action: z.enum(["payment", "payBack", "reverse", "sendReceipt"]) }).passthrough();
+const Body = z.object({ action: z.enum(["payment", "payBack", "reverse", "sendReceipt", "sendFamily", "resendInvoice"]) }).passthrough();
 
 async function page(team: Awaited<ReturnType<typeof requireApiStaff>>["team"], member: Member, request: Request) {
   const loaded = await financesMember(team, member);

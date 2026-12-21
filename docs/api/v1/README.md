@@ -629,6 +629,8 @@ The web's Finances tab and one person's money page (`finances.overview`, `financ
   - `{ "action": "payment", "cents", "method", "occurredOn", "sibling": ["player:<id>"], "payerName", "memo", "receipt", "clientKey" }`: for them and the siblings listed, paying each one's balance in turn.
   - `{ "action": "payBack", "cents", "method", "occurredOn", "memo", "clientKey" }`: never more than they're owed.
   - `{ "action": "reverse", "txnId", "clientKey" }`; `{ "action": "sendReceipt", "txnId" }`.
+  - `{ "action": "sendFamily", "clientKey" }`: just their family's invoice, with everything in `invoices.notInvoiced` (iOS 1.1.0, `finances.invoices`). The same `clientKey` never sends twice; nothing new to invoice is a 400.
+  - `{ "action": "resendInvoice", "invoiceId" }`: emails one of `invoices.sent` to the family again, as it was.
 
 #### Expenses: `/teams/:teamId/finances/expenses` and `/teams/:teamId/finances/expenses/:itemId`
 
@@ -655,6 +657,19 @@ New expense and one expense's page (`finances.expenses`), through the web's code
   - `contribute { cents, from, payerName, method, occurredOn, memo, clientKey }` (Cover part of the cost)
   - `credit { member: [key], mode ("split": this total in proportion to each share | "each"), cents, memo, clientKey }` (Refund families)
   - `reverse { txnId, clientKey }` (Undo, where `canUndo`); `deleteFile { fileId }`
+
+#### Invoices: `/teams/:teamId/finances/invoices`
+
+The Invoices page (`finances.invoices`), through the web's code (`utils/finances-invoices.server.ts`); the JSON, its sentences and the email previews are in `utils/finances-invoices-json.ts`. A refusal is `400 bad_request` with a message to show.
+
+- `GET /finances/invoices` → `200 { "intro", "nextNumber", "totalCents", "drafts", "emptyText", "sendNote", "sent", "invoiceEmail", "receiptEmail", "webPath" }`. Fixture: `team-finances-invoices.json`.
+  - `drafts`: what Send would send now, one per family (or staff member), `{ "key", "name", "totalCents", "lines": [{ "label", "cents", "refundable" }], "footnote", "to", "noEmail", "emailed" }`. `refundable` is "$40.00 refundable*" or null, `footnote` the line that explains it. `to` says where it goes ("To …", no email on file, or staff, who only see it in the app); every draft starts picked.
+  - `sent`: newest first, `{ "id", "number", "name", "issuedOn", "totalCents", "status" ("due", "paid", "$20.00 left", "money back"), "tone" ("success" | "warning" | "neutral"), "lines", "footnote", "payUrl" }`.
+  - `invoiceEmail` and `receiptEmail`: `{ "subject", "body", "defaultSubject", "defaultBody", "subjectMax", "bodyMax", "placeholders": [{ "key", "label", "hint", "token" }], "intro", "insertHint", "previewFor": [{ "key", "name" }] }`. Insert puts `token` (`{family}`) where the cursor is.
+- `POST /finances/invoices { "action", ... }` → `200 { "page" }`:
+  - `send { family: [key], sendKey }`: invoices the families picked with the saved email, emails and notifies them. Make `sendKey` once per screen: the same key again sends nothing more.
+  - `saveEmail { subject, body }`, `saveReceiptEmail { subject, body }`: both empty put the default back.
+  - `preview { email ("invoice" | "receipt"), subject, body, family? }` → `200 { "preview": { "for", "to", "subject", "text", "html" } }`: the email as it would go out from words not saved yet, for that family (the first one when left out, a sample when there's none) or the team's latest payment. Nothing is stored.
 
 ## Tokens
 

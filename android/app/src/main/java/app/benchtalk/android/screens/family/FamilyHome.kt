@@ -77,7 +77,10 @@ import app.benchtalk.android.api.Media
 import app.benchtalk.android.feed.ComposeModel
 import app.benchtalk.android.api.Me
 import app.benchtalk.android.app.AppModel
+import app.benchtalk.android.app.Pick
 import app.benchtalk.android.app.PushRoute
+import app.benchtalk.android.app.Side
+import app.benchtalk.android.screens.AccountMenu
 import app.benchtalk.android.design.BtType
 import app.benchtalk.android.design.Card
 import app.benchtalk.android.design.Chip
@@ -235,6 +238,15 @@ fun FamilyHome(app: AppModel, me: Me) {
             PushRoute.Todo -> { stack.clear(); tab = FamilyTab.Todo }
             PushRoute.Finances -> { stack.clear(); tab = FamilyTab.Finances }
             is PushRoute.Web -> openWeb(context, app.client.web(route.path))
+            is PushRoute.Coach ->
+                // A coach notification: the coach side takes it when it can, otherwise the web
+                if (app.isOn(FeatureId.ScheduleOverview) && app.canSwitchSides && me.staff.any { it.code == route.teamCode }) {
+                    app.lastPick = Pick.Staff(route.teamCode)
+                    app.push.pending.value = route
+                    app.show(Side.Staff)
+                } else {
+                    openWeb(context, app.client.web(route.url))
+                }
         }
     }
 
@@ -348,55 +360,7 @@ private fun TopBar(app: AppModel, me: Me, openSettings: () -> Unit) {
     ) {
         Lockup(tile = 32.dp)
         Spacer(Modifier.weight(1f))
-        AccountMenu(app, me, openSettings)
-    }
-}
-
-/** Settings, the coach side on the web for staff, the legal links, Sign out. */
-@Composable
-private fun AccountMenu(app: AppModel, me: Me, openSettings: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
-    val config by app.config.collectAsStateWithLifecycle()
-    val links = config?.links
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag("menu")) {
-            Icon(Icons.Filled.Menu, contentDescription = "Menu", tint = Palette.ink)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Text(me.user.name ?: me.user.email, style = BtType.label, color = Palette.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            if (app.isOn(FeatureId.AccountSettings)) {
-                DropdownMenuItem(
-                    text = { Text("Settings") },
-                    leadingIcon = { Icon(Icons.Outlined.Settings, null) },
-                    onClick = { open = false; openSettings() },
-                    modifier = Modifier.testTag("settings"),
-                )
-            }
-            // Coaching isn't in the Android app yet: each team opens on the web
-            me.staff.forEach { team ->
-                DropdownMenuItem(
-                    text = { Text("Coach ${team.name}") },
-                    leadingIcon = { Icon(Icons.Outlined.SportsSoccer, null) },
-                    onClick = { open = false; openWeb(context, app.client.web("dashboard/team/${team.code}")) },
-                )
-            }
-            HorizontalDivider(color = Palette.line)
-            links?.privacy?.let { url -> DropdownMenuItem(text = { Text("Privacy policy") }, onClick = { open = false; openWeb(context, url) }) }
-            links?.terms?.let { url -> DropdownMenuItem(text = { Text("Terms") }, onClick = { open = false; openWeb(context, url) }) }
-            links?.support?.let { url -> DropdownMenuItem(text = { Text("Help and support") }, onClick = { open = false; openWeb(context, url) }) }
-            HorizontalDivider(color = Palette.line)
-            DropdownMenuItem(
-                text = { Text("Sign out", color = Palette.danger) },
-                leadingIcon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = Palette.danger) },
-                onClick = {
-                    open = false
-                    scope.launch { app.signOut() }
-                },
-                modifier = Modifier.testTag("signOutMenu"),
-            )
-        }
+        AccountMenu(app, me, Side.Family, openSettings)
     }
 }
 

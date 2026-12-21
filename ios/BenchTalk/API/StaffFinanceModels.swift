@@ -289,6 +289,7 @@ nonisolated struct FinanceAction: Encodable, Sendable, Equatable {
     var payerName: String?
     var memo: String?
     var clientKey: String?
+    var invoiceId: String?
 
     static func recordReceived(_ paymentId: String, familyKey: String) -> Self {
         Self(action: "recordReceived", paymentId: paymentId, familyKey: familyKey)
@@ -313,6 +314,12 @@ nonisolated struct FinanceAction: Encodable, Sendable, Equatable {
             payerName: payerName, memo: memo, clientKey: clientKey
         )
     }
+
+    /// Just this family's invoice, with everything not invoiced yet
+    static func sendFamily(clientKey: String) -> Self { Self(action: "sendFamily", clientKey: clientKey) }
+
+    /// Emails a sent invoice to the family again
+    static func resendInvoice(_ invoiceId: String) -> Self { Self(action: "resendInvoice", invoiceId: invoiceId) }
 
     static func payBack(amount: String, method: String, day: String, memo: String?, clientKey: String) -> Self {
         Self(action: "payBack", cents: amount, method: method, occurredOn: day, memo: memo, clientKey: clientKey)

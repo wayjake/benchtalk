@@ -41,6 +41,7 @@ final class ContractTests: XCTestCase {
         "team-finances": { try JSONDecoder.api.decode(TeamFinances.self, from: $0) },
         "team-finances-expense": { try JSONDecoder.api.decode(ExpensePage.self, from: $0) },
         "team-finances-expense-new": { try JSONDecoder.api.decode(NewExpenseOptions.self, from: $0) },
+        "team-finances-invoices": { try JSONDecoder.api.decode(InvoicesPage.self, from: $0) },
         "team-finances-member": { try JSONDecoder.api.decode(MemberFinances.self, from: $0) },
         "team-lineup": { try JSONDecoder.api.decode(LineupPage.self, from: $0) },
         "team-roster": { try JSONDecoder.api.decode(TeamRoster.self, from: $0) },
