@@ -11,14 +11,18 @@ import { parseId } from "~/utils/ids";
 
 export class FormError extends Error {}
 
-export function readCents(formData: FormData, name: string, label = "the amount"): Cents {
+// A web form's FormData, or the app's JSON body read the same way (see
+// jsonForm in finances-staff.server.ts)
+export type FormLike = { get(name: string): unknown; getAll(name: string): unknown[] };
+
+export function readCents(formData: FormLike, name: string, label = "the amount"): Cents {
   const raw = String(formData.get(name) ?? "");
   const cents = parseCents(raw);
   if (cents === null || cents <= 0) throw new FormError(`Enter ${label} in dollars, like 85 or 85.50`);
   return cents;
 }
 
-export function readOptionalCents(formData: FormData, name: string): Cents | null {
+export function readOptionalCents(formData: FormLike, name: string): Cents | null {
   const raw = String(formData.get(name) ?? "").trim();
   if (!raw) return null;
   const cents = parseCents(raw);
@@ -26,28 +30,28 @@ export function readOptionalCents(formData: FormData, name: string): Cents | nul
   return cents;
 }
 
-export function readMethod(formData: FormData): PaymentMethod {
+export function readMethod(formData: FormLike): PaymentMethod {
   const value = String(formData.get("method") ?? "venmo");
   return (PAYMENT_METHODS as readonly string[]).includes(value) ? (value as PaymentMethod) : "other";
 }
 
-export function readDate(formData: FormData, name = "occurredOn") {
+export function readDate(formData: FormLike, name = "occurredOn") {
   const value = String(formData.get(name) ?? "");
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : todayISO();
 }
 
-export function readText(formData: FormData, name: string, max = 200) {
+export function readText(formData: FormLike, name: string, max = 200) {
   const value = String(formData.get(name) ?? "").trim();
   return value ? value.slice(0, max) : null;
 }
 
-export function readId(formData: FormData, name: string) {
+export function readId(formData: FormLike, name: string) {
   const id = parseId(formData.get(name));
   if (!id) throw new FormError("Something's missing from the form. Reload and try again.");
   return id;
 }
 
-export function readClientKey(formData: FormData) {
+export function readClientKey(formData: FormLike) {
   return String(formData.get("clientKey") ?? "");
 }
 
@@ -58,7 +62,7 @@ export function parseMember(value: string): Member | null {
   return m && id ? { type: m[1] as Member["type"], id } : null;
 }
 
-export function readMembers(formData: FormData, name = "member"): Member[] {
+export function readMembers(formData: FormLike, name = "member"): Member[] {
   const seen = new Set<string>();
   const out: Member[] = [];
   for (const v of formData.getAll(name)) {
@@ -73,7 +77,7 @@ export function readMembers(formData: FormData, name = "member"): Member[] {
 
 // Who shares an expense, from ShareEditor: a ticked "share" box per person,
 // with "weight:<key>" (2 full, 1 half) or "amount:<key>" (their own amount)
-export function readShares(formData: FormData, mode: "split" | "fixed"): ShareSpec[] {
+export function readShares(formData: FormLike, mode: "split" | "fixed"): ShareSpec[] {
   return readMembers(formData, "share").map((member) => {
     const key = `${member.type}:${member.id}`;
     if (mode === "fixed") {
@@ -88,7 +92,7 @@ export function readShares(formData: FormData, mode: "split" | "fixed"): ShareSp
 }
 
 // The refundable checkbox and how much of it (null: all of it). Never more than the total.
-export function readRefundable(formData: FormData, totalCents: Cents | null) {
+export function readRefundable(formData: FormLike, totalCents: Cents | null) {
   const refundable = formData.get("refundable") === "1";
   if (!refundable) return { refundable: false, refundableCents: null };
   const cents = readOptionalCents(formData, "refundableCents");

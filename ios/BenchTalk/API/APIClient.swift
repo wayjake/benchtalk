@@ -412,6 +412,27 @@ struct APIClient: Sendable {
         )
     }
 
+    // MARK: Finances (staff)
+
+    func finances(_ teamId: String) async throws(APIFailure) -> TeamFinances {
+        try await send("teams/\(teamId)/finances", signedIn: true)
+    }
+
+    /// Record it, Confirm it arrived, Dismiss, Undo or Send receipt: the tab as it is now
+    func financesAction(_ teamId: String, _ action: FinanceAction) async throws(APIFailure) -> FinancesActed {
+        try await send("teams/\(teamId)/finances", method: "POST", body: action, signedIn: true, timeout: 60)
+    }
+
+    /// `type`: player or staff
+    func memberFinances(_ teamId: String, type: String, id: String) async throws(APIFailure) -> MemberFinances {
+        try await send("teams/\(teamId)/finances/\(type)/\(id)", signedIn: true)
+    }
+
+    /// Record a payment, Pay back, Undo or Send receipt: their page as it is now
+    func memberFinancesAction(_ teamId: String, type: String, id: String, _ action: FinanceAction) async throws(APIFailure) -> MemberActed {
+        try await send("teams/\(teamId)/finances/\(type)/\(id)", method: "POST", body: action, signedIn: true, timeout: 60)
+    }
+
     // MARK: Tasks (staff)
 
     func tasks(_ teamId: String) async throws(APIFailure) -> TeamTasks {

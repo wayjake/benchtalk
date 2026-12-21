@@ -3,226 +3,44 @@ import type { Route } from "./+types/team.money.member";
 import { Link, data } from "react-router";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import {
-  fundBalances,
-  getItems,
-  getMembers,
-  guardianCodes,
-  loadBook,
-  memberKey,
-  postTxn,
-  recordPayment,
-  reverseTxn,
-} from "~/utils/ledger.server";
-import { siblingIds } from "~/utils/tasks.core";
-import { db, ledgerFunds } from "~/db";
-import { eq } from "drizzle-orm";
-import {
-  FormError,
-  newFormKey,
-  readCents,
-  readClientKey,
-  readDate,
-  readId,
-  readMembers,
-  readMethod,
-  readText,
-  runLedgerAction,
-} from "~/utils/ledger-forms.server";
-import { FULL_SHARE, LedgerError, METHOD_LABELS, refundLines, reimburseLines, type Member } from "~/utils/ledger";
-import { afterPayment, appOrigin, receiptMessage, receiptsByTxn, sendReceiptNow } from "~/utils/receipts.server";
-import { familyEmails, familyFor, getShares, invoicePreview, resendInvoice, saveShares, sendInvoices, teamInvoices } from "~/utils/billing.server";
+import { newFormKey, runLedgerAction } from "~/utils/ledger-forms.server";
+import { FULL_SHARE, type Member } from "~/utils/ledger";
+import { appOrigin } from "~/utils/receipts.server";
 import { useState } from "react";
-import { parseCents } from "~/utils/money";
 import { formatCents } from "~/utils/money";
 import { todayISO } from "~/utils/dates";
-import { ActionPanel, Amount, Balance, Choice, DateField, LedgerForm, MemberChecklist, MethodField, MoneyField, ReceiptButton, ReceiptCheckbox, RefundableFootnote, RefundableLine, TextField, UndoButton, memberLineText } from "~/components/money";
+import { ActionPanel, Amount, Balance, DateField, LedgerForm, MemberChecklist, MethodField, MoneyField, ReceiptButton, ReceiptCheckbox, RefundableFootnote, RefundableLine, TextField, UndoButton, memberLineText } from "~/components/money";
 import { Badge, Card, Page, PageHeader, cx, hintClass, inputClass, labelClass } from "~/components/ui";
 import { ArrowBendUpLeft, HandCoins, Plus } from "@phosphor-icons/react";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { parseId } from "~/utils/ids";
+
+import { financesMember, financesMemberAction, readMember } from "~/utils/finances-staff.server";
 
 export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.name ?? "Finances"} - Finances - BenchTalk` }];
 }
 
-function readMember(params: { memberType?: string; memberId?: string }): Member {
-  const id = parseId(params.memberId);
-  if ((params.memberType !== "player" && params.memberType !== "staff") || !id) {
-    throw new Response("Not found", { status: 404 });
-  }
-  return { type: params.memberType, id };
-}
-
-async function load(teamId: string, member: Member) {
-  const [book, items] = await Promise.all([loadBook(teamId), getItems(teamId)]);
-  const members = await getMembers(teamId, book);
-  const me = members.find((m) => memberKey(m.member) === memberKey(member));
-  if (!me) throw new Response("Not found", { status: 404 });
-  return { book, items, members, me };
+function memberFrom(params: { memberType?: string; memberId?: string }): Member {
+  const member = readMember(params.memberType, params.memberId);
+  if (!member) throw new Response("Not found", { status: 404 });
+  return member;
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
-  const member = readMember(params);
-  const { book, items, members, me } = await load(team.id, member);
-  // Only to name old fund lines; funds are off for now
-  const funds = await db.select({ id: ledgerFunds.id, name: ledgerFunds.name }).from(ledgerFunds).where(eq(ledgerFunds.teamId, team.id));
-  const held = fundBalances(book);
-
-  const siblings =
-    member.type === "player"
-      ? [...(await siblingIds(db, team.id, [member.id]))]
-          .filter((id) => id !== member.id)
-          .map((id) => members.find((m) => m.member.type === "player" && m.member.id === id))
-          .filter((m): m is NonNullable<typeof m> => Boolean(m))
-          .map((m) => ({ key: memberKey(m.member), label: m.name, owed: m.statement.balance }))
-      : [];
-
-  const itemName = new Map(items.map((i) => [i.id, i.name]));
-  const fundName = new Map(funds.map((f) => [f.id, f.name]));
-  const history = book
-    .flatMap((t) =>
-      t.lines
-        .filter((l) => l.account.type === member.type && l.account.id === member.id)
-        .map((l) => ({
-          txnId: t.id,
-          kind: t.kind,
-          cents: l.cents,
-          itemName: t.itemId ? itemName.get(t.itemId) ?? null : null,
-          fundName: t.fundId ? fundName.get(t.fundId) ?? null : null,
-          method: t.method,
-          payerName: t.payerName,
-          memo: t.memo,
-          occurredOn: t.occurredOn,
-          reversed: t.reversed,
-        }))
-    )
-    .reverse();
-
-  // This family's invoices, and what their next one would hold
-  const family = await familyFor(team.id, member);
-  const preview = family ? (await invoicePreview(team.id)).drafts.find((d) => d.familyKey === family.key) ?? null : null;
-  const familyKeys = new Set(family?.members.map(memberKey) ?? [memberKey(member)]);
-  const invoices = (await teamInvoices(team.id)).filter(
-    (inv) => (family && inv.familyKey === family.key) || inv.lines.some((l) => l.playerId && familyKeys.has(`player:${l.playerId}`))
-  );
-
-  // Receipts go to the family's parents' emails, for their payments only
-  const paymentIds = history.filter((h) => h.kind === "payment").map((h) => h.txnId);
-  const receipts = member.type === "player" ? await receiptsByTxn(team.id, paymentIds) : {};
-  const hasEmail = member.type === "player" && (await familyEmails(team.id, family?.members.filter((m) => m.type === "player").map((m) => m.id) ?? [member.id])).length > 0;
-
-  return data({
-    teamId: team.id,
-    teamCode: team.code,
-    receipts,
-    hasEmail,
-    family: family ? { key: family.key, name: family.name, size: family.members.length } : null,
-    preview,
-    invoices,
-    member,
-    name: me.name,
-    detail: me.detail,
-    onTeam: me.onTeam,
-    statement: me.statement,
-    items: items.map((i) => ({ id: i.id, name: i.name, dueDate: i.dueDate, shareMode: i.shareMode, settledAt: i.settledAt })),
-    history,
-    siblings,
-    codes: member.type === "player" ? await guardianCodes(team.id, member.id) : [],
-    cash: held.cash,
-    formKey: newFormKey(),
-    today: todayISO(),
-  });
+  const page = await financesMember(team, memberFrom(params));
+  if (!page) throw new Response("Not found", { status: 404 });
+  return data({ teamId: team.id, teamCode: team.code, formKey: newFormKey(), today: todayISO(), ...page });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
-  const member = readMember(params);
+  const member = memberFrom(params);
   const formData = await request.formData();
-  const intent = formData.get("_action");
-  const clientKey = readClientKey(formData);
-
-  return runLedgerAction(async () => {
-    const { me, items } = await load(team.id, member);
-    switch (intent) {
-      case "payment": {
-        // This member, plus any siblings ticked on the form
-        const others = member.type === "player" ? readMembers(formData, "sibling").filter((m) => m.type === "player" && m.id !== member.id) : [];
-        const method = readMethod(formData);
-        const posted = await recordPayment({
-          teamId: team.id,
-          members: [member, ...others],
-          cents: readCents(formData, "cents"),
-          method,
-          occurredOn: readDate(formData),
-          payerName: readText(formData, "payerName", 100),
-          memo: readText(formData, "memo"),
-          createdBy: user.id,
-          clientKey,
-        });
-        const receipt = await afterPayment({
-          teamId: team.id,
-          ...posted,
-          by: user,
-          receipt: member.type === "player" && formData.get("receipt") === "1",
-          origin: appOrigin(request),
-          how: method === "other" ? "a payment" : `a ${METHOD_LABELS[method].toLowerCase()} payment`,
-        });
-        return receiptMessage(receipt);
-      }
-      case "sendReceipt":
-        return sendReceiptNow(team.id, readId(formData, "txnId"), user.id, appOrigin(request));
-      case "payBack": {
-        const cents = readCents(formData, "cents");
-        if (cents > me.statement.dueBack) throw new FormError(`They're only owed ${formatCents(me.statement.dueBack)}.`);
-        await postTxn({
-          teamId: team.id,
-          kind: member.type === "staff" ? "reimburse" : "refund",
-          lines: member.type === "staff" ? reimburseLines(member.id, cents) : refundLines(member, cents),
-          method: readMethod(formData),
-          occurredOn: readDate(formData),
-          memo: readText(formData, "memo"),
-          createdBy: user.id,
-          clientKey,
-        });
-        return;
-      }
-      case "share": {
-        // Adds them to an expense (or changes their share); it goes on their next invoice
-        if (!me.onTeam) throw new LedgerError("They're not on the team any more");
-        const itemId = readId(formData, "itemId");
-        const item = items.find((i) => i.id === itemId);
-        if (!item?.shareMode) throw new LedgerError("Pick an expense");
-        const current = (await getShares(db, team.id, [itemId])).map((s) => s.spec).filter((s) => memberKey(s.member) !== memberKey(member));
-        const fixedRaw = String(formData.get("amount") ?? "").trim();
-        const fixedCents = item.shareMode === "fixed" ? parseCents(fixedRaw) : null;
-        if (item.shareMode === "fixed" && (fixedCents === null || fixedCents < 0)) throw new FormError("Enter their amount in dollars, like 49 or 49.50");
-        const weight = formData.get("weight") === "1" ? 1 : FULL_SHARE;
-        await saveShares(team.id, itemId, [...current, { member, weight, fixedCents }]);
-        return;
-      }
-      case "sendFamily": {
-        const family = await familyFor(team.id, member);
-        if (!family) throw new LedgerError("They're not on this team any more");
-        const sent = await sendInvoices(team.id, user.id, clientKey.slice(0, 60), appOrigin(request), [family.key]);
-        if (sent.length === 0) throw new LedgerError("There's nothing new to invoice for them");
-        return;
-      }
-      case "resendInvoice": {
-        await resendInvoice(team.id, String(formData.get("invoiceId") ?? ""), user.id, appOrigin(request));
-        return;
-      }
-      case "reverse":
-        await reverseTxn(team.id, readId(formData, "txnId"), user.id, clientKey);
-        return;
-      default:
-        throw new FormError("Unknown action");
-    }
-  });
+  return runLedgerAction(() => financesMemberAction(team, user, member, formData.get("_action"), formData, appOrigin(request)));
 }
 
 export default function MemberMoney({ loaderData }: Route.ComponentProps) {

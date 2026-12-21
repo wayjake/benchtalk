@@ -601,6 +601,35 @@ The web's lineup planner, quarter by quarter, with the same writes (`utils/lineu
   - `{ "action": "clear" }` empties the field and bench in every quarter; absences and formations stay.
   - `{ "action": "share" }` makes a new 24-hour public link (any older one stops working) and answers with it in `shareUrl`.
 
+#### Finances: `/teams/:teamId/finances` and `/teams/:teamId/finances/:memberType/:memberId`
+
+The web's Finances tab and one person's money page (`finances.overview`, `finances.record-payment`), reading and writing the books through the same code (`utils/finances-staff.server.ts`); the JSON and its sentences are in `utils/finances-staff-json.ts`. Every amount is whole cents, named `...Cents`. Expenses, invoices and payment accounts open on the web for now (`webPath` plus `/items/<id>`, `/invoices`, `/accounts/<id>`).
+
+- `GET /finances` → `200 { "today", "words", "summary", "received", "claims", "families", "toInvoice", "expenses", "people", "activity", "payAccounts", "methods", "webPath" }`. Fixture: `team-finances.json`.
+  - `summary` is the four totals in order, each `{ "id", "label", "cents", "hint" }`: team balance, owed to the team (with shares not invoiced yet), owed to staff, due back to families.
+  - `received` are Venmo and Zelle payments that arrived by email, waiting for Record it: `{ "id", "provider", "providerLabel", "payerName", "amountCents", "note", "paidOn", "warnings", "familyKey", "matchHint", "unmatchedHint", "alsoConfirms" }`. `familyKey` is who it was matched to (null when nothing matched, or they've left), `matchHint` says how; `warnings` are sentences to show above it (not proven to be from Venmo or the bank, or a payment like it already recorded by hand).
+  - `claims` are families' "I sent a payment": `{ "id", "from", "forNames", "amountCents", "method", "methodLabel", "note", "createdAt", "receiptNote" }`, where `receiptNote` says why no receipt can go out, or is null.
+  - `families` are who a received payment can be recorded for, families first, then staff: `{ "key", "name", "staff", "receiptNote" }`.
+  - `toInvoice` is `{ "families", "totalCents" }` while shares wait to be invoiced, else null.
+  - `expenses`: `{ "id", "name", "category", "dueDate", "refundable", "settled", "totalCents", "collectedCents", "stillOwedCents", "paidOutCents", "notInvoicedCents" }`.
+  - `people`: every player's family and staff member on the team or with a balance, `{ "type" (player | staff), "id", "name", "detail", "balanceCents" (owes > 0, owed < 0, counting shares not invoiced yet), "notInvoiced" }`.
+  - `activity`: the newest 30 entries, `{ "id", "text", "memo", "occurredOn", "by", "amountCents", "reversed", "canUndo", "receipt" }`; `receipt` is `{ "lastAt", "count" }` on a family payment that can have its receipt sent (again), else null.
+  - `payAccounts`: `{ "id", "provider", "providerLabel", "label", "name", "status" }`. `methods` are the payment methods, `{ "id", "label" }`.
+- `POST /finances { "action", ... }` → `200 { "message", "warn", "finances" }`: a sentence to show (a receipt sent, or `warn` with why one wasn't) and the tab as it is now. The field names are the web form's; amounts are dollars as typed (`"85.50"`), and `clientKey` (one per form) makes a retry post once. `400 bad_request` with a message to show.
+  - `{ "action": "recordReceived", "paymentId", "familyKey" }` records it and always emails the family a receipt; `{ "action": "dismissReceived", "paymentId" }`: not a team payment.
+  - `{ "action": "confirmClaim", "claimId", "cents", "method", "occurredOn", "receipt", "clientKey" }`: what actually arrived; `{ "action": "dismissClaim", "claimId" }`: it never arrived.
+  - `{ "action": "reverse", "txnId", "clientKey" }` (Undo, where `canUndo`); `{ "action": "sendReceipt", "txnId" }`.
+- `GET /finances/:memberType/:memberId` (`player` or `staff`) → `200 { "today", "type", "id", "name", "detail", "about", "balanceCents", "owedCents", "dueBackCents", "shares", "credit", "history", "payment", "payBack", "invoices", "codes", "methods", "webPath" }`. Fixture: `team-finances-member.json`. `404 not_found` for someone not on the team's books.
+  - `shares`: what each expense share comes to, `{ "expenseId", "name", "invoicedCents", "coveredOrBackCents", "paidCents", "leftCents" }`; `credit` is a sentence about credit not used up, or null.
+  - `history`: newest first, `{ "txnId", "text", "memo", "occurredOn", "amountCents" (adds to what they owe > 0, takes away < 0), "reversed", "canUndo", "receipt" }`.
+  - `payment` sets up Record a payment: `{ "title", "suggestedCents", "siblings": [{ "key", "name", "owedCents", "ticked" }], "receipt": { "possible", "note" } | null }` (null for staff). `payBack` is `{ "title", "hint", "suggestedCents", "memoLabel" }` while they're owed money, else null.
+  - `invoices` (null for staff): `{ "familyName", "notInvoiced": { "totalCents", "lines": [{ "label", "who", "cents" }] } | null, "sent": [{ "id", "number", "issuedOn", "totalCents", "status", "payUrl" }] }`. `payUrl` is the family's no-sign-in page, for staff to copy.
+  - `codes`: the Venmo note codes their parents' payments carry, `{ "name", "code" }`.
+- `POST /finances/:memberType/:memberId { "action", ... }` → `200 { "message", "warn", "page" }`.
+  - `{ "action": "payment", "cents", "method", "occurredOn", "sibling": ["player:<id>"], "payerName", "memo", "receipt", "clientKey" }`: for them and the siblings listed, paying each one's balance in turn.
+  - `{ "action": "payBack", "cents", "method", "occurredOn", "memo", "clientKey" }`: never more than they're owed.
+  - `{ "action": "reverse", "txnId", "clientKey" }`; `{ "action": "sendReceipt", "txnId" }`.
+
 ## Tokens
 
 - `bt1_` plus 43 URL-safe characters. Keep it in the Keychain (iOS) or the Keystore (Android), never in user defaults or logs.
