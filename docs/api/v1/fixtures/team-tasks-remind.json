@@ -1,0 +1,37 @@
+{
+  "families": [
+    {
+      "email": "maria.lopez@example.com",
+      "label": "Lopez (Ava, Ruby)",
+      "onApp": true,
+      "open": 3,
+      "summary": "3 open: Sign the player code of conduct, Pay the $85 uniform fee (Ruby), Upload a copy of your player's birth certificate (Ruby)"
+    },
+    {
+      "email": "thao.nguyen@example.com",
+      "label": "Nguyen (Chloe)",
+      "onApp": true,
+      "open": 1,
+      "summary": "1 open: Upload a copy of your player's birth certificate"
+    },
+    {
+      "email": "johan.l@example.com",
+      "label": "Lindqvist (Emma)",
+      "onApp": false,
+      "open": 2,
+      "summary": "2 open: Sign the player code of conduct, Upload a copy of your player's birth certificate \u00b7 not on the app"
+    }
+  ],
+  "defaults": {
+    "subject": "Still to do",
+    "body": "Hi everyone,\n\nThese are still open. Tap one to see it, or open your to do list to tick things off when they're done.\n\nThanks!"
+  },
+  "from": "\"Sam Ortega\" <sam.riverside-rockets.ez52cgx-e0a71b91@localhost>",
+  "emailConfigured": true,
+  "redirectedTo": "coach@demo.benchtalk.app",
+  "hint": "Each family gets a card in their thread with you that lists their open tasks and opens each one. The card works for families who aren't on the app.",
+  "words": {
+    "family": "family",
+    "families": "families"
+  }
+}

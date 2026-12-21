@@ -4,7 +4,6 @@ import { Check, CheckCircle, Circle, Clock } from "@phosphor-icons/react";
 import { Badge, Button, Card, cx, hintClass, inputClass, labelClass } from "~/components/ui";
 import { MAX_TASK_DETAILS, MAX_TASK_TITLE, dueLabel, type TaskState } from "~/utils/tasks";
 import { useTeamWords } from "~/hooks/useTeamWords";
-import { teamWords, type TeamKind } from "~/utils/team-words";
 
 // Shared pieces of the Tasks pages: the create/edit form and the status marks.
 
@@ -211,13 +210,8 @@ export function StatusMark({ state, confirmed, size = 20 }: { state: TaskState |
   return <Circle size={size} className="text-line-strong" />;
 }
 
-export function statusText(state: TaskState, confirmed: boolean, via?: string | null, kind: TeamKind = "youth") {
-  const w = teamWords(kind);
-  if (state === "done" && confirmed) return via === "coach" ? "Done (checked by a coach)" : "Done and confirmed";
-  if (state === "done") return `Done by the ${w.family}`;
-  if (state === "waiting") return `${w.Family} says done, needs a coach to confirm`;
-  return "Not done";
-}
+// The words are shared with the apps (tasks-json.ts)
+export { statusText } from "~/utils/tasks-json";
 
 export function TaskMeta({
   dueDate,

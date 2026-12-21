@@ -2,11 +2,10 @@ import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.tasks.detail";
 import { useState } from "react";
 import { Form, Link, data, redirect, useFetcher, useNavigation, useSearchParams } from "react-router";
-import { db } from "~/db";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
 import { getTaskDetail, type TaskDetailRow } from "~/utils/tasks.server";
-import { assignPlayers, deleteTask, setConfirmed, setNote, unassignPlayers } from "~/utils/tasks.core";
+import { changeTaskPlayers, removeTask } from "~/utils/staff-tasks.server";
 import { formatMessageTime, todayISO } from "~/utils/dates";
 import { taskState } from "~/utils/tasks";
 import { Badge, Button, Card, Page, PageHeader, buttonClass, cx, inputClass } from "~/components/ui";
@@ -39,25 +38,16 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   switch (intent) {
     case "confirm":
-    case "unconfirm": {
-      const { task } = await setConfirmed(db, { teamId: team.id, taskId, playerIds, confirmed: intent === "confirm", by: user.id });
-      if (!task) throw new Response("Task not found", { status: 404 });
-      return data({ ok: true, cleared: true });
-    }
-    case "note":
-      await setNote(db, team.id, taskId, playerIds[0], String(formData.get("note") ?? ""));
-      return data({ ok: true });
-    case "assign": {
-      const detail = await getTaskDetail(team.id, taskId);
-      if (!detail) throw new Response("Task not found", { status: 404 });
-      await assignPlayers(db, detail.task, playerIds);
-      return data({ ok: true, cleared: true });
-    }
+    case "unconfirm":
+    case "assign":
     case "unassign":
-      await unassignPlayers(db, team.id, taskId, playerIds);
-      return data({ ok: true, cleared: true });
+    case "note": {
+      const found = await changeTaskPlayers(team.id, user.id, taskId, intent, playerIds, String(formData.get("note") ?? ""));
+      if (!found) throw new Response("Task not found", { status: 404 });
+      return data({ ok: true, cleared: intent !== "note" });
+    }
     case "delete":
-      await deleteTask(db, team.id, taskId);
+      await removeTask(team.id, taskId);
       return redirect(teamPath(team, "tasks"));
     default:
       return data({ error: "Unknown action" }, { status: 400 });

@@ -55,7 +55,8 @@ class ContractTest {
         "team-event-reminded", "team-families", "team-families-invite", "team-family", "team-family-household",
         "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-game-form", "team-game-form-new", "team-home", "team-lineup",
         "team-player-form", "team-player-form-new", "team-player-photo", "team-player-saved",
-        "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-schedule", "team-tournament",
+        "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-schedule", "team-task",
+        "team-task-message", "team-tasks", "team-tasks-remind", "team-tasks-reminded", "team-tournament",
     )
 
     private val fixtures: Set<String>

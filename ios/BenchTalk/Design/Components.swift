@@ -214,6 +214,24 @@ struct Chip: View {
     }
 }
 
+/// A small action in a row (a parent's Invite, a family's Message): a pill, still 44pt tall to tap.
+struct PillButtonStyle: ButtonStyle {
+    var primary = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.btLabel)
+            .foregroundStyle(primary ? Palette.onPrimary : Palette.primaryInk)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(primary ? Palette.primary : Palette.primarySoft, in: .capsule)
+            .padding(.vertical, 4)
+            .contentShape(.rect)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
+    }
+}
+
 // MARK: Brand
 
 /// The logo tile and the Barlow wordmark, "Bench" in ink, "Talk" in primary.

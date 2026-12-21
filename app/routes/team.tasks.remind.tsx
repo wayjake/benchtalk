@@ -2,41 +2,29 @@ import type { Route } from "./+types/team.tasks.remind";
 import { useMemo, useState } from "react";
 import { Form, data, redirect, useNavigation } from "react-router";
 import { getUser } from "~/utils/auth.server";
-import { requireTeamAccess, teamIdFromCode, teamKindById } from "~/utils/team-access.server";
+import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { teamWords } from "~/utils/team-words";
 import { useTeamWords } from "~/hooks/useTeamWords";
-import { coachFromAddress, isEmailConfigured, isFamilyDeliveryRedirected } from "~/utils/email.server";
 import { MAX_BODY, MAX_SUBJECT } from "~/utils/announcements";
-import { openTaskFamilies, remindTasks, sendTaskReminderTest } from "~/utils/task-reminders.server";
+import { remindAction, remindForm } from "~/utils/staff-tasks.server";
 import { Alert, Button, Card, Page, PageHeader, cx, hintClass, inputClass, labelClass } from "~/components/ui";
 import { BellRinging, CheckCircle, EnvelopeSimple, ListChecks, PaperPlaneTilt, Warning } from "@phosphor-icons/react";
-
-function appOrigin(request: Request) {
-  return process.env.APP_URL?.replace(/\/$/, "") || new URL(request.url).origin;
-}
-
-const DEFAULT_SUBJECT = "Still to do";
-const DEFAULT_BODY = "Hi everyone,\n\nThese are still open. Tap one to see it, or open your to do list to tick things off when they're done.\n\nThanks!";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const teamId = await teamIdFromCode(params.teamCode);
   const { team } = await requireTeamAccess(teamId, user.id);
-  const families = (await openTaskFamilies(teamId)).map((f) => ({
-    email: f.email,
-    label: f.label,
-    onApp: f.onApp,
-    tasks: f.tasks.map((t) => (t.kidNames.length > 0 ? `${t.title} (${t.kidNames.join(", ")})` : t.title)),
-    more: Math.max(0, f.tasks.length - 3),
-  }));
+  const form = await remindForm(team, user);
   return data({
     team: { code: team.code, name: team.name, kind: team.kind },
-    families,
-    defaults: { subject: DEFAULT_SUBJECT, body: DEFAULT_BODY },
-    from: coachFromAddress(user, team).header,
-    emailConfigured: isEmailConfigured(),
-    redirectedTo: isFamilyDeliveryRedirected() ? user.email : null,
+    ...form,
+    families: form.families.map((f) => ({
+      email: f.email,
+      label: f.label,
+      onApp: f.onApp,
+      tasks: f.tasks.map((t) => (t.kidNames.length > 0 ? `${t.title} (${t.kidNames.join(", ")})` : t.title)),
+      more: Math.max(0, f.tasks.length - 3),
+    })),
   });
 }
 
@@ -44,35 +32,20 @@ export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
   const teamId = await teamIdFromCode(params.teamCode);
   const { team } = await requireTeamAccess(teamId, user.id);
-  const w = teamWords(await teamKindById(teamId));
   const formData = await request.formData();
   const intent = formData.get("_action");
-  const subject = String(formData.get("subject") ?? "").trim().slice(0, MAX_SUBJECT);
-  const body = String(formData.get("body") ?? "").trim().slice(0, MAX_BODY);
-  const familyEmails = formData.getAll("family").map((e) => String(e).trim().toLowerCase());
-
-  if (!subject || !body) return data({ error: "Add a subject and a message.", tested: false }, { status: 400 });
-
-  if (intent === "test") {
-    if (!isEmailConfigured()) return data({ error: "Email isn't set up on this server.", tested: false }, { status: 503 });
-    const open = await openTaskFamilies(teamId);
-    const sample = open.find((f) => familyEmails.includes(f.email)) ?? open[0];
-    if (!sample) return data({ error: `No ${w.families} have anything open.`, tested: false }, { status: 400 });
-    const result = await sendTaskReminderTest({ teamId, coach: user, origin: appOrigin(request), subject, body, sample });
-    return data(result.sent ? { error: null, tested: true } : { error: result.error ?? "The test didn't send.", tested: false });
-  }
-
-  if (intent !== "send") return data({ error: "Unknown action", tested: false }, { status: 400 });
-
-  const push = formData.get("push") === "1";
-  const email = formData.get("email") === "1";
-  if (!push && !email) return data({ error: "Pick the app, email or both.", tested: false }, { status: 400 });
-  if (email && !isEmailConfigured()) return data({ error: "Email isn't set up on this server, so pick the app.", tested: false }, { status: 503 });
-  if (familyEmails.length === 0) return data({ error: `Pick at least one ${w.family}.`, tested: false }, { status: 400 });
-
-  const counts = await remindTasks({ teamId, coach: user, origin: appOrigin(request), subject, body, push, email, familyEmails });
-  if (counts.messaged === 0) return data({ error: `None of those ${w.families} have anything open now.`, tested: false }, { status: 400 });
-  return redirect(`${teamPath(team.code, "tasks")}?reminded=${counts.messaged}&failed=${counts.failed}`);
+  if (intent !== "test" && intent !== "send") return data({ error: "Unknown action", tested: false }, { status: 400 });
+  const result = await remindAction(request, team, user, {
+    test: intent === "test",
+    subject: String(formData.get("subject") ?? ""),
+    body: String(formData.get("body") ?? ""),
+    push: formData.get("push") === "1",
+    email: formData.get("email") === "1",
+    families: formData.getAll("family").map(String),
+  });
+  if ("error" in result) return data({ error: result.error, tested: false }, { status: result.status === 502 ? 200 : result.status });
+  if ("tested" in result) return data({ error: null, tested: true });
+  return redirect(`${teamPath(team.code, "tasks")}?reminded=${result.counts.messaged}&failed=${result.counts.failed}`);
 }
 
 export function meta({}: Route.MetaArgs) {

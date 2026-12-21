@@ -1,0 +1,100 @@
+{
+  "today": "2026-12-18",
+  "adult": false,
+  "task": {
+    "id": "01a2574d-ae92-702d-aebb-bd30e4176fbd",
+    "title": "Pay the $85 uniform fee",
+    "details": "Venmo @rockets-team or cash at practice.",
+    "link": null,
+    "dueDate": "2026-12-05",
+    "due": {
+      "text": "Due Dec 5",
+      "overdue": true
+    },
+    "perFamily": false,
+    "coachConfirms": true,
+    "assignAll": true
+  },
+  "summary": {
+    "assigned": 12,
+    "done": 4,
+    "waiting": 4,
+    "open": 4
+  },
+  "scope": "Everyone on the roster, including players added later.",
+  "perFamilyNote": null,
+  "filters": [
+    {
+      "value": "confirm",
+      "label": "To confirm",
+      "count": 4
+    },
+    {
+      "value": "open",
+      "label": "Not done",
+      "count": 4
+    },
+    {
+      "value": "done",
+      "label": "Done",
+      "count": 4
+    },
+    {
+      "value": "all",
+      "label": "All",
+      "count": 12
+    }
+  ],
+  "startFilter": "confirm",
+  "rows": [
+    {
+      "playerId": "01a2574d-ae37-7034-bc5f-160491112938",
+      "name": "Ava Lopez",
+      "jerseyNumber": 4,
+      "family": "Maria Lopez",
+      "state": "waiting",
+      "confirmed": false,
+      "via": "app",
+      "status": "Family says done, needs a coach to confirm",
+      "familyDone": {
+        "text": "Done by Maria Lopez",
+        "at": "2026-11-25 18:00:00"
+      },
+      "coachDone": null,
+      "note": null
+    },
+    {
+      "playerId": "01a2574d-ae41-7077-b027-7de5b4335fe1",
+      "name": "Grace Okafor",
+      "jerseyNumber": 10,
+      "family": "Ngozi Okafor",
+      "state": "done",
+      "confirmed": true,
+      "via": "app",
+      "status": "Done and confirmed",
+      "familyDone": {
+        "text": "Done by Ngozi Okafor",
+        "at": "2026-11-25 18:00:00"
+      },
+      "coachDone": {
+        "text": "Confirmed by Dana Wells",
+        "at": "2026-11-26 10:00:00"
+      },
+      "note": null
+    },
+    {
+      "playerId": "01a2574d-ae40-700a-8d60-92643a1f136f",
+      "name": "Isla Murphy",
+      "jerseyNumber": 8,
+      "family": "Kate Murphy",
+      "state": "open",
+      "confirmed": false,
+      "via": null,
+      "status": "Not done",
+      "familyDone": null,
+      "coachDone": null,
+      "note": null
+    }
+  ],
+  "unassigned": []
+}

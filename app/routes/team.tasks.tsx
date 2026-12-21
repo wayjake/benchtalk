@@ -2,13 +2,10 @@ import { useTeamWords } from "~/hooks/useTeamWords";
 import { teamWords } from "~/utils/team-words";
 import type { Route } from "./+types/team.tasks";
 import { Link, data, redirect, useFetcher, useSearchParams } from "react-router";
-import { db } from "~/db";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
 import { getTaskBoard, type BoardFamily, type Cell, type TaskSummary } from "~/utils/tasks.server";
-import { setConfirmed } from "~/utils/tasks.core";
-import { listFamilies } from "~/utils/parent-invites.server";
-import { getOrCreateFamilyConversation } from "~/utils/messages.server";
+import { changeTaskPlayers, taskThread } from "~/utils/staff-tasks.server";
 import { todayISO } from "~/utils/dates";
 import { taskState } from "~/utils/tasks";
 import { Alert, Badge, Card, EmptyState, Page, PageHeader, buttonClass, cx } from "~/components/ui";
@@ -40,24 +37,17 @@ export async function action({ request, params }: Route.ActionArgs) {
     const taskId = parseId(formData.get("taskId"));
     const playerId = parseId(formData.get("playerId"));
     if (!taskId || !playerId) return data({ error: "Unknown task or player" }, { status: 400 });
-    await setConfirmed(db, {
-      teamId: team.id,
-      taskId,
-      playerIds: [playerId],
-      confirmed: formData.get("value") === "1",
-      by: user.id,
-    });
+    const found = await changeTaskPlayers(team.id, user.id, taskId, formData.get("value") === "1" ? "confirm" : "unconfirm", [playerId]);
+    if (!found) return data({ error: "That task isn't there anymore" }, { status: 404 });
     return data({ ok: true });
   }
 
   // Open the family's thread with their open tasks drafted in the box
   if (intent === "message") {
-    const email = String(formData.get("email") ?? "").trim().toLowerCase();
-    const family = (await listFamilies(null, team.id)).find((f) => f.email === email);
-    if (!family) return data({ error: `That ${teamWords(team.kind).family} isn't on this team` }, { status: 400 });
     // Your own private thread with them
-    const conversation = await getOrCreateFamilyConversation(team.id, family.email, family.userIds[0], user.id);
-    return redirect(teamPath(team, `messages/${conversation.id}?draft=tasks`));
+    const thread = await taskThread(team.id, user.id, String(formData.get("email") ?? ""));
+    if (!thread) return data({ error: `That ${teamWords(team.kind).family} isn't on this team` }, { status: 400 });
+    return redirect(teamPath(team, `messages/${thread.conversation.id}?draft=tasks`));
   }
 
   return data({ error: "Unknown action" }, { status: 400 });

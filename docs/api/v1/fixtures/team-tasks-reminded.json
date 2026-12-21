@@ -1,0 +1,9 @@
+{
+    "message": "Messaged 2 families.",
+    "counts": {
+        "messaged": 2,
+        "emailed": 2,
+        "failed": 0,
+        "pushed": 2
+    }
+}

@@ -235,8 +235,10 @@ struct TeamTabView: View {
         let families = app.isOn(.rosterFamilies) ? [] : [
             Row(title: familiesTitle, detail: familiesDetail, systemImage: "figure.2.and.child.holdinghands", path: "families"),
         ]
-        return roster + families + [
+        let tasks = app.isOn(.tasksStaff) ? [] : [
             Row(title: "Tasks", detail: "Forms, fees and sign-ups", systemImage: "checklist", path: "tasks"),
+        ]
+        return roster + families + tasks + [
             Row(title: adult ? "Jobs by player" : "Jobs by family", detail: "Who's done what, and who's signed up", systemImage: "hands.and.sparkles", path: "jobs"),
             Row(title: "Feed", detail: "The team's photos and videos", systemImage: "photo.on.rectangle", path: "feed"),
             Row(title: "Team settings", detail: "Details, arrival times and staff", systemImage: "gearshape", path: "settings"),
@@ -282,7 +284,7 @@ struct TeamTabView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)
-                    if app.isOn(.rosterPlayers) || app.isOn(.rosterFamilies) {
+                    if app.isOn(.rosterPlayers) || app.isOn(.rosterFamilies) || app.isOn(.tasksStaff) {
                         Card {
                             VStack(spacing: 0) {
                                 if app.isOn(.rosterPlayers) {
@@ -294,6 +296,12 @@ struct TeamTabView: View {
                                     if app.isOn(.rosterPlayers) { Divider().overlay(Palette.line).padding(.leading, 60) }
                                     nativeRow(familiesTitle, familiesDetail, systemImage: "figure.2.and.child.holdinghands", id: "teamFamilies") {
                                         FamiliesView(team: team)
+                                    }
+                                }
+                                if app.isOn(.tasksStaff) {
+                                    if app.isOn(.rosterPlayers) || app.isOn(.rosterFamilies) { Divider().overlay(Palette.line).padding(.leading, 60) }
+                                    nativeRow("Tasks", "Forms, fees and sign-ups", systemImage: "checklist", id: "teamTasks") {
+                                        TasksView(team: team)
                                     }
                                 }
                             }

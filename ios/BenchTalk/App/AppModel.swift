@@ -30,6 +30,9 @@ final class AppModel {
     /// A conversation to open on the coach Messages tab, from another tab (a family's Message button).
     /// CoachHome switches to Messages and the Messages tab opens it, then sets this back to nil.
     var coachThreadToOpen: String?
+    /// Words to start a thread's box with, by conversation id (Tasks' Message drafts
+    /// a family's open tasks). The thread takes it once, the first time it opens.
+    var threadDrafts: [String: String] = [:]
 
     let api: APIClient
     /// Push on this phone (account.push)
