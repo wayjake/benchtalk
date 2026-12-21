@@ -555,21 +555,3 @@ struct FamilyDetailView: View {
         }
     }
 }
-
-/// A small action on a parent's line: a pill, still 44pt tall to tap.
-private struct PillButtonStyle: ButtonStyle {
-    var primary = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.btLabel)
-            .foregroundStyle(primary ? Palette.onPrimary : Palette.primaryInk)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 36)
-            .background(primary ? Palette.primary : Palette.primarySoft, in: .capsule)
-            .padding(.vertical, 4)
-            .contentShape(.rect)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
-    }
-}

@@ -89,6 +89,10 @@ struct ThreadView: View {
         }
         .task {
             if model == nil { model = ThreadModel(app: app, conversationId: conversationId, scope: scope) }
+            // Words another screen drafted for this thread (Tasks' Message), once
+            if scope == .conversation, let words = app.threadDrafts.removeValue(forKey: conversationId) {
+                draft = words
+            }
             await model?.load()
         }
         .task(id: scenePhase) {

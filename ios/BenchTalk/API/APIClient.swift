@@ -401,6 +401,47 @@ struct APIClient: Sendable {
         )
     }
 
+    // MARK: Tasks (staff)
+
+    func tasks(_ teamId: String) async throws(APIFailure) -> TeamTasks {
+        try await send("teams/\(teamId)/tasks", signedIn: true)
+    }
+
+    func task(_ teamId: String, _ taskId: String) async throws(APIFailure) -> TaskDetail {
+        try await send("teams/\(teamId)/tasks/\(taskId)", signedIn: true)
+    }
+
+    func createTask(_ teamId: String, _ body: TaskBody) async throws(APIFailure) -> TaskDetail {
+        try await send("teams/\(teamId)/tasks", method: "POST", body: body, signedIn: true)
+    }
+
+    func updateTask(_ teamId: String, _ taskId: String, _ body: TaskBody) async throws(APIFailure) -> TaskDetail {
+        try await send("teams/\(teamId)/tasks/\(taskId)", method: "PATCH", body: body, signedIn: true)
+    }
+
+    func deleteTask(_ teamId: String, _ taskId: String) async throws(APIFailure) {
+        let _: Empty = try await send("teams/\(teamId)/tasks/\(taskId)", method: "DELETE", signedIn: true)
+    }
+
+    /// Confirm, take back, add, take off, or a note: the page comes back, siblings and all
+    func changeTaskPlayers(_ teamId: String, _ taskId: String, _ body: TaskPlayersBody) async throws(APIFailure) -> TaskDetail {
+        try await send("teams/\(teamId)/tasks/\(taskId)/players", method: "POST", body: body, signedIn: true)
+    }
+
+    /// Your thread with the family and their open tasks drafted. Sends nothing.
+    func taskMessage(_ teamId: String, email: String) async throws(APIFailure) -> TaskMessage {
+        try await send("teams/\(teamId)/tasks/message", method: "POST", body: TaskMessageBody(email: email), signedIn: true)
+    }
+
+    func remindForm(_ teamId: String) async throws(APIFailure) -> RemindForm {
+        try await send("teams/\(teamId)/tasks/remind", signedIn: true)
+    }
+
+    /// Messages, pushes and emails families: never retried by the app.
+    func remindTasks(_ teamId: String, _ body: TaskRemindBody) async throws(APIFailure) -> TasksReminded {
+        try await send("teams/\(teamId)/tasks/remind", method: "POST", body: body, signedIn: true, timeout: 120)
+    }
+
     func familyNotes(_ teamId: String, family: String) async throws(APIFailure) -> FamilyNotes {
         try await send("teams/\(teamId)/family-notes", query: [URLQueryItem(name: "family", value: family)], signedIn: true)
     }
