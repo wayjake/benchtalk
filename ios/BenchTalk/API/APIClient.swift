@@ -241,6 +241,17 @@ struct APIClient: Sendable {
         try await send(eventPath(teamId, type, eventId) + "/remind", method: "POST", body: body, signedIn: true)
     }
 
+    // MARK: The lineup planner (lineups.planner)
+
+    func lineup(_ teamId: String, gameId: String) async throws(APIFailure) -> LineupPage {
+        try await send("teams/\(teamId)/games/\(gameId)/lineup", signedIn: true)
+    }
+
+    /// One change; the planner as it is now. 400 with the reason when it can't be made.
+    func editLineup(_ teamId: String, gameId: String, _ edit: LineupEdit) async throws(APIFailure) -> LineupPage {
+        try await send("teams/\(teamId)/games/\(gameId)/lineup", method: "POST", body: edit, signedIn: true)
+    }
+
     // MARK: Adding and editing the schedule (schedule.staff)
 
     /// `tournament`: start in it, on its first day

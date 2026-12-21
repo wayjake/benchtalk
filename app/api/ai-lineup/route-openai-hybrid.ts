@@ -23,7 +23,9 @@ import {
   buildCurrentLineup,
   buildPastGamesContext,
   buildAbsentInjuredContext,
+  buildPastLineups,
 } from './data-fetchers';
+import { pastGamesSection, type PastGameLineup } from '~/utils/ai-past-games';
 import { buildFormationContext } from './prompt-builder';
 import OpenAI from 'openai';
 import * as fs from 'fs/promises';
@@ -67,6 +69,9 @@ export interface HybridGenerationContext {
   formationContext: string;
   currentLineup: any;
   pastGamesContext: any[];
+  // The game being planned and earlier games' lineups, for the prompt
+  thisGame: { gameDate: string; gameTime: string | null; opponent: string };
+  pastLineups: PastGameLineup[];
   absentInjuredContext: any[];
   userInput: string;
   format: GameFormat;
@@ -145,9 +150,16 @@ export async function handleOpenAIHybridGeneration(formData: FormData, user: any
     const teamPlayers = alias.players;
     const currentAssignments = alias.rows(await getCurrentAssignments(gameId));
     const absentInjuredPlayers = alias.rows(await getAbsentInjuredPlayers(gameId));
-    const past = await getPastGamesAndAssignments(teamId, game.gameDate);
+    const past = await getPastGamesAndAssignments(teamId, game);
     const pastGames = past.pastGames;
     const pastAssignments = alias.rows(past.pastAssignments);
+    const pastLineups = await buildPastLineups(
+      pastGames,
+      pastAssignments.filter((a) => a.quarter !== null) as { gameId: string; playerId: string; positionNumber: number; quarter: number }[],
+      alias.rows(past.pastBench).filter((a) => a.quarter !== null) as { gameId: string; playerId: string; quarter: number }[],
+      alias.rows(past.pastOut),
+      team.format as GameFormat
+    );
 
     // 2. Process and build context
     const positionHistory = calculatePositionHistory(teamPlayers, pastAssignments);
@@ -162,7 +174,7 @@ export async function handleOpenAIHybridGeneration(formData: FormData, user: any
     console.log(`- Total players: ${teamPlayers.length}`);
     console.log(`- Available / slots per quarter: ${QUARTERS.map(q => `Q${q} ${availability.availableByQuarter[q].size}/${availability.slotsByQuarter[q]}`).join(', ')}`);
     console.log(`- Format: ${team.format}`);
-    console.log(`- Past games: ${pastGamesContext.length}`);
+    console.log(`- Past games with lineups: ${pastLineups.length}`);
     console.log(`- Absent/Injured: ${absentInjuredContext.length}`);
 
     // 3. Set up context
@@ -173,6 +185,8 @@ export async function handleOpenAIHybridGeneration(formData: FormData, user: any
       formationContext,
       currentLineup,
       pastGamesContext,
+      thisGame: { gameDate: game.gameDate, gameTime: game.gameTime, opponent: game.opponent ?? 'TBD' },
+      pastLineups,
       absentInjuredContext,
       userInput,
       format: team.format as GameFormat,
@@ -409,29 +423,12 @@ export function buildReasoningPrompt(context: HybridGenerationContext, previousE
     currentLineupSection += '\n\nNote: Keep these assignments if they work, or adjust as needed for balance.';
   }
 
-  // Build past games section (limit to 5 most recent for token efficiency)
-  let pastGamesSection = '';
-  if (context.pastGamesContext.length > 0) {
-    const recentGames = context.pastGamesContext.slice(0, 5);
-    pastGamesSection = '\n\nPAST GAMES LINEUPS (for context on player history):';
-
-    recentGames.forEach(game => {
-      pastGamesSection += `\n\n${game.date} vs ${game.opponent}:`;
-      for (let q = 1; q <= 4; q++) {
-        const quarterLineup = game.lineup[q] || {};
-        const assignedPositions = Object.keys(quarterLineup);
-
-        if (assignedPositions.length > 0) {
-          const assignments = assignedPositions.map(posNum => {
-            const playerId = quarterLineup[posNum];
-            const player = context.playersContext.find(p => p.id === playerId);
-            return `${posNum}:${player?.name || playerId}`;
-          }).join(', ');
-          pastGamesSection += `\n  Q${q}: ${assignments}`;
-        }
-      }
-    });
-  }
+  // Earlier games' lineups, newest first (the newest 5, for tokens)
+  const pastGamesText = pastGamesSection(
+    context.pastLineups.slice(0, 5),
+    (id) => context.playersContext.find(p => p.id === id)?.name,
+    context.thisGame
+  );
 
   return `
         You are an soccer coach creating a complete 4-quarter game lineup for ${context.format}.
@@ -449,7 +446,8 @@ export function buildReasoningPrompt(context: HybridGenerationContext, previousE
         ${JSON.stringify(context.playersContext, null, 2)}
         ${absentSection}
         ${currentLineupSection}
-        ${pastGamesSection}
+
+${pastGamesText}
 
         RULES:
         1. Each player plays at least 3 quarters, or every quarter they are available if that is fewer than 3 (75% rule)

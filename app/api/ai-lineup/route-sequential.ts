@@ -151,7 +151,7 @@ export async function handleSequentialLineupGeneration(formData: FormData, user:
     const teamPlayers = await getTeamPlayers(teamId);
     const currentAssignments = await getCurrentAssignments(gameId);
     const absentInjuredPlayers = await getAbsentInjuredPlayers(gameId);
-    const { pastGames, pastAssignments } = await getPastGamesAndAssignments(teamId, game.gameDate);
+    const { pastGames, pastAssignments } = await getPastGamesAndAssignments(teamId, game);
 
     // 2. Process and build context
     const positionHistory = calculatePositionHistory(teamPlayers, pastAssignments);

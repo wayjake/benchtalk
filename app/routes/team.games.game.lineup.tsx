@@ -44,6 +44,16 @@ import {
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { parseId } from "~/utils/ids";
 import { teamPath } from "~/utils/team-path";
+import {
+  assignPlayer,
+  clearLineup,
+  clearOut,
+  clearPosition,
+  createShareLink,
+  markOut,
+  saveFormation,
+  sitOutPlayer,
+} from "~/utils/lineup-edit.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
@@ -225,36 +235,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       const positionNumber = parseInt(formData.get("positionNumber") as string);
       const positionName = formData.get("positionName") as string;
       const quarter = parseInt(formData.get("quarter") as string);
-      
-      // Remove any existing assignment for this player in this quarter
-      await db.delete(assignments).where(
-        and(
-          eq(assignments.gameId, gameId),
-          eq(assignments.playerId, playerId),
-          eq(assignments.quarter, quarter)
-        )
-      );
-      
-      // Remove any existing assignment for this position in this quarter
-      await db.delete(assignments).where(
-        and(
-          eq(assignments.gameId, gameId),
-          eq(assignments.positionNumber, positionNumber),
-          eq(assignments.quarter, quarter),
-          eq(assignments.isSittingOut, false)
-        )
-      );
-      
-      // Insert new assignment
-      await db.insert(assignments).values({
-        gameId,
-        playerId,
-        positionNumber,
-        positionName,
-        quarter,
-        isSittingOut: false,
-      });
-      
+      await assignPlayer(gameId, playerId, positionNumber, positionName, quarter);
       return data({ success: true, action: "assignPlayer" });
     } catch (error) {
       console.error("Error assigning player:", error);
@@ -268,26 +249,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (action === "sitOutPlayer") {
     try {
       const quarter = parseInt(formData.get("quarter") as string);
-      
-      // Remove any existing assignment for this player in this quarter
-      await db.delete(assignments).where(
-        and(
-          eq(assignments.gameId, gameId),
-          eq(assignments.playerId, playerId),
-          eq(assignments.quarter, quarter)
-        )
-      );
-      
-      // Insert sitting out assignment
-      await db.insert(assignments).values({
-        gameId,
-        playerId,
-        positionNumber: 0,
-        positionName: 'SUB',
-        quarter,
-        isSittingOut: true,
-      });
-      
+      await sitOutPlayer(gameId, playerId, quarter);
       return data({ success: true, action: "sitOutPlayer" });
     } catch (error) {
       console.error("Error sitting out player:", error);
@@ -330,44 +292,8 @@ export async function action({ request, params }: Route.ActionArgs) {
     try {
       const positionNumber = parseInt(formData.get("positionNumber") as string);
       const quarter = parseInt(formData.get("quarter") as string);
-      const playerIdStr = formData.get("playerId") as string | null;
-
-      if (positionNumber === 0) {
-        // Special case: clearing a sitting out assignment (position 0)
-        if (playerIdStr) {
-          // If playerId is provided, only remove that specific player's sitting out assignment
-          await db.delete(assignments).where(
-            and(
-              eq(assignments.gameId, gameId),
-              eq(assignments.playerId, playerId),
-              eq(assignments.positionNumber, 0),
-              eq(assignments.quarter, quarter),
-              eq(assignments.isSittingOut, true)
-            )
-          );
-        } else {
-          // Legacy: if no playerId, remove ALL sitting out assignments for this quarter
-          await db.delete(assignments).where(
-            and(
-              eq(assignments.gameId, gameId),
-              eq(assignments.positionNumber, 0),
-              eq(assignments.quarter, quarter),
-              eq(assignments.isSittingOut, true)
-            )
-          );
-        }
-      } else {
-        // Remove assignment for this field position
-        await db.delete(assignments).where(
-          and(
-            eq(assignments.gameId, gameId),
-            eq(assignments.positionNumber, positionNumber),
-            eq(assignments.quarter, quarter),
-            eq(assignments.isSittingOut, false)
-          )
-        );
-      }
-
+      // With position 0, a playerId takes only that player off the bench (legacy: everyone)
+      await clearPosition(gameId, positionNumber, quarter, formData.get("playerId") ? playerId : null);
       return data({ success: true, action: "clearPosition" });
     } catch (error) {
       console.error("Error clearing position:", error);
@@ -382,41 +308,12 @@ export async function action({ request, params }: Route.ActionArgs) {
     try {
       const quarter = parseInt(formData.get("quarter") as string);
       const formationIndex = parseInt(formData.get("formationIndex") as string);
-      
-      // Get current game to read existing quarter formations
-      const [currentGame] = await db
-        .select()
-        .from(games)
-        .where(eq(games.id, gameId))
-        .limit(1);
-      
-      if (!currentGame) {
+      if (!(await saveFormation(gameId, quarter, formationIndex))) {
         return data(
           { success: false, error: "Game not found" },
           { status: 404 }
         );
       }
-      
-      // Parse existing quarter formations or create new object
-      const existingFormations = parseGameNotes(currentGame.notes);
-      const quarterFormations = existingFormations.quarterFormations || {};
-      
-      // Update the formation for this quarter
-      quarterFormations[quarter] = formationIndex;
-      
-      // Save back to the notes field (temporary solution)
-      const updatedNotes = serializeGameNotes({
-        ...existingFormations,
-        quarterFormations
-      });
-      
-      await db.update(games)
-        .set({ 
-          notes: updatedNotes,
-          updatedAt: sql`CURRENT_TIMESTAMP`
-        })
-        .where(eq(games.id, gameId));
-      
       return data({ success: true, action: "saveFormation" });
     } catch (error) {
       console.error("Error saving formation:", error);
@@ -429,41 +326,10 @@ export async function action({ request, params }: Route.ActionArgs) {
   
   if (action === "markAbsentInjured") {
     try {
-      const quartersParam = formData.get("quarters") as string;
-      const reason = formData.get("reason") as string; // 'absent' or 'injured'
-
-      // Parse quarters - can be comma-separated for multiple quarters
-      const quarters = quartersParam.split(',').map(q => parseInt(q.trim()));
-
-      // Process each quarter
-      for (const quarter of quarters) {
-        // Remove any existing assignment for this player in this quarter
-        await db.delete(assignments).where(
-          and(
-            eq(assignments.gameId, gameId),
-            eq(assignments.playerId, playerId),
-            eq(assignments.quarter, quarter)
-          )
-        );
-
-        // Remove any existing absent/injured record for this player and quarter
-        await db.delete(sitOuts).where(
-          and(
-            eq(sitOuts.gameId, gameId),
-            eq(sitOuts.playerId, playerId),
-            eq(sitOuts.quarter, quarter)
-          )
-        );
-
-        // Insert new absent/injured record
-        await db.insert(sitOuts).values({
-          gameId,
-          playerId,
-          quarter,
-          reason,
-        });
-      }
-
+      // Quarters are comma-separated; reason is 'absent' or 'injured'
+      const quarters = (formData.get("quarters") as string).split(',').map(q => parseInt(q.trim()));
+      const reason = formData.get("reason") === "injured" ? "injured" : "absent";
+      await markOut(gameId, playerId, quarters, reason);
       return data({ success: true, action: "markAbsentInjured" });
     } catch (error) {
       console.error("Error marking player absent/injured:", error);
@@ -476,17 +342,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   
   if (action === "clearAbsentInjured") {
     try {
-      const quarter = parseInt(formData.get("quarter") as string);
-      
-      // Remove absent/injured record
-      await db.delete(sitOuts).where(
-        and(
-          eq(sitOuts.gameId, gameId),
-          eq(sitOuts.playerId, playerId),
-          eq(sitOuts.quarter, quarter)
-        )
-      );
-      
+      await clearOut(gameId, playerId, parseInt(formData.get("quarter") as string));
       return data({ success: true, action: "clearAbsentInjured" });
     } catch (error) {
       console.error("Error clearing absent/injured status:", error);
@@ -499,28 +355,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   
   if (action === "createShare") {
     try {
-      // Generate a unique share ID
-      const shareId = Math.random().toString(36).substring(2) + Date.now().toString(36);
-
-      // Set expiry to 24 hours from now
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-
-      // Delete any existing share links for this game
-      await db.delete(shareLinks).where(eq(shareLinks.gameId, gameId));
-
-      // Create new share link
-      await db.insert(shareLinks).values({
-        gameId,
-        teamId,
-        shareId,
-        expiresAt,
-        createdBy: user.id,
-      });
-
-      // Generate the full share URL
-      const origin = new URL(request.url).origin;
-      const shareUrl = `${origin}/public/game/${shareId}`;
-
+      const { shareUrl, shareId } = await createShareLink(gameId, teamId, user.id, new URL(request.url).origin);
       return data({
         success: true,
         shareUrl,
@@ -562,9 +397,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   if (action === "clearLineup") {
     try {
-      // Delete all assignments for this game (both field and sitting out)
-      await db.delete(assignments).where(eq(assignments.gameId, gameId));
-
+      await clearLineup(gameId);
       return data({ success: true, action: "clearLineup" });
     } catch (error) {
       console.error("Error clearing lineup:", error);

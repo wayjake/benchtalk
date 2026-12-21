@@ -11,15 +11,13 @@ import { getTournaments } from "~/utils/tournaments.server";
 import { formatGameDate, formatGameTime } from "~/utils/dates";
 import { teamPath } from "~/utils/team-path";
 import { arrivalCalendarEvent } from "~/utils/arrival";
+import { GAME_MINUTES, PRACTICE_MINUTES } from "~/utils/event-end";
 
 // A person's subscribed calendar: one private link covering every team they
 // coach and every team they have kids on. Teams are worked out on each fetch,
 // so someone taken off a team stops getting its events without a new link.
 // Events come only from getEvents, which leaves out coach-only game notes.
 
-// Games have no end time. Roughly an AYSO game plus halftime at each format.
-const GAME_MINUTES: Record<string, number> = { "7v7": 60, "9v9": 75, "11v11": 90 };
-const PRACTICE_MINUTES = 60;
 // How far back the feed goes, so last weekend's game is still there
 const PAST_DAYS = 60;
 

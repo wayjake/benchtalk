@@ -86,6 +86,7 @@ export default [
   route("api/v1/teams/:teamId/games", "routes/api.v1.teams.games.ts"),
   route("api/v1/teams/:teamId/games/new", "routes/api.v1.teams.games.new.ts"),
   route("api/v1/teams/:teamId/games/:gameId", "routes/api.v1.teams.games.game.ts"),
+  route("api/v1/teams/:teamId/games/:gameId/lineup", "routes/api.v1.teams.games.lineup.ts"),
   route("api/v1/teams/:teamId/practices", "routes/api.v1.teams.practices.ts"),
   route("api/v1/teams/:teamId/practices/new", "routes/api.v1.teams.practices.new.ts"),
   route("api/v1/teams/:teamId/practices/:practiceId", "routes/api.v1.teams.practices.practice.ts"),

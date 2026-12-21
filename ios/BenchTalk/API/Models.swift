@@ -97,6 +97,8 @@ nonisolated enum FeatureID: String, Sendable {
     case scheduleOverview = "schedule.overview"
     case accountTeams = "account.teams"
     case scheduleEvent = "schedule.event"
+    case lineupsPlanner = "lineups.planner"
+    case lineupsShareLink = "lineups.share-link"
     case calendarFeed = "schedule.calendar-feed"
     case tasksFamily = "tasks.family"
     case financesFamily = "finances.family"

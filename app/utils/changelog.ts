@@ -12,6 +12,23 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    date: "2026-12-20",
+    title: "The Assistant Coach knows your last game",
+    summary: "Ask the AI Assistant Coach about your previous game's lineup, or to start from it, and it can read it.",
+    changes: [
+      { kind: "fixed", text: "Coaches: the AI Assistant Coach in the lineup planner reads your earlier games' lineups, newest first, and knows which one was your last game. An earlier game the same day counts, so at a tournament it sees this morning's game. Cancelled games and games with no lineup are skipped." },
+    ],
+  },
+  {
+    date: "2026-12-19",
+    title: "Next game moves on once it's over",
+    summary: "A game earlier today no longer stays as your next game until midnight, and the team's Home shows when to arrive.",
+    changes: [
+      { kind: "fixed", text: "Coaches: the team's Home moves on to the following game once today's game is over, instead of showing the morning's game all day. Coming up leaves out what's already finished today." },
+      { kind: "improved", text: "Coaches: the next game on the team's Home shows its arrival time, like the Schedule does." },
+    ],
+  },
+  {
     date: "2026-12-18",
     title: "Roster says why a player can't be removed",
     summary: "When a player can't come off the roster, the Roster now tells you why instead of doing nothing.",

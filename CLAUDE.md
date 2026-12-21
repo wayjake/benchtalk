@@ -382,7 +382,7 @@ The main pages; `app/routes.ts` is the full list (the JSON API under `/api/v1/*`
 ## Key Features & Implementation Patterns
 
 ### 1. Lineup Planner (`/app/routes/team.games.game.lineup.tsx`)
-The core feature of the app with:
+Its writes live in `utils/lineup-edit.server.ts`, shared with the apps' `/api/v1/teams/:teamId/games/:gameId/lineup` (rules for the app's JSON pure and tested in `utils/lineup-json.ts`; iOS 0.25.0, `Screens/Coach/LineupView.swift`). The core feature of the app with:
 - **Drag-and-drop player assignment**: Drag from roster to field positions
 - **Quarter-by-quarter management**: 4 quarters with independent lineups
 - **Formation selection**: Choose from templates or create custom
@@ -401,6 +401,7 @@ Component → Drag/drop UI, visual indicators, AI assistant
 ```
 
 ### 2. AI Assistant Coach (`/app/components/AIAssistantCoach.tsx` + `/app/api/ai-lineup/`)
+Only `route-openai-hybrid.ts` is live. Earlier games' lineups (same-day earlier kickoffs count, cancelled and empty games skipped) are fetched by `getPastGamesAndAssignments` and written into the prompt by `utils/ai-past-games.ts` (pure, tested), newest first with the newest as PREVIOUS GAME.
 Features:
 - Text-based lineup suggestions
 - Voice recording and transcription (OpenAI Whisper)

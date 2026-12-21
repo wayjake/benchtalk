@@ -93,6 +93,13 @@ struct StaffEventView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     EventSummaryCard(event: page.event, today: page.today)
+                    if route.type == .game, app.isOn(.lineupsPlanner) {
+                        NavigationLink(value: LineupRoute(gameId: route.id, title: page.event.title)) {
+                            Label("Plan the lineup", systemImage: "sportscourt").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.btRaised)
+                        .accessibilityIdentifier("eventLineup")
+                    }
                     if let notice {
                         Label(notice, systemImage: "checkmark.circle.fill")
                             .font(.btLabel)

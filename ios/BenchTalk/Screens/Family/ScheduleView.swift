@@ -56,7 +56,7 @@ struct ScheduleView: View {
     private func list(_ schedule: FamilySchedule, model: ScheduleModel) -> some View {
         let teams = Set(schedule.kids.map(\.teamId))
         let teamName = { (teamId: String) in teams.count > 1 ? schedule.kids.first { $0.teamId == teamId }?.teamName : nil }
-        let next = schedule.events.first { $0.type == .game && !$0.cancelled }
+        let next = schedule.nextGame
         let items = ScheduleItem.list(schedule, leaving: next?.key)
 
         return ScrollView {
