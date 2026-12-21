@@ -102,13 +102,15 @@ Same phases against the same contract, with the parity catalog showing how far i
 
 **Loop 2: built** (Android 0.3.0, 2026-12-21): To do (check off, undo your own unconfirmed check, overdue and waiting-for-the-coach marks), Finances (amount due, Pay with Venmo in the Venmo app or browser, Zelle details to copy, I sent a payment, cancel a pending one, invoices, shares and history), the Feed (photos and videos, likes, comments, report and block, delete your own; New post through the Photo Picker, so no media permission, with the 1280px and 400px copies and video posters made on the phone and each file sent straight to UploadThing, like iOS) and Your family in Settings (add a parent or guardian, resend an invite, remove one). Videos go up as they are, like the web: never re-encoded or refused.
 
+**Loop 3, first slice: built** (Android 0.4.0, 2026-12-21): the coach side, as iOS has it (Decision 5): Home · Schedule · Messages · Finances · Team, with the team's name at the top opening the team switcher and the menu switching between coaching and your family for someone on both sides (remembered, like iOS; family first until they switch). Home (next game with lineup progress and who's coming, Needs you, coming up, roster), the Schedule list (games, practices and tournaments, jobs, expenses, past games), and the event page (answer for a family, add, edit and delete jobs, put someone on or take them off, remind them or ask for volunteers, and Remind who hasn't answered, sent once and never retried). A coach notification opens Home or the event page; anything else, Messages, Finances and the Team rows open on the web until their loops. Next, in iOS's order: Messages (staff threads, groups, channels, announcements, emails to sort, reports), the schedule forms, roster and families, the lineup, Tasks, then Finances and expenses.
+
 **Decided 2026-12-21:**
+- **Minimum Android 10 (API 29)**, targeting 17 (API 37).
 - **Application id** `app.benchtalk.android`. No public Play listing uses it; it's reserved once the app is created in Play Console, and permanent after that.
 - **Google Play account:** an organization account (needs a D-U-N-S number), so no 14-day closed test with 12 testers before publishing.
 
 **Built, confirm:**
-- **Minimum Android 10 (API 29)**, targeting 17 (API 37).
-- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; navigation by hand (a tab, and a stack of screens pushed over it, in `FamilyHome`) rather than Navigation Compose.
+- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; navigation by hand (a tab, and a stack of screens pushed over it, in `FamilyHome` and `CoachHome`) rather than Navigation Compose.
 
 **What iOS taught, built in from the start:**
 - Release calls `https://www.benchtalk.app`, never the bare domain: it redirects, and a client can drop the `Authorization` header on a redirect to another host (iOS `21c8e88`). OkHttp's redirects are off.

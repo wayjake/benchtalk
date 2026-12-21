@@ -1,6 +1,11 @@
 package app.benchtalk.android
 
 import app.benchtalk.android.api.Account
+import app.benchtalk.android.api.EventReminder
+import app.benchtalk.android.api.Reminded
+import app.benchtalk.android.api.StaffEvent
+import app.benchtalk.android.api.TeamHome
+import app.benchtalk.android.api.TeamSchedule
 import app.benchtalk.android.api.FamilyFinances
 import app.benchtalk.android.api.FeedPage
 import app.benchtalk.android.api.Media
@@ -87,6 +92,12 @@ class ContractTest {
         "feed" to { json -> ApiJson.decodeFromString(FeedPage.serializer(), json) },
         "feed-post" to { json -> ApiJson.decodeFromString(PostDetail.serializer(), json) },
         "feed-uploads" to { json -> ApiJson.decodeFromString(UploadSlots.serializer(), json) },
+        // The coach side
+        "team-home" to { json -> ApiJson.decodeFromString(TeamHome.serializer(), json) },
+        "team-schedule" to { json -> ApiJson.decodeFromString(TeamSchedule.serializer(), json) },
+        "team-event" to { json -> ApiJson.decodeFromString(StaffEvent.serializer(), json) },
+        "team-event-remind" to { json -> ApiJson.decodeFromString(EventReminder.serializer(), json) },
+        "team-event-reminded" to { json -> ApiJson.decodeFromString(Reminded.serializer(), json) },
     )
 
     /**
@@ -99,11 +110,11 @@ class ContractTest {
         "channel-people", "channel-people-staff",
         "family-people", "group-people", "invite", "invite-accepted",
         "team-announcements",
-        "team-channels", "team-conversations", "team-emails-to-sort", "team-event", "team-event-remind",
-        "team-event-reminded", "team-families", "team-families-invite", "team-family", "team-family-household",
-        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-expense", "team-finances-expense-new", "team-finances-member", "team-game-form", "team-game-form-new", "team-home", "team-lineup",
+        "team-channels", "team-conversations", "team-emails-to-sort",
+        "team-families", "team-families-invite", "team-family", "team-family-household",
+        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-expense", "team-finances-expense-new", "team-finances-member", "team-game-form", "team-game-form-new", "team-lineup",
         "team-player-form", "team-player-form-new", "team-player-photo", "team-player-saved",
-        "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-schedule", "team-task",
+        "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-task",
         "team-task-message", "team-tasks", "team-tasks-remind", "team-tasks-reminded", "team-tournament",
     )
 
@@ -284,5 +295,35 @@ class ContractTest {
         assertEquals(RsvpStatus.Unknown, event.players.single().answer?.status)
         assertEquals(1, event.changes.size)
         assertNull(schedule.nextGame)
+    }
+
+    @Test fun coachHome() {
+        val home = ApiJson.decodeFromString(TeamHome.serializer(), fixture("team-home"))
+        val game = home.nextGame!!
+        assertEquals("vs Canyon Comets", game.title)
+        assertEquals("0 going · 12 haven't answered", game.rsvps!!.summary)
+        assertTrue(home.needsYou.any { it.kind == TeamHome.NeedsYou.Kind.Invite && it.targetId == null })
+        assertTrue(home.needsYou.first { it.kind == TeamHome.NeedsYou.Kind.Unread }.targetId != null)
+    }
+
+    @Test fun coachScheduleKeepsTheServersOrder() {
+        val schedule = ApiJson.decodeFromString(TeamSchedule.serializer(), fixture("team-schedule"))
+        assertTrue(schedule.upcoming.isNotEmpty())
+        val events = schedule.upcoming.filterIsInstance<TeamSchedule.Item.EventRow>().map { it.event }
+        assertTrue(events.any { it.cancelled && it.rsvps == null })
+        assertTrue(schedule.past.isNotEmpty())
+        assertTrue(schedule.webPaths?.addGame != null)
+        // An item of a kind this version doesn't know is left out, not a failure
+        val odd = """{"today":"2026-12-15","upcoming":[{"kind":"poll","poll":{}},{"kind":"event","event":{"key":"k","type":"game","id":"g","date":"2026-12-20","title":"vs X","webPath":"/w"}}],"past":[]}"""
+        assertEquals(listOf("k"), ApiJson.decodeFromString(TeamSchedule.serializer(), odd).upcoming.map { it.key })
+    }
+
+    @Test fun staffEventPage() {
+        val page = ApiJson.decodeFromString(StaffEvent.serializer(), fixture("team-event"))
+        assertTrue(page.canAnswer)
+        assertTrue(page.players.any { it.waiting })
+        assertTrue(page.players.any { it.status == RsvpStatus.Yes && it.answeredBy != null })
+        assertTrue(page.assignable.any { it.kind == "staff" })
+        assertEquals("During the game · Volunteers · 1 person · Orange slices and water. Nut-free please.", app.benchtalk.android.screens.coach.jobDetail(page.jobs.first(), page.event.type))
     }
 }

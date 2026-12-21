@@ -59,8 +59,11 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=~/Library/Android/sdk
 # UI tests sign in for real on an emulator, against a dev server with the demo team and Resend
 # blanked, as above. They grant the local network permission themselves.
 ~/Library/Android/sdk/emulator/emulator -avd BenchTalk_Test_API_37 -no-window -no-audio -no-boot-anim -no-snapshot &
-./gradlew :app:connectedDebugAndroidTest -Pbenchtalk.apiBase=http://10.0.2.2:5174
+adb reverse tcp:5174 tcp:5174
+./gradlew :app:connectedDebugAndroidTest -Pbenchtalk.apiBase=http://localhost:5174
 ```
+
+The coach test needs a game ahead: the demo seed (`scripts/demo/seed.ts`, on the worktree's own `data/dev.db`) always puts one a week out. Testing tags inside a dialog or a dropdown menu aren't resource ids to `uiautomator` (each is its own window); find those by their text there, while Compose UI tests still see the tags.
 
 CI (`.github/workflows/android.yml`) runs the unit tests and lint on every pull request that touches `android/` or the API fixtures. The UI tests run only here, on an emulator.
 
@@ -84,6 +87,8 @@ If Gradle reports "0 compatible devices" or adb commands hang, the emulator has 
 | `…/design/` | Colours (`Palette`, generated), type (`BtType`), the theme, and the shared composables: buttons, cards, fields, chips, grounds, the lockup |
 | `…/screens/` | `Root` (which screen shows), launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet, and `Web.kt` (pages that stay on the web open in a Custom Tab) |
 | `…/screens/family/` | The family side: `FamilyHome` (the tabs, the menu, the screens pushed over them, the notification ask), Schedule (`ScheduleModel`, `EventCard`), Messages (`MessagesModel`, `ThreadScreen`), `Safety.kt` (the terms check) |
+| `…/screens/coach/` | The coach side: `CoachHome` (the five tabs, the team switcher, the screens pushed over them, coach notifications), `TeamHomeScreen`, `CoachScheduleScreen`, `StaffEventScreen` and `StaffEventForms` (the job form, Remind) |
+| `…/screens/` (shared) | `AccountMenu` (both sides' menu: Settings, switching sides, legal pages, Sign out) |
 | `…/screens/settings/` | Settings, Blocked people and Delete account |
 | `…/push/` | `FirebasePush` (starts Firebase, the token, whether notifications are on) and `PushService` (turns a message into a notification) |
 | `app/src/main/res/` | Fonts, the launcher icon and brand drawables (generated), the splash theme, backup rules |
@@ -93,6 +98,7 @@ If Gradle reports "0 compatible devices" or adb commands hang, the emulator has 
 
 ## Rules for the code
 
+- **Sends happen once.** A call that messages people (Remind, and announcements to come) goes through `send(..., once = true)`, a client that never retries on a dropped connection, so a flaky network can't send it twice.
 - **Contract.** Follow `docs/api/v1/README.md`. Decode leniently (`ApiJson`): unknown fields are ignored, an unknown enum value becomes `Unknown`, a list drops the items it can't read (`LossyListSerializer`), and a feature is on only when `/config` says `true`. Branch on an error's `code`, and show its `message` as is.
 - **Contract tests.** `ContractTest` decodes every fixture it models; the rest are in `notModelledYet`, which may only shrink. When a screen starts using an endpoint, model its fixture and take it off the list.
 - **Failures.** Calls go through `AppModel.call`, so `unauthorized` signs out and `upgrade_required` shows the update screen from any call. `invalid_credentials` is also a 401 and must not sign out. A failure to connect never signs anyone out, and a failed `/me` right after sign-in keeps the new token.
@@ -101,15 +107,14 @@ If Gradle reports "0 compatible devices" or adb commands hang, the emulator has 
 - **Colours.** Colour names come from `docs/design-system/tokens.json` through `Palette`, chosen by `docs/design-system/color-guide.md`. Never a hex in Kotlin. After changing tokens or `brand/`, run `node android/scripts/assets.ts` from the repo root.
 - **Type.** Use `BtType`: Barlow Semi Condensed for display, Geist for the rest, in `sp`, so they follow the phone's font size.
 - **Tests find things by tag.** Interactive composables get a `testTag`, which doubles as the resource id (`testTagsAsResourceId`), so UI tests and `uiautomator` reach the same names.
-- **Navigation.** By hand, not Navigation Compose: `FamilyHome` keeps the selected tab and a stack of screens pushed over the tabs (each with its own model, so Back returns to it as it was), and each tab's list state lives there too so switching tabs keeps the scroll. A notification's `url` goes through `PushRoute.parse`, which opens only `/family/...` paths with UUID ids; anything else opens on the web.
-- **Versions.** `versionName` and `versionCode` in `app/build.gradle.kts` make the client header, `android/0.2.0 (2)`. The server's `minSupported` for `android` (`CLIENT_POLICIES` in `app/utils/api-client.ts`) is compared against `versionName`.
+- **Navigation.** By hand, not Navigation Compose: `FamilyHome` keeps the selected tab and a stack of screens pushed over the tabs (each with its own model, so Back returns to it as it was), and each tab's list state lives there too so switching tabs keeps the scroll. `CoachHome` does the same for the coach side, keeping its state per team (`AppModel.keep("coach-<team id>")`), so switching teams never shows another team's screens. A notification's `url` goes through `PushRoute.parse`, which opens `/family/...` paths with UUID ids on the family side and `/dashboard/team/<code>/...` on the coach side (Home, or the event page for `rsvps/<type>/<id>`), switching side or team when it has to; anything else opens on the web.
+- **Versions.** `versionName` and `versionCode` in `app/build.gradle.kts` make the client header, `android/0.4.0 (4)`. The server's `minSupported` for `android` (`CLIENT_POLICIES` in `app/utils/api-client.ts`) is compared against `versionName`.
 - **Dependencies.** Versions live in `gradle/libs.versions.toml`. AGP 9 builds Kotlin itself, so there's no `kotlin-android` plugin.
 
 ## Not decided yet
 
-Placeholders until they're decided (`docs/native-app.md`, Android):
+Placeholders until they're decided (`docs/native-app.md`, Android). Decided 2026-12-21: minimum Android 10 (API 29); Compose and the Keystore work from 24, but 29 still reaches nearly every phone families use and drops old storage and permission paths.
 
-- **Minimum Android version**: 10 (API 29). Compose and the Keystore work from 24, but 29 still reaches nearly every phone families use and drops old storage and permission paths.
 - **Signing**: none yet. Release builds are unsigned until a Play App Signing upload key is made.
 - **Application id** `app.benchtalk.android` (decided 2026-12-21) is reserved only once the app is created in Play Console.
 - **Google Play account**: an organization account (decided 2026-12-21), which needs a D-U-N-S number first.

@@ -339,6 +339,18 @@ class AppModel(
 
     fun show(side: Side) {
         settings.lastSide = side.name
+        _sideChanges.value += 1
+    }
+
+    private val _sideChanges = MutableStateFlow(0)
+
+    /** Goes up on each switch of side, so Root shows the other one. */
+    val sideChanges: StateFlow<Int> = _sideChanges.asStateFlow()
+
+    /** The coach side's team changed (the switcher, or a notification for another team). */
+    fun pickTeam(code: String) {
+        lastPick = Pick.Staff(code)
+        _sideChanges.value += 1
     }
 
     /** The team the coach side opens on: the one picked last while it's still in /me, otherwise the first. */

@@ -31,6 +31,8 @@ class ApiClient(
     /** Told about every failed call; Debug builds log them (BenchTalkApplication). */
     private val onFailure: (path: String, failure: Throwable) -> Unit = { _, _ -> },
 ) {
+    private val onceHttp: OkHttpClient by lazy { http.newBuilder().retryOnConnectionFailure(false).build() }
+
     // Phase 0: launch and sign-in
 
     suspend fun config(): AppConfig = send("config", AppConfig.serializer())
@@ -81,6 +83,8 @@ class ApiClient(
         body: JsonObject? = null,
         signedIn: Boolean = false,
         query: Map<String, String> = emptyMap(),
+        /** Sends that must never go twice (a reminder, an announcement): OkHttp doesn't retry them on a dropped connection */
+        once: Boolean = false,
     ): T = withContext(Dispatchers.IO) {
         val url = "${client.apiBase}/api/v1/$path".toHttpUrl().newBuilder()
             .apply { query.forEach { (name, value) -> addQueryParameter(name, value) } }
@@ -98,7 +102,7 @@ class ApiClient(
             .build()
 
         val (status, text) = try {
-            http.newCall(request).execute().use { it.code to it.body.string() }
+            (if (once) onceHttp else http).newCall(request).execute().use { it.code to it.body.string() }
         } catch (e: IOException) {
             onFailure(path, e)
             throw ApiFailure.Offline()
