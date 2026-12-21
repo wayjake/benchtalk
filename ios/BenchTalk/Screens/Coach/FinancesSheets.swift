@@ -101,6 +101,12 @@ nonisolated enum ShortDay {
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
 
+    /// "Sat, Dec 5", for a game
+    static func weekday(_ day: String) -> String {
+        guard let date = APIDate.day(day) else { return day }
+        return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+
     /// "2026-12-21" for a picked day, where the phone is
     static func iso(_ date: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
@@ -214,17 +220,20 @@ struct MoneySheet<Fields: View>: View {
                         Text(intro).font(.btSmall).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     }
                     fields()
-                    if let error { ErrorBanner(message: error) }
                 }
                 .padding(20)
             }
             .safeAreaInset(edge: .bottom) {
-                Button(action: submit) {
-                    BusyLabel(title: cents.map { "\(button): \(Money.format($0))" } ?? button, busy: busy)
+                // Above the button, where the keyboard can't hide why it was refused
+                VStack(spacing: 10) {
+                    if let error { ErrorBanner(message: error) }
+                    Button(action: submit) {
+                        BusyLabel(title: cents.map { "\(button): \(Money.format($0))" } ?? button, busy: busy)
+                    }
+                    .buttonStyle(.btPrimary)
+                    .disabled(cents == nil || busy)
+                    .accessibilityIdentifier(identifier)
                 }
-                .buttonStyle(.btPrimary)
-                .disabled(cents == nil || busy)
-                .accessibilityIdentifier(identifier)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .background(.bar)
@@ -235,9 +244,23 @@ struct MoneySheet<Fields: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                KeyboardDone()
             }
         }
         .presentationDetents([.large])
+    }
+}
+
+/// Done above the keyboard: the decimal pad has no return key to put it away
+struct KeyboardDone: ToolbarContent {
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            Button("Done") {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+            .accessibilityIdentifier("keyboardDone")
+        }
     }
 }
 

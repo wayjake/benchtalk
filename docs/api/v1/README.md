@@ -603,7 +603,7 @@ The web's lineup planner, quarter by quarter, with the same writes (`utils/lineu
 
 #### Finances: `/teams/:teamId/finances` and `/teams/:teamId/finances/:memberType/:memberId`
 
-The web's Finances tab and one person's money page (`finances.overview`, `finances.record-payment`), reading and writing the books through the same code (`utils/finances-staff.server.ts`); the JSON and its sentences are in `utils/finances-staff-json.ts`. Every amount is whole cents, named `...Cents`. Expenses, invoices and payment accounts open on the web for now (`webPath` plus `/items/<id>`, `/invoices`, `/accounts/<id>`).
+The web's Finances tab and one person's money page (`finances.overview`, `finances.record-payment`), reading and writing the books through the same code (`utils/finances-staff.server.ts`); the JSON and its sentences are in `utils/finances-staff-json.ts`. Every amount is whole cents, named `...Cents`. Expenses have their own routes (below, from iOS 1.1.0); invoices and payment accounts open on the web for now (`webPath` plus `/invoices`, `/accounts/<id>`).
 
 - `GET /finances` → `200 { "today", "words", "summary", "received", "claims", "families", "toInvoice", "expenses", "people", "activity", "payAccounts", "methods", "webPath" }`. Fixture: `team-finances.json`.
   - `summary` is the four totals in order, each `{ "id", "label", "cents", "hint" }`: team balance, owed to the team (with shares not invoiced yet), owed to staff, due back to families.
@@ -629,6 +629,32 @@ The web's Finances tab and one person's money page (`finances.overview`, `financ
   - `{ "action": "payment", "cents", "method", "occurredOn", "sibling": ["player:<id>"], "payerName", "memo", "receipt", "clientKey" }`: for them and the siblings listed, paying each one's balance in turn.
   - `{ "action": "payBack", "cents", "method", "occurredOn", "memo", "clientKey" }`: never more than they're owed.
   - `{ "action": "reverse", "txnId", "clientKey" }`; `{ "action": "sendReceipt", "txnId" }`.
+
+#### Expenses: `/teams/:teamId/finances/expenses` and `/teams/:teamId/finances/expenses/:itemId`
+
+New expense and one expense's page (`finances.expenses`), through the web's code (`utils/finances-expense.server.ts`); the JSON and its sentences are in `utils/finances-expense-json.ts`. Words like `family` follow the team's kind. Amounts sent are dollars as typed (`"85.50"`), field names are the web form's, and a refusal is `400 bad_request` with a message to show.
+
+- `GET /finances/expenses` → `200 { "today", "intro", "detailsLabel", "categories", "defaultCategory", "members", "games", "gamesHint", "webPath" }`: what New expense offers. Fixture: `team-finances-expense-new.json`. `members` are who can share it, `{ "key" ("player:<id>" | "staff:<id>"), "name", "detail", "guest", "ticked" }` (regular players start ticked); `games` are games from today on, `{ "id", "opponent", "gameDate" }`; `categories` are `{ "id", "label" }`.
+- `POST /finances/expenses { "name", "category", "dueDate", "details", "refundable", "refundableCents", "mode" ("split" | "fixed"), "total", "rounding" ("dollar" | "cent"), "share": [key], "weight:<key>" (2 full, 1 half), "amount:<key>" (fixed only), "gameId": [...] }` → `201 { "id", "page" }`, `page` as below. `refundableCents` empty means all of it can come back. Sending the same name twice within 30 seconds returns the first one.
+- `GET /finances/expenses/:itemId` → `200 { ... }`, `404 not_found` when it isn't the team's. Fixture: `team-finances-expense.json`.
+  - About it: `id`, `name`, `category`, `categoryLabel`, `details`, `dueDate`, `refundable`, `refundableCents`, `pricing` ("$1,100.00 split, rounded up", "Each person's own amount" or null), `settled`.
+  - `settledNote`: `{ "text", "hint", "canReopen" }` once settled, else null. `matchTotal`: `{ "title", "hint", "button" }` while the real cost of a split expense isn't its total and nothing's invoiced (send `matchTotal`), else null.
+  - `figures`: four `{ "id", "label", "cents", "sub" }`: shares (real cost once settled), collected, still owed, paid out.
+  - `people`: `{ "type", "id", "name", "detail", "half", "shareCents" (null for an expense from before shares), "invoicedCents", "nextInvoiceCents" (up or down on their next invoice), "coveredCents", "refundedCents", "paidCents", "leftCents" }`. Each opens `/finances/:type/:id`.
+  - `history`: newest first, `{ "txnId", "text", "memo", "occurredOn", "by", "amountCents", "reversed", "canUndo" }`.
+  - `settle` (split, not settled; else null): `{ "ready": false, "message" }`, or `{ "ready": true, "cost", "rows": [{ "key", "name", "finalCents", "change", "back" }], "outcome", "confirmPaidOut" }`. When `confirmPaidOut` is a sentence, show it as a box to tick and send `confirmPaidOut: true` with `settle`.
+  - `shares` (not settled; else null): `{ "mode", "totalCents", "rounding", "unitCents", "hint", "note", "options": [{ "key", "name", "detail", "guest", "ticked", "half", "fixedCents" }], "cantGo": { "games", "keys" } | null }`. A split's share is `unitCents` (fixed since the first invoice) or the total times 2 over the weights picked, rounded the expense's way, then times the weight over 2 (`shareTargets` in `ledger.ts`). Match RSVPs unticks the regular players in `cantGo.keys` and ticks the rest; Everyone leaves guests as they are.
+  - `payOut`: `{ "hint", "suggestedCents", "paidFrom": [{ "id" ("cash" | "staff:<id>"), "label" }] }`. `contribute` (split only): `{ "hint", "suggestedCents", "from": [{ "id", "label", "newMoney" }] }`; `payerName` and `method` are for new money. `refundReceived` (refundable): `{ "hint" }`. `refundFamilies` (refundable, not settled): `{ "title", "memoLabel", "options": [{ "key", "name", "invoicedCents" }] }`.
+  - `files`: receipts kept with it, `{ "id", "name", "url", "isImage" }` (uploading stays on the web). `games`: every game, `{ "id", "opponent", "gameDate", "linked" }`.
+  - `edit`: `{ "detailsLabel", "totalEditable", "totalCents", "roundUp", "totalLocked" }`. `categories` and `methods` are `{ "id", "label" }`.
+- `POST /finances/expenses/:itemId { "action", ... }` → `200 { "page" }`:
+  - `edit { name, category, dueDate, details, refundable, refundableCents, total, rounding }` (`total` and `rounding` only while `edit.totalEditable`)
+  - `shares { share: [key], "weight:<key>", "amount:<key>" }`; `games { gameId: [...] }`
+  - `settle { confirmPaidOut }`, `reopen`, `matchTotal`
+  - `expense { cents, feeCents, paidBy, method, occurredOn, memo, clientKey }` (Pay out); `vendorRefund { cents, method, occurredOn, memo, clientKey }` (Refund received)
+  - `contribute { cents, from, payerName, method, occurredOn, memo, clientKey }` (Cover part of the cost)
+  - `credit { member: [key], mode ("split": this total in proportion to each share | "each"), cents, memo, clientKey }` (Refund families)
+  - `reverse { txnId, clientKey }` (Undo, where `canUndo`); `deleteFile { fileId }`
 
 ## Tokens
 
