@@ -17,6 +17,7 @@ const APP = join(import.meta.dirname, "..");
 /** The feature ids a route serves, or why it isn't a feature (plumbing, a layout, marketing) */
 const ROUTES: Record<string, string[] | string> = {
   // Public and marketing
+  "routes/marketing.tsx": "marketing layout: nav and footer",
   "routes/home.tsx": "marketing home page",
   "routes/well-known.ts": "plumbing: .well-known files (the iPhone app's Universal Links file serves auth.join-invite)",
   "routes/changelog.tsx": "marketing: what's new",

@@ -1,7 +1,8 @@
 import { type RouteConfig, index, route, layout } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
+  // The marketing site: floating nav and footer around each page
+  layout("routes/marketing.tsx", [index("routes/home.tsx")]),
   // Handle .well-known requests (Chrome DevTools, etc.)
   route(".well-known/*", "routes/well-known.ts"),
   // API routes

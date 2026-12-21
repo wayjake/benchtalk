@@ -1,6 +1,6 @@
 // BenchTalk logomark: a bench whose backrest is a speech bubble. Same path as public/favicon.svg
 // and the brand guide's Logos files.
-const MARK_PATH =
+export const MARK_PATH =
   "M16 7L48 7Q56 7 56 15L56 24Q56 32 48 32Q44 36 38 39L55 39Q59 39 59 43Q59 47 55 47L52 47L52 54Q52 58 48 58Q44 58 44 54L44 47L20 47L20 54Q20 58 16 58Q12 58 12 54L12 47L9 47Q5 47 5 43Q5 39 9 39L10 39L14 32Q8 30 8 24L8 15Q8 7 16 7ZM22 32L18 39L31 39Q35 36 35 32Z";
 
 // The logo tile: white bench on primary, the same geometry as benchtalk-mark.svg and the app icon

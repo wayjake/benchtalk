@@ -56,6 +56,8 @@ const ALLOWED: Record<string, number> = {
 test("shared components don't add new hard-coded family wording", () => {
   const over = sourceFiles(join(APP, "components")).flatMap((path) => {
     const name = relative(APP, path);
+    // The marketing site speaks about BenchTalk, not one team, so "families" there is copy
+    if (name.startsWith("components/marketing/")) return [];
     // A team word looked up by name (`w.family`, `words.Families`) is the fix, not the problem
     const source = readFileSync(path, "utf8").replace(/\.(?:family|families|Family|Families)\b/g, "");
     const count = (source.match(/famil/gi) ?? []).length;
