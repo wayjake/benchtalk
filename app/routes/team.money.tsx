@@ -1,50 +1,24 @@
-import { teamWords, type TeamWords } from "~/utils/team-words";
 import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.money";
 import { Link, data, useFetcher } from "react-router";
-import { and, eq } from "drizzle-orm";
-import { db, ledgerClaims } from "~/db";
+import { and } from "drizzle-orm";
 import { getUser } from "~/utils/auth.server";
 import { requireTeamAccess } from "~/utils/team-access.server";
-import {
-  LedgerError,
-  activityNames,
-  describeBook,
-  fundBalances,
-  getItems,
-  getMembers,
-  loadBook,
-  memberKey,
-  parsePlayerIds,
-  pendingClaims,
-  recordPayment,
-  reverseTxn,
-  summarizeItems,
-} from "~/utils/ledger.server";
-import { FormError, newFormKey, readCents, readClientKey, readDate, readId, readMethod, runLedgerAction } from "~/utils/ledger-forms.server";
+import { newFormKey, runLedgerAction } from "~/utils/ledger-forms.server";
 import { CATEGORY_LABELS, METHOD_LABELS, type PaymentMethod } from "~/utils/ledger";
-import { formatCents, sumCents } from "~/utils/money";
+import { formatCents } from "~/utils/money";
 import { todayISO } from "~/utils/dates";
 import { Amount, Balance, RefundableBadge, DateField, LedgerForm, MethodField, MoneyField, ReceiptButton, ReceiptCheckbox, UndoButton } from "~/components/money";
 import { Badge, Card, CardHeader, EmptyState, Page, PageHeader, buttonClass, cx, inputClass, labelClass, hintClass } from "~/components/ui";
 import { Bank, CaretRight, CurrencyDollar, HandCoins, Invoice, Plus, Receipt } from "@phosphor-icons/react";
 import { useState } from "react";
-import { invoicePreview, pendingShareChanges, shareTotals } from "~/utils/billing.server";
 import { teamIdFromCode } from "~/utils/team-access.server";
 import { teamPath } from "~/utils/team-path";
-import { teamFamilies } from "~/utils/billing.server";
-import {
-  addPayAccount,
-  dismissReceivedPayment,
-  payAccountsLastEmail,
-  pendingClaimIdsCoveredByEmails,
-  pendingReceivedPayments,
-  recordReceivedPayment,
-  teamPayAccounts,
-} from "~/utils/payment-accounts.server";
-import { PAY_PROVIDERS, PROVIDER_LABELS, accountLabel, isPayProvider, type PayProvider } from "~/utils/payment-accounts";
-import { familyEmails, familyMembersFromKey } from "~/utils/billing.server";
-import { afterPayment, appOrigin, receiptMessage, receiptsByTxn, sendReceiptNow } from "~/utils/receipts.server";
+import { PAY_PROVIDERS, PROVIDER_LABELS, accountLabel, type PayProvider } from "~/utils/payment-accounts";
+import { appOrigin } from "~/utils/receipts.server";
+
+import { matchHint, receiptNote, unmatchedHint, unverifiedWarning } from "~/utils/finances-staff-json";
+import { OVERVIEW_ACTIONS, financesOverview, financesOverviewAction } from "~/utils/finances-staff.server";
 
 export function meta() {
   return [{ title: "Finances - BenchTalk" }];
@@ -53,95 +27,7 @@ export function meta() {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
-  const [book, items, allClaims, receivedRows, families, accounts] = await Promise.all([
-    loadBook(team.id),
-    getItems(team.id),
-    pendingClaims(team.id),
-    pendingReceivedPayments(team.id),
-    teamFamilies(db, team.id),
-    teamPayAccounts(team.id),
-  ]);
-  // A family's "I sent a payment" that a Venmo or Zelle email shows arrived:
-  // recording that payment confirms it, so it isn't listed twice
-  const covered = await pendingClaimIdsCoveredByEmails(team.id, receivedRows);
-  const lastEmail = await payAccountsLastEmail(accounts);
-  const claims = allClaims.filter((c) => !covered.includes(c.id));
-  const familyName = new Map(families.map((f) => [f.key, f.name]));
-  const members = await getMembers(team.id, book);
-  const held = fundBalances(book);
-  const names = await activityNames(team.id, book, members, items);
-  const activity = describeBook(book, names).reverse().slice(0, 30);
-  // Family payments in the list can have their receipt sent (again)
-  const familyPayments = new Set(book.filter((t) => t.kind === "payment" && t.lines.some((l) => l.account.type === "player")).map((t) => t.id));
-  const receipts = await receiptsByTxn(team.id, activity.filter((a) => familyPayments.has(a.id)).map((a) => a.id));
-  const playerName = new Map(members.filter((m) => m.member.type === "player").map((m) => [m.member.id, m.name]));
-
-  // Shares not invoiced yet still count as owed, marked as such
-  const pending = await pendingShareChanges(db, team.id);
-  const pendingByItem = new Map(pending.map((p) => [p.item.id, sumCents(p.changes.map((c) => c.cents))]));
-  const pendingByMember = new Map<string, number>();
-  for (const p of pending) for (const c of p.changes) pendingByMember.set(memberKey(c.member), (pendingByMember.get(memberKey(c.member)) ?? 0) + c.cents);
-  const players = members.filter((m) => m.member.type === "player");
-  const staff = members.filter((m) => m.member.type === "staff");
-  return data({
-    teamId: team.id,
-    teamCode: team.code,
-    payAccounts: accounts.map((a) => ({ id: a.id, provider: a.provider, handle: a.handle, name: a.name, lastEmailAt: lastEmail[a.id] ?? null })),
-    formKey: newFormKey(),
-    today: todayISO(),
-    cash: held.cash,
-    totals: {
-      owedToTeam: sumCents(members.map((m) => m.statement.owed)),
-      notInvoiced: sumCents([...pendingByMember.values()].filter((c) => c > 0)),
-      dueBackToFamilies: sumCents(players.map((m) => m.statement.dueBack)),
-      owedToStaff: sumCents(staff.map((m) => m.statement.dueBack)),
-    },
-    items: await shareTotals(team.id).then((totals) =>
-      summarizeItems(book, items, members).map((s) => ({
-        ...s,
-        total: s.item.shareMode === "split" ? s.item.totalCents ?? 0 : totals.get(s.item.id) ?? s.charged,
-        notInvoiced: pendingByItem.get(s.item.id) ?? 0,
-      }))
-    ),
-    people: members
-      .filter((m) => m.onTeam || m.statement.balance !== 0)
-      .map((m) => ({
-        key: memberKey(m.member),
-        type: m.member.type,
-        id: m.member.id,
-        name: m.name,
-        detail: m.detail,
-        balance: m.statement.balance,
-        notInvoiced: pendingByMember.get(memberKey(m.member)) ?? 0,
-      })),
-    claims: await Promise.all(
-      claims.map(async (c) => ({ ...c, forNames: c.playerIds.map((id) => playerName.get(id) ?? "a player"), hasEmail: (await familyEmails(team.id, c.playerIds)).length > 0 }))
-    ),
-    receivedPayments: receivedRows.map((v) => ({
-      id: v.id,
-      provider: v.provider,
-      payerName: v.payerName,
-      cents: v.cents,
-      note: v.note,
-      paidOn: v.paidOn,
-      sentTo: v.sentTo,
-      verified: v.verified,
-      familyKey: v.familyKey && familyName.has(v.familyKey) ? v.familyKey : null,
-      matchedBy: v.matchedBy,
-      coversClaim: allClaims.some((c) => covered.includes(c.id) && v.familyKey && familyMembersFromKey(v.familyKey).some((m) => c.playerIds.includes(m.id)) && c.cents === v.cents),
-      alreadyRecorded: alreadyRecordedOn(book, v),
-    })),
-    // Whether a receipt can go out: only to a family with a parent email
-    families: await Promise.all(
-      families.map(async (f) => {
-        const staff = f.key.startsWith("staff:");
-        const kids = f.members.filter((m) => m.type === "player").map((m) => m.id);
-        return { key: f.key, name: f.name, staff, hasEmail: !staff && (await familyEmails(team.id, kids)).length > 0 };
-      })
-    ),
-    toInvoice: await invoicePreview(team.id).then((p) => ({ families: p.drafts.length, totalCents: p.totalCents })),
-    activity: activity.map((a) => ({ ...a, receipt: familyPayments.has(a.id) && !a.reversed ? receipts[a.id] ?? { lastAt: null, count: 0 } : null })),
-  });
+  return data({ teamId: team.id, teamCode: team.code, formKey: newFormKey(), today: todayISO(), ...(await financesOverview(team)) });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -149,97 +35,8 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { team } = await requireTeamAccess((await teamIdFromCode(params.teamCode)), user.id);
   const formData = await request.formData();
   const intent = formData.get("_action");
-
-  if (intent === "addAccount") {
-    return runLedgerAction(async () => {
-      const provider = formData.get("provider");
-      if (!isPayProvider(provider)) throw new FormError("Pick Venmo or Zelle");
-      await addPayAccount(team.id, provider, String(formData.get("handle") ?? ""), String(formData.get("name") ?? ""), user.id);
-    });
-  }
-
-  if (intent === "confirmClaim") {
-    return runLedgerAction(async () => {
-      const claimId = readId(formData, "claimId");
-      const [claim] = await db.select().from(ledgerClaims).where(and(eq(ledgerClaims.id, claimId), eq(ledgerClaims.teamId, team.id))).limit(1);
-      if (!claim || claim.status !== "pending") throw new LedgerError("Someone already handled that payment");
-      const playerIds = parsePlayerIds(claim.playerIds);
-      const method = readMethod(formData);
-      const posted = await recordPayment({
-        teamId: team.id,
-        members: playerIds.map((id) => ({ type: "player" as const, id })),
-        cents: readCents(formData, "cents", "what arrived"),
-        method,
-        occurredOn: readDate(formData),
-        payerUserId: claim.userId,
-        createdBy: user.id,
-        clientKey: readClientKey(formData),
-        claimId: claim.id,
-        memo: claim.note,
-      });
-      const receipt = await afterPayment({
-        teamId: team.id,
-        ...posted,
-        by: user,
-        receipt: formData.get("receipt") === "1",
-        origin: appOrigin(request),
-        how: `${method === "other" ? "a payment" : `a ${METHOD_LABELS[method].toLowerCase()} payment`} the ${teamWords(team.kind).family} said they sent`,
-      });
-      return receiptMessage(receipt);
-    });
-  }
-
-  if (intent === "recordReceived") {
-    // A payment from a forwarded Venmo or Zelle email always emails the family a receipt
-    return runLedgerAction(async () => {
-      const { provider, ...posted } = await recordReceivedPayment(team.id, readId(formData, "paymentId"), String(formData.get("familyKey") ?? ""), user.id);
-      return receiptMessage(await afterPayment({ teamId: team.id, ...posted, by: user, receipt: true, origin: appOrigin(request), how: `a ${PROVIDER_LABELS[provider]} payment` }));
-    });
-  }
-
-  if (intent === "sendReceipt") {
-    return runLedgerAction(() => sendReceiptNow(team.id, readId(formData, "txnId"), user.id, appOrigin(request)));
-  }
-
-  if (intent === "dismissReceived") {
-    return runLedgerAction(() => dismissReceivedPayment(team.id, readId(formData, "paymentId"), user.id));
-  }
-
-  if (intent === "dismissClaim") {
-    return runLedgerAction(async () => {
-      const claimId = readId(formData, "claimId");
-      await db
-        .update(ledgerClaims)
-        .set({ status: "dismissed", resolvedBy: user.id, resolvedAt: new Date().toISOString() })
-        .where(and(eq(ledgerClaims.id, claimId), eq(ledgerClaims.teamId, team.id), eq(ledgerClaims.status, "pending")));
-    });
-  }
-
-  if (intent === "reverse") {
-    return runLedgerAction(() => reverseTxn(team.id, readId(formData, "txnId"), user.id, readClientKey(formData)));
-  }
-
-  return data({ ok: false as const, error: "Unknown action" }, { status: 400 });
-}
-
-// A payment someone recorded by hand that looks like this Venmo or Zelle one: same
-// amount, same family, within a few days. Shown as a warning, never decided for them.
-function alreadyRecordedOn(book: Awaited<ReturnType<typeof loadBook>>, v: { familyKey: string | null; cents: number; paidOn: string | null }) {
-  if (!v.familyKey) return null;
-  const ids = new Set(familyMembersFromKey(v.familyKey).map((m) => m.id));
-  const day = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
-  const paid = v.paidOn ?? todayISO();
-  const hit = book.find(
-    (t) =>
-      t.kind === "payment" &&
-      !t.reversed &&
-      !t.clientKey.startsWith("venmo:") &&
-      !t.clientKey.startsWith("zelle:") &&
-      Math.abs(day(t.occurredOn) - day(paid)) <= 3 * 86400000 &&
-      t.lines.some((l) => l.account.type === "cash" && l.cents === v.cents) &&
-      t.lines.some((l) => (l.account.type === "player" || l.account.type === "staff") && l.account.id && ids.has(l.account.id))
-  );
-  return hit ? hit.occurredOn : null;
+  if (!(OVERVIEW_ACTIONS as readonly unknown[]).includes(intent)) return data({ ok: false as const, error: "Unknown action" }, { status: 400 });
+  return runLedgerAction(() => financesOverviewAction(team, user, intent, formData, appOrigin(request)));
 }
 
 export default function Money({ loaderData }: Route.ComponentProps) {
@@ -515,19 +312,7 @@ function ReceivedPaymentCard({
   const [familyKey, setFamilyKey] = useState(payment.familyKey ?? "");
   const matched = families.find((f) => f.key === payment.familyKey);
   const label = PROVIDER_LABELS[payment.provider];
-  const noteWord = payment.provider === "zelle" ? "memo" : "note";
-  const how =
-    payment.matchedBy === "invoice"
-      ? `Matched by the invoice number in the ${noteWord}.`
-      : payment.matchedBy === "ref"
-        ? `Matched by the ref code in the ${noteWord}.`
-        : payment.matchedBy === "payer"
-          ? `${payment.payerName} paid for them last time.`
-          : payment.matchedBy === "name"
-            ? w.kind === "adult"
-              ? `This player is named ${payment.payerName}. Check it's them.`
-              : `A parent in this family is named ${payment.payerName}. Check it's them.`
-            : null;
+  const how = matchHint(payment, w);
   return (
     <li>
       <Card className="p-4">
@@ -538,9 +323,7 @@ function ReceivedPaymentCard({
         {payment.note && <p className="mt-1 text-sm text-muted">“{payment.note}”</p>}
         {!payment.verified && (
           <p className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-ink">
-            {payment.provider === "zelle"
-              ? "We couldn't confirm this email really came from your bank. Check that the money is in your account before you record it."
-              : "We couldn't confirm this email really came from Venmo. Check that it's in your Venmo app before you record it."}
+            {unverifiedWarning(payment.provider)}
           </p>
         )}
         {payment.alreadyRecorded && (
@@ -577,9 +360,9 @@ function ReceivedPaymentCard({
               </optgroup>
             </select>
             <p className={hintClass}>
-              {matched && familyKey === matched.key && how ? how : matched ? "You picked someone else: it's recorded for them." : `Nothing in the ${noteWord} said who it's from, so pick the ${w.family}.`}
+              {matched && familyKey === matched.key && how ? how : matched ? "You picked someone else: it's recorded for them." : unmatchedHint(payment.provider, w)}
               {payment.coversClaim ? " This also confirms the payment they told you about." : ""}
-              {receiptNote(families.find((f) => f.key === familyKey), w)}
+              {receiptNote(families.find((f) => f.key === familyKey), w) ? ` ${receiptNote(families.find((f) => f.key === familyKey), w)}` : ""}
             </p>
           </div>
         </LedgerForm>
@@ -595,10 +378,6 @@ function ReceivedPaymentCard({
   );
 }
 
-function receiptNote(family: { staff: boolean; hasEmail: boolean } | undefined, w: TeamWords) {
-  if (!family || family.staff) return "";
-  return family.hasEmail ? ` The ${w.family} gets a receipt by email.` : ` There's no ${w.parentEmail} on file, so no receipt goes out.`;
-}
 
 function shortDate(iso: string) {
   return new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });

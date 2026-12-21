@@ -1,0 +1,261 @@
+{
+  "today": "2026-12-21",
+  "words": {
+    "family": "family",
+    "families": "families",
+    "Families": "Families",
+    "adult": false
+  },
+  "summary": [
+    {
+      "id": "balance",
+      "label": "Team balance",
+      "cents": 54000,
+      "hint": "Collected, less what's been paid out"
+    },
+    {
+      "id": "owed",
+      "label": "Owed to the team",
+      "cents": 169200,
+      "hint": "$240.00 not invoiced yet"
+    },
+    {
+      "id": "staff",
+      "label": "Owed to staff",
+      "cents": 0,
+      "hint": "Money staff fronted, to pay back"
+    },
+    {
+      "id": "dueBack",
+      "label": "Due back to families",
+      "cents": 0,
+      "hint": "Refunds and credit to pay back"
+    }
+  ],
+  "received": [
+    {
+      "id": "01a299ca-1201-701e-bc13-aa0f1b193828",
+      "provider": "venmo",
+      "providerLabel": "Venmo",
+      "payerName": "Carlos Rivera",
+      "amountCents": 9200,
+      "note": "Rockets cup + refs BT-",
+      "paidOn": "2026-12-03",
+      "warnings": [],
+      "familyKey": "players:01a299ca-114f-706c-b184-4f9c1e041886",
+      "matchHint": "A parent in this family is named Carlos Rivera. Check it's them.",
+      "unmatchedHint": "Nothing in the note said who it's from, so pick the family.",
+      "alsoConfirms": null
+    }
+  ],
+  "claims": [
+    {
+      "id": "01a299ca-1200-7038-aa75-e72eb265955e",
+      "from": "Jordan Kim",
+      "forNames": [
+        "Mia Kim"
+      ],
+      "amountCents": 6000,
+      "method": "venmo",
+      "methodLabel": "Venmo",
+      "note": "Ref fees for Mia",
+      "createdAt": "2026-12-02 21:00:00",
+      "receiptNote": null
+    }
+  ],
+  "families": [
+    {
+      "key": "players:01a299ca-1149-707a-a309-c29f702838fd",
+      "name": "Mia Kim",
+      "staff": false,
+      "receiptNote": "The family gets a receipt by email."
+    },
+    {
+      "key": "players:01a299ca-114b-704f-8b06-1df5e2e55dbe,01a299ca-1157-7075-bc4f-7aad4815dc67",
+      "name": "Ava & Ruby Lopez",
+      "staff": false,
+      "receiptNote": "The family gets a receipt by email."
+    },
+    {
+      "key": "players:01a299ca-114c-7036-8366-0d53047f5e15",
+      "name": "Sofia Patel",
+      "staff": false,
+      "receiptNote": "The family gets a receipt by email."
+    },
+    {
+      "key": "players:01a299ca-114f-706c-b184-4f9c1e041886",
+      "name": "Zoe Rivera",
+      "staff": false,
+      "receiptNote": "The family gets a receipt by email."
+    },
+    {
+      "key": "staff:01a299ca-1145-7044-937f-a8804722fc51",
+      "name": "Sam Ortega",
+      "staff": true,
+      "receiptNote": null
+    }
+  ],
+  "toInvoice": {
+    "families": 11,
+    "totalCents": 24000
+  },
+  "expenses": [
+    {
+      "id": "01a299ca-11ea-7012-ba2c-15479228c06b",
+      "name": "Team hoodies",
+      "category": "Uniforms & gear",
+      "dueDate": null,
+      "refundable": false,
+      "settled": false,
+      "totalCents": 16800,
+      "collectedCents": 0,
+      "stillOwedCents": 16800,
+      "paidOutCents": 0,
+      "notInvoicedCents": 0
+    },
+    {
+      "id": "01a299ca-11c2-7010-add2-46c10bb2538f",
+      "name": "Fall referee fees",
+      "category": "Ref fees",
+      "dueDate": "2026-11-30",
+      "refundable": false,
+      "settled": false,
+      "totalCents": 72000,
+      "collectedCents": 48000,
+      "stillOwedCents": 24000,
+      "paidOutCents": 0,
+      "notInvoicedCents": 0
+    }
+  ],
+  "people": [
+    {
+      "type": "player",
+      "id": "01a299ca-114b-704f-8b06-1df5e2e55dbe",
+      "name": "Ava Lopez",
+      "detail": "#4",
+      "balanceCents": 9400,
+      "notInvoiced": true
+    },
+    {
+      "type": "player",
+      "id": "01a299ca-1153-7063-a1c1-d948ddf0db34",
+      "name": "Chloe Nguyen",
+      "detail": "#2",
+      "balanceCents": 11200,
+      "notInvoiced": true
+    },
+    {
+      "type": "player",
+      "id": "01a299ca-1156-7060-b83b-af10a58e2979",
+      "name": "Emma Lindqvist",
+      "detail": "#5",
+      "balanceCents": 17200,
+      "notInvoiced": true
+    },
+    {
+      "type": "staff",
+      "id": "01a299ca-1145-7044-937f-a8804722fc51",
+      "name": "Sam Ortega",
+      "detail": "Staff",
+      "balanceCents": 0,
+      "notInvoiced": false
+    }
+  ],
+  "activity": [
+    {
+      "id": "01a299ca-11ee-7061-b867-6787445b524f",
+      "text": "Invoiced 4 people for their share of Team hoodies",
+      "memo": null,
+      "occurredOn": "2026-12-21",
+      "by": "Dana Wells",
+      "amountCents": 16800,
+      "reversed": false,
+      "canUndo": false,
+      "receipt": null
+    },
+    {
+      "id": "01a299ca-11ed-7032-b348-73e29915a5b1",
+      "text": "Invoiced 12 people for their share of Winter Kickoff Cup entry",
+      "memo": null,
+      "occurredOn": "2026-12-21",
+      "by": "Dana Wells",
+      "amountCents": 110400,
+      "reversed": false,
+      "canUndo": false,
+      "receipt": null
+    },
+    {
+      "id": "01a299ca-11e5-7015-b1f9-1b9a8c60a3ab",
+      "text": "Payment for Ruby Lopez and Ava Lopez (from Maria Lopez)",
+      "memo": null,
+      "occurredOn": "2026-11-24",
+      "by": "Dana Wells",
+      "amountCents": 12000,
+      "reversed": false,
+      "canUndo": true,
+      "receipt": {
+        "lastAt": null,
+        "count": 0
+      }
+    },
+    {
+      "id": "01a299ca-11e4-7003-8c57-d4159174e1cb",
+      "text": "Payment for Chloe Nguyen (from Thao Nguyen)",
+      "memo": null,
+      "occurredOn": "2026-11-27",
+      "by": "Dana Wells",
+      "amountCents": 6000,
+      "reversed": false,
+      "canUndo": true,
+      "receipt": {
+        "lastAt": null,
+        "count": 0
+      }
+    }
+  ],
+  "payAccounts": [
+    {
+      "id": "01a299ca-11c2-700e-aff7-d4a3a0666dbe",
+      "provider": "venmo",
+      "providerLabel": "Venmo",
+      "label": "@rockets-team",
+      "name": "Dana Wells",
+      "status": "Matching payments. Last one Dec 21."
+    },
+    {
+      "id": "01a299ca-11c2-700f-8d1a-b7b4bc0b3bbb",
+      "provider": "zelle",
+      "providerLabel": "Zelle",
+      "label": "dana@demo.benchtalk.app",
+      "name": "Dana Wells",
+      "status": "Set up matching payments"
+    }
+  ],
+  "methods": [
+    {
+      "id": "venmo",
+      "label": "Venmo"
+    },
+    {
+      "id": "zelle",
+      "label": "Zelle"
+    },
+    {
+      "id": "card",
+      "label": "Credit card"
+    },
+    {
+      "id": "cash",
+      "label": "Cash"
+    },
+    {
+      "id": "check",
+      "label": "Check"
+    },
+    {
+      "id": "other",
+      "label": "Other"
+    }
+  ],
+  "webPath": "/dashboard/team/zdnccxr/finances"
+}

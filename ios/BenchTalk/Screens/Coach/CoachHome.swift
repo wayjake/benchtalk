@@ -44,8 +44,13 @@ struct CoachHome: View {
                 }
             }
             Tab("Finances", systemImage: "creditcard", value: CoachTab.finances) {
-                CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Finances", systemImage: "creditcard", path: "finances",
-                            message: "Payments to confirm, expenses and invoices are coming to the app soon. Until then, they're on the web.")
+                if app.isOn(.financesOverview) {
+                    CoachFinancesView(me: me, team: team, switchTeam: switchTeam)
+                        .id(team.id)
+                } else {
+                    CoachWebTab(me: me, team: team, switchTeam: switchTeam, title: "Finances", systemImage: "creditcard", path: "finances",
+                                message: "Payments to confirm, expenses and invoices are coming to the app soon. Until then, they're on the web.")
+                }
             }
             Tab("Team", systemImage: "person.3", value: CoachTab.team) {
                 TeamTabView(me: me, team: team, switchTeam: switchTeam)

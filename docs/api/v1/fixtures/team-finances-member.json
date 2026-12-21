@@ -1,0 +1,172 @@
+{
+  "today": "2026-12-21",
+  "type": "player",
+  "id": "01a299ca-114b-704f-8b06-1df5e2e55dbe",
+  "name": "Ava Lopez",
+  "detail": "#4",
+  "about": "Everything here is this player's family's.",
+  "balanceCents": 7400,
+  "owedCents": 7400,
+  "dueBackCents": 0,
+  "shares": [
+    {
+      "expenseId": "01a299ca-11c2-7010-add2-46c10bb2538f",
+      "name": "Fall referee fees",
+      "invoicedCents": 6000,
+      "coveredOrBackCents": 0,
+      "paidCents": 6000,
+      "leftCents": 0
+    },
+    {
+      "expenseId": "01a299ca-11e6-7038-9b94-ceb5cbe78b38",
+      "name": "Winter Kickoff Cup entry",
+      "invoicedCents": 9200,
+      "coveredOrBackCents": 0,
+      "paidCents": 6000,
+      "leftCents": 3200
+    },
+    {
+      "expenseId": "01a299ca-11ea-7012-ba2c-15479228c06b",
+      "name": "Team hoodies",
+      "invoicedCents": 4200,
+      "coveredOrBackCents": 0,
+      "paidCents": 0,
+      "leftCents": 4200
+    }
+  ],
+  "credit": null,
+  "history": [
+    {
+      "txnId": "01a299ca-11ee-7061-b867-6787445b524f",
+      "text": "Share of Team hoodies",
+      "memo": null,
+      "occurredOn": "2026-12-21",
+      "amountCents": 4200,
+      "reversed": false,
+      "canUndo": false,
+      "receipt": null
+    },
+    {
+      "txnId": "01a299ca-11ed-7032-b348-73e29915a5b1",
+      "text": "Share of Winter Kickoff Cup entry",
+      "memo": null,
+      "occurredOn": "2026-12-21",
+      "amountCents": 9200,
+      "reversed": false,
+      "canUndo": false,
+      "receipt": null
+    },
+    {
+      "txnId": "01a299ca-11e5-7015-b1f9-1b9a8c60a3ab",
+      "text": "Payment · Venmo · from Maria Lopez",
+      "memo": null,
+      "occurredOn": "2026-11-24",
+      "amountCents": -6000,
+      "reversed": false,
+      "canUndo": true,
+      "receipt": {
+        "lastAt": null,
+        "count": 0
+      }
+    },
+    {
+      "txnId": "01a299ca-11db-7027-8e9d-c26ae6f231b6",
+      "text": "Payment · Venmo · from Maria Lopez",
+      "memo": null,
+      "occurredOn": "2026-11-21",
+      "amountCents": -6000,
+      "reversed": false,
+      "canUndo": true,
+      "receipt": {
+        "lastAt": null,
+        "count": 0
+      }
+    }
+  ],
+  "payment": {
+    "title": "Record a payment",
+    "suggestedCents": 7400,
+    "siblings": [
+      {
+        "key": "player:01a299ca-1157-7075-bc4f-7aad4815dc67",
+        "name": "Ruby Lopez",
+        "owedCents": 9200,
+        "ticked": true
+      }
+    ],
+    "receipt": {
+      "possible": true,
+      "note": null
+    }
+  },
+  "payBack": null,
+  "invoices": {
+    "familyName": "Ava & Ruby Lopez",
+    "notInvoiced": {
+      "totalCents": 4000,
+      "lines": [
+        {
+          "label": "Share of End of season party",
+          "who": "Ava",
+          "cents": 2000
+        },
+        {
+          "label": "Share of End of season party",
+          "who": "Ruby",
+          "cents": 2000
+        }
+      ]
+    },
+    "sent": [
+      {
+        "id": "01a299ca-11ef-706f-bfd7-a7c91094b84e",
+        "number": 12,
+        "issuedOn": "2026-12-21",
+        "totalCents": 22600,
+        "status": "$166.00 left",
+        "payUrl": "https://benchtalk.app/pay/example-signed-link"
+      },
+      {
+        "id": "01a299ca-11cd-7028-bdf7-43b280d14594",
+        "number": 1,
+        "issuedOn": "2026-12-21",
+        "totalCents": 12000,
+        "status": "paid",
+        "payUrl": "https://benchtalk.app/pay/example-signed-link"
+      }
+    ]
+  },
+  "codes": [
+    {
+      "name": "Maria Lopez",
+      "code": "VQAAN"
+    }
+  ],
+  "methods": [
+    {
+      "id": "venmo",
+      "label": "Venmo"
+    },
+    {
+      "id": "zelle",
+      "label": "Zelle"
+    },
+    {
+      "id": "card",
+      "label": "Credit card"
+    },
+    {
+      "id": "cash",
+      "label": "Cash"
+    },
+    {
+      "id": "check",
+      "label": "Check"
+    },
+    {
+      "id": "other",
+      "label": "Other"
+    }
+  ],
+  "webPath": "/dashboard/team/zdnccxr/finances/player/01a299ca-114b-704f-8b06-1df5e2e55dbe"
+}
