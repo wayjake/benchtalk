@@ -37,8 +37,8 @@ final class CoachUITests: BenchTalkUITestCase {
         XCTAssertTrue(app.staticTexts["Team settings"].exists)
         snapshot("72 Team tab")
 
+        // Finances is in the app now (CoachFinancesUITests): its totals show
         app.tabBars.buttons["Finances"].tap()
-        XCTAssertTrue(appears(app.staticTexts["On its way"]))
-        XCTAssertTrue(app.links["Open on the web"].exists || app.buttons["Open on the web"].exists)
+        XCTAssertTrue(appears(app.descendants(matching: .any)["figure-balance"]))
     }
 }
