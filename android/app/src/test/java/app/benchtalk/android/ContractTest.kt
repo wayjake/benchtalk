@@ -1,6 +1,23 @@
 package app.benchtalk.android
 
+import app.benchtalk.android.api.Account
+import app.benchtalk.android.api.AccountDeletePlan
 import app.benchtalk.android.api.ApiError
+import app.benchtalk.android.api.ApiTime
+import app.benchtalk.android.api.BlockedPeople
+import app.benchtalk.android.api.ConversationKind
+import app.benchtalk.android.api.ConversationList
+import app.benchtalk.android.api.ConversationOpened
+import app.benchtalk.android.api.ConversationPage
+import app.benchtalk.android.api.Created
+import app.benchtalk.android.api.EventType
+import app.benchtalk.android.api.FamilySchedule
+import app.benchtalk.android.api.JobUpdated
+import app.benchtalk.android.api.MessageUpdated
+import app.benchtalk.android.api.PushTestResult
+import app.benchtalk.android.api.RsvpSaved
+import app.benchtalk.android.api.RsvpStatus
+import app.benchtalk.android.api.ThreadReplies
 import app.benchtalk.android.api.ApiJson
 import app.benchtalk.android.api.AppConfig
 import app.benchtalk.android.api.AuthToken
@@ -37,6 +54,23 @@ class ContractTest {
         "error-invalid-credentials" to { json -> ApiError.from(401, json) },
         "error-upgrade-required" to { json -> ApiError.from(426, json) },
         "error-conflict" to { json -> ApiError.from(409, json) },
+        // The family side (0.2.0)
+        "family-schedule" to { json -> ApiJson.decodeFromString(FamilySchedule.serializer(), json) },
+        "rsvp-saved" to { json -> ApiJson.decodeFromString(RsvpSaved.serializer(), json) },
+        "job-spot-taken" to { json -> ApiJson.decodeFromString(JobUpdated.serializer(), json) },
+        "family-conversations" to { json -> ApiJson.decodeFromString(ConversationList.serializer(), json) },
+        "conversation-opened" to { json -> ApiJson.decodeFromString(ConversationOpened.serializer(), json) },
+        "conversation-messages" to { json -> ApiJson.decodeFromString(ConversationPage.serializer(), json) },
+        "conversation-messages-staff" to { json -> ApiJson.decodeFromString(ConversationPage.serializer(), json) },
+        "conversation-replies" to { json -> ApiJson.decodeFromString(ThreadReplies.serializer(), json) },
+        "message-sent" to { json -> ApiJson.decodeFromString(MessageUpdated.serializer(), json) },
+        "message-reacted" to { json -> ApiJson.decodeFromString(MessageUpdated.serializer(), json) },
+        "message-acknowledged" to { json -> ApiJson.decodeFromString(MessageUpdated.serializer(), json) },
+        "report-created" to { json -> ApiJson.decodeFromString(Created.serializer(), json) },
+        "blocks" to { json -> ApiJson.decodeFromString(BlockedPeople.serializer(), json) },
+        "account" to { json -> ApiJson.decodeFromString(Account.serializer(), json) },
+        "account-delete-plan" to { json -> ApiJson.decodeFromString(AccountDeletePlan.serializer(), json) },
+        "push-test" to { json -> ApiJson.decodeFromString(PushTestResult.serializer(), json) },
     )
 
     /**
@@ -45,12 +79,12 @@ class ContractTest {
      * until Android reads it, so their loops never break this test.
      */
     private val notModelledYet = setOf(
-        "account", "account-delete-plan", "announcement-compose", "announcement-tracker", "blocks",
-        "channel-people", "channel-people-staff", "conversation-messages", "conversation-messages-staff",
-        "conversation-opened", "conversation-replies", "family-conversations", "family-finances",
-        "family-household", "family-people", "family-schedule", "family-tasks", "feed", "feed-post",
-        "feed-uploads", "group-people", "invite", "invite-accepted", "job-spot-taken", "message-acknowledged",
-        "message-reacted", "message-sent", "push-test", "report-created", "rsvp-saved", "team-announcements",
+        "announcement-compose", "announcement-tracker",
+        "channel-people", "channel-people-staff",
+        "family-finances",
+        "family-household", "family-people", "family-tasks", "feed", "feed-post",
+        "feed-uploads", "group-people", "invite", "invite-accepted",
+        "team-announcements",
         "team-channels", "team-conversations", "team-emails-to-sort", "team-event", "team-event-remind",
         "team-event-reminded", "team-families", "team-families-invite", "team-family", "team-family-household",
         "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-member", "team-game-form", "team-game-form-new", "team-home", "team-lineup",
@@ -134,5 +168,63 @@ class ContractTest {
         assertEquals(ApiError.Code.ServerError, ApiError.from(502, "<html>Bad gateway</html>").code)
         assertEquals(ApiError.Code.Unauthorized, ApiError.from(401, "").code)
         assertEquals(ApiError.Code.UpgradeRequired, ApiError.from(426, "nope").code)
+    }
+
+    // The family side
+
+    @Test fun familySchedule() {
+        val schedule = ApiJson.decodeFromString(FamilySchedule.serializer(), fixture("family-schedule"))
+        assertTrue(schedule.kids.isNotEmpty())
+        assertTrue(schedule.events.isNotEmpty())
+        val next = schedule.nextGame
+        assertEquals(EventType.Game, next?.type)
+        assertFalse(next!!.cancelled)
+        // A server from before nextGameKey: the first game not cancelled
+        val old = schedule.copy(nextGameKey = null)
+        assertEquals(schedule.events.first { it.type == EventType.Game && !it.cancelled }.key, old.nextGame?.key)
+    }
+
+    @Test fun messagesAndTheirTimes() {
+        val page = ApiJson.decodeFromString(ConversationPage.serializer(), fixture("conversation-messages"))
+        assertEquals(ConversationKind.Team, page.conversation.kind)
+        assertTrue(page.conversation.reactions.isNotEmpty())
+        // SQLite's "2026-11-28 19:05:00" is UTC
+        assertEquals(ApiTime.parse("2026-11-28T19:05:00Z"), page.messages.first().sentAt)
+        assertTrue(page.messages.any { it.announcement?.subject?.isNotBlank() == true })
+        val receipts = page.receipts!!
+        assertTrue(receipts.participants > 1)
+        val list = ApiJson.decodeFromString(ConversationList.serializer(), fixture("family-conversations"))
+        assertTrue(list.conversations.any { it.kind == ConversationKind.Team })
+    }
+
+    @Test fun anUnreadableCardLeavesTheMessage() {
+        val page = ApiJson.decodeFromString(
+            ConversationPage.serializer(),
+            """{"conversation":{"id":"c","teamId":"t","teamName":"T","title":"Chat"},"messages":[
+              {"id":"m1","sender":{"id":"u","name":"Sam"},"body":"Hi","eventNotice":{"kind":"changed"},"announcement":"odd","thread":{"count":"two"}},
+              {"id":"m2","sender":{"name":"Email family"},"createdAt":"2026-12-01T18:00:00.000Z","reactions":[{"emoji":"👍","count":1},{"nope":1}]}
+            ],"receipts":"broken"}""",
+        )
+        assertEquals(listOf("m1", "m2"), page.messages.map { it.id })
+        assertNull(page.messages[0].eventNotice)
+        assertNull(page.messages[0].announcement)
+        assertNull(page.messages[0].thread)
+        assertEquals(1, page.messages[1].reactions.size)
+        assertNull(page.receipts)
+        assertEquals(ApiTime.parse("2026-12-01 18:00:00"), page.messages[1].sentAt)
+    }
+
+    @Test fun anUnknownRsvpOrChangeIsHandled() {
+        val schedule = ApiJson.decodeFromString(
+            FamilySchedule.serializer(),
+            """{"today":"2026-12-08","events":[{"key":"game-1","type":"scrimmage","id":"1","teamId":"t","date":"2026-12-09","title":"vs X",
+              "players":[{"playerId":"p","answer":{"status":"late"}}],"changes":[{"field":"weather","was":"sun"},{"field":"time","was":"09:00"}],
+              "jobs":[{"id":"j","title":"Snacks","mode":"raffle","timing":"halftime"}]}]}""",
+        )
+        val event = schedule.events.single()
+        assertEquals(EventType.Unknown, event.type)
+        assertEquals(RsvpStatus.Unknown, event.players.single().answer?.status)
+        assertEquals(1, event.changes.size)
+        assertNull(schedule.nextGame)
     }
 }

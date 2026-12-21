@@ -44,7 +44,7 @@ Sources:
 
 7. **Minimum iOS version.** **Decided 2026-12-08:** iOS 26, the current release and the one before it (iOS 27 and 26 in December 2026). Set in `ios/project.yml`; the app can use Liquid Glass and the iOS 26 APIs without availability checks.
 
-8. **Push.** **Decided 2026-12-08, built for iOS 2026-12-10** (beta from 0.9.0): APNs directly for iOS (a token key, sent from the server over HTTP/2, `utils/apns.server.ts`), and FCM for Android later. `device_push_tokens` (migration 0043) sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged. The app asks once, after the first RSVP or message (its own screen, then iOS's), and Settings has This phone with Send a test notification. Tapping a push opens its `url` as a screen (`PushRoute`); coach pages open on the web until the coach side is built.
+8. **Push.** **Decided 2026-12-08, built for iOS 2026-12-10** (beta from 0.9.0): APNs directly for iOS (a token key, sent from the server over HTTP/2, `utils/apns.server.ts`), and FCM for Android (HTTP v1 with the Firebase service account, `utils/fcm.server.ts`, server side built 2026-12-21; data-only messages the app turns into notifications). `device_push_tokens` (migration 0043) sits beside `push_subscriptions`, and `sendPush` sends to both, so `notifyPrefs` and every notification kind work unchanged. The app asks once, after the first RSVP or message (its own screen, then iOS's), and Settings has This phone with Send a test notification. Tapping a push opens its `url` as a screen (`PushRoute`); coach pages open on the web until the coach side is built.
 
 9. **Realtime.** **Decide.** The web uses Ably, billed per monthly active user, with `@ably/pubsub-device` required (the old `ably` package is refused). Check which Ably native SDKs are billed the same way before adding them. Until then, native can reload on push and on returning to the foreground, the way pages poll today without `ABLY_API_KEY`.
 
@@ -98,10 +98,15 @@ Same phases against the same contract, with the parity catalog showing how far i
 
 **Phase 0: built** (Android 0.1.0, `auth.password`, `auth.email-code`, `account.legal`): launch, the `/config` gate with the update screen, sign-in by password or emailed code, and a home that shows `/me` and opens each team or kid on the web. Unit tests run every fixture through the decoders and `AppModel` against MockWebServer; UI tests sign in as the demo coach and a demo parent on an emulator.
 
+**Loop 1: built** (Android 0.2.0, 2026-12-21): the family side's tabs (Schedule · Messages · Feed · To do · Finances, the last three opening on the web until loop 2), Schedule with RSVPs and jobs, Messages with replies, reactions, Got it and read receipts, Settings with notifications, the calendar feed, Blocked people and Delete account, the terms check before a first post, report then block, and push through FCM. Together they clear `storeBlockers("android")`. `account.push` stays `planned` in the catalog until the Firebase project's files are in and a real push has reached a phone.
+
+**Decided 2026-12-21:**
+- **Application id** `app.benchtalk.android`. No public Play listing uses it; it's reserved once the app is created in Play Console, and permanent after that.
+- **Google Play account:** an organization account (needs a D-U-N-S number), so no 14-day closed test with 12 testers before publishing.
+
 **Built, confirm:**
-- **Application id** `app.benchtalk.android`. Permanent once on Google Play.
 - **Minimum Android 10 (API 29)**, targeting 17 (API 37).
-- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; screens switched by hand in `Root` (Navigation Compose comes with the tab bars in Phase 1).
+- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; navigation by hand (a tab, and a stack of screens pushed over it, in `FamilyHome`) rather than Navigation Compose.
 
 **What iOS taught, built in from the start:**
 - Release calls `https://www.benchtalk.app`, never the bare domain: it redirects, and a client can drop the `Authorization` header on a redirect to another host (iOS `21c8e88`). OkHttp's redirects are off.
@@ -112,7 +117,7 @@ Same phases against the same contract, with the parity catalog showing how far i
 - UI tests wait for a screen or sheet before tapping (`3e0b3b6`); Compose's `waitUntil` does the same.
 - New for Android: a debug build must declare and be granted `ACCESS_LOCAL_NETWORK` to reach the dev server from an Android 17 emulator.
 
-**Loops.** Android catches up a group at a time, bigger than the iOS loops because the API, fixtures and catalog entries already exist and the iOS screens are the reference: (1) the family app shell with Schedule and RSVPs, Messages and Settings with Delete account, push through FCM (needs a Firebase project and server support beside APNs), and report and block, which together clear `storeBlockers("android")`; (2) To do, Finances, the Feed and the household; (3) the coach side's five tabs; (4) Phase 3. Each loop bumps `versionName` and the catalog's `since` together and ends with the ship checklist, like iOS.
+**Loops.** Android catches up a group at a time, bigger than the iOS loops because the API, fixtures and catalog entries already exist and the iOS screens are the reference: (1) the family app shell with Schedule and RSVPs, Messages and Settings with Delete account, push through FCM (server support built beside APNs; needs the Firebase project), and report and block, which together clear `storeBlockers("android")`; (2) To do, Finances, the Feed and the household; (3) the coach side's five tabs; (4) Phase 3. Each loop bumps `versionName` and the catalog's `since` together and ends with the ship checklist, like iOS.
 
 ## Patterns to borrow (Mobbin, iOS)
 
@@ -148,7 +153,7 @@ Mobbin has no youth-sports team apps (no TeamSnap, Spond or Heja), so these come
 Each needs building, on the server, in the app, or both:
 
 - **Sign-in.** Cookies become bearer tokens per device. Done in Phase 0, and a password reset signs every phone out. Ten wrong passwords for one email in 15 minutes lock password sign-in on the web and in the apps together (`utils/login-throttle.server.ts`).
-- **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs, later FCM) and `sendPush` sending to them (Decision 8). Done for iOS: tapping a push opens the same deep link the web push opens.
+- **Push.** Web Push subscriptions don't reach a native app. Native needs device tokens (APNs; FCM for Android) and `sendPush` sending to them (Decision 8). Done for iOS: tapping a push opens the same deep link the web push opens.
 - **Email links that open the app.** Invite, sign-in link, pay link, Got it and to-do links (`/join`, `/user/magic-link/:token`, `/pay`, `/ack`, `/todo`, `/invite`) need Universal Links:
   - an `apple-app-site-association` file from `/.well-known/` (built 2026-12-11: `routes/well-known.ts` serves it from `utils/universal-links.ts`, claiming `/join/*` only; every other `.well-known` request still gets 204), and the matching Android App Links file;
   - sign-in links: asked for in the app (`POST /auth/email-code`), the email links to `/app/sign-in/<token>`, which the app claims and signs in with (`POST /auth/link`, `auth.email-link`, built 2026-12-11); asked for on the web it's `/user/magic-link/<token>`, never claimed, so it opens the browser it was asked from;

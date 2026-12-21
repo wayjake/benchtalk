@@ -1,5 +1,6 @@
 package app.benchtalk.android
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -32,7 +33,19 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openPush(intent)
         if (needsLocalNetwork() && savedInstanceState == null) localNetwork.launch(LOCAL_NETWORK) else show()
+    }
+
+    /** A tapped notification while the app was already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openPush(intent)
+    }
+
+    private fun openPush(intent: Intent?) {
+        if (intent?.action != OPEN_PUSH) return
+        model.push.open(intent.getStringExtra(PUSH_URL))
     }
 
     private fun show() {
@@ -51,7 +64,11 @@ class MainActivity : ComponentActivity() {
     private fun needsLocalNetwork() = BuildConfig.DEBUG && Build.VERSION.SDK_INT >= 37 &&
         checkSelfPermission(LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
 
-    private companion object {
-        const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+    companion object {
+        private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+
+        /** A notification's tap (push/PushService.kt), with its `url` in [PUSH_URL]. */
+        const val OPEN_PUSH = "app.benchtalk.android.OPEN_PUSH"
+        const val PUSH_URL = "url"
     }
 }

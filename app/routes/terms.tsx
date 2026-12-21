@@ -22,7 +22,7 @@ export default function Terms() {
     >
       <LegalSection title="1. Who can use BenchTalk">
         <p>
-          You must be 18 or older, or a team&rsquo;s coach or staff member, or a player on an adult team. You&rsquo;re responsible
+          You must be 13 or older to use BenchTalk. If you&rsquo;re under 18, you need a parent&rsquo;s or guardian&rsquo;s permission. You&rsquo;re responsible
           for your account and for keeping your password private.
         </p>
       </LegalSection>

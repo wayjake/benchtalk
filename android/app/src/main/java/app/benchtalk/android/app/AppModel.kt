@@ -12,7 +12,16 @@ import app.benchtalk.android.api.FeatureId
 import app.benchtalk.android.api.Me
 import app.benchtalk.android.api.StaffTeam
 import app.benchtalk.android.api.TokenStore
+import app.benchtalk.android.api.PushTestResult
+import app.benchtalk.android.api.acceptTerms
+import app.benchtalk.android.api.forgetPushToken
+import app.benchtalk.android.api.savePushToken
+import app.benchtalk.android.api.sendTestPush
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +37,7 @@ class AppModel(
     val api: ApiClient,
     private val tokens: TokenStore,
     private val settings: Settings,
+    private val pushPlatform: PushPlatform = PushPlatform.None,
 ) {
     sealed interface Phase {
         /** The launch screen, until /config (and /me, with a token) answer. */
@@ -56,6 +66,11 @@ class AppModel(
     val notice = MutableStateFlow<String?>(null)
 
     private val refreshing = Mutex()
+
+    /** For work nobody waits on: a new push token from Firebase. */
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val push = PushCenter()
 
     val client: ClientInfo get() = api.client
 
@@ -104,10 +119,12 @@ class AppModel(
                 _phase.value = Phase.SignedIn(api.me())
             } catch (failure: ApiFailure) {
                 if (!handle(failure)) showUnreachableIfNothingShown()
+                return
             }
         } finally {
             refreshing.unlock()
         }
+        refreshPush()
     }
 
     private fun showUnreachableIfNothingShown() {
@@ -167,7 +184,9 @@ class AppModel(
             _phase.value = Phase.SignedIn(api.me())
         } catch (failure: ApiFailure) {
             if (!handle(failure)) _phase.value = Phase.Unreachable
+            return
         }
+        refreshPush()
     }
 
     /**
@@ -180,6 +199,13 @@ class AppModel(
         _phase.value = Phase.SignedOut
     }
 
+    /** The account is gone (POST /account/delete): every device is signed out, this one too. */
+    fun accountDeleted() {
+        forgetToken()
+        _phase.value = Phase.SignedOut
+        notice.value = "Your account is deleted."
+    }
+
     /** Reloads /me in place, after a change it shows. */
     suspend fun reloadMe() {
         if (_phase.value !is Phase.SignedIn) return
@@ -187,10 +213,94 @@ class AppModel(
     }
 
     private fun forgetToken() {
+        // Signing out revokes this device's session, and its push token with it, on the server
+        settings.pushToken = null
         tokens.clear()
         settings.tokenExpires = null
         settings.lastPick = null
         settings.lastSide = null
+    }
+
+    // Push (account.push)
+
+    /** Push can work in this build, for this person. */
+    val pushAvailable: Boolean get() = isOn(FeatureId.AccountPush) && pushPlatform.configured
+
+    /** Whether notifications show on this phone. */
+    val pushEnabled: Boolean get() = pushPlatform.enabled()
+
+    /**
+     * On launch, on coming back, after sign-in and when Firebase hands over a
+     * new token: send it while notifications can show, and take it back once
+     * they can't, so the server never counts this phone as reachable when it
+     * isn't (a coach's "Send by email" starts ticked for families without push).
+     */
+    suspend fun refreshPush() {
+        if (!pushAvailable || tokens.read() == null || _phase.value !is Phase.SignedIn) return
+        if (pushPlatform.enabled()) {
+            val token = pushPlatform.token() ?: return
+            runCatching { call { api.savePushToken(token) } }.onSuccess { settings.pushToken = token }
+        } else {
+            val sent = settings.pushToken ?: return
+            runCatching { call { api.forgetPushToken(sent) } }.onSuccess { settings.pushToken = null }
+        }
+    }
+
+    /** Firebase's FirebaseMessagingService has a new token. */
+    fun pushTokenChanged() {
+        background.launch { refreshPush() }
+    }
+
+    /**
+     * After someone's first RSVP or message: the app's own ask, once, before
+     * Android's (docs/native-app.md). Phones that already show notifications
+     * (Android 12 and older) just send the token.
+     */
+    fun askForPushIfNew() {
+        if (!pushAvailable) return
+        if (pushPlatform.enabled()) {
+            background.launch { refreshPush() }
+            return
+        }
+        if (settings.pushAsked) return
+        settings.pushAsked = true
+        push.asking.value = true
+    }
+
+    suspend fun sendTestPush(): PushTestResult = call { api.sendTestPush() }
+
+    // Blocks
+
+    private val _blocksVersion = MutableStateFlow(0)
+
+    /** Goes up whenever someone is blocked or unblocked, so lists already loaded reload. */
+    val blocksVersion: StateFlow<Int> = _blocksVersion.asStateFlow()
+
+    fun blocksChanged() {
+        _blocksVersion.value += 1
+    }
+
+    // Terms (account.terms)
+
+    val me: Me? get() = (_phase.value as? Phase.SignedIn)?.me
+
+    /**
+     * Someone who hasn't agreed to the terms in force is asked before their
+     * first post (docs/api/v1/README.md, POST /terms).
+     */
+    val needsTerms: Boolean get() = isOn(FeatureId.AccountTerms) && me?.terms?.accepted == false
+
+    /**
+     * Agrees to the terms /me named, then reloads /me. A stale version is a
+     * 400: /me is reloaded so the next ask shows the new terms.
+     */
+    suspend fun acceptTerms() {
+        val version = me?.terms?.version ?: return
+        try {
+            call { api.acceptTerms(version) }
+        } finally {
+            reloadMe()
+        }
     }
 
     // Remembered between launches

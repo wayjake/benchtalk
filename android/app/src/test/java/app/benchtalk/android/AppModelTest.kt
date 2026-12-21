@@ -8,6 +8,7 @@ import app.benchtalk.android.api.MemoryTokenStore
 import app.benchtalk.android.app.AppModel
 import app.benchtalk.android.app.AppModel.Phase
 import app.benchtalk.android.app.MemorySettings
+import app.benchtalk.android.app.PushPlatform
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -15,6 +16,7 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -58,10 +60,19 @@ class AppModelTest {
         server.close()
     }
 
-    private fun modelFor(base: String): AppModel {
+    private fun modelFor(base: String, push: PushPlatform = PushPlatform.None): AppModel {
         val client = ClientInfo(version = "0.1.0", build = "1", apiBase = base.trimEnd('/'))
-        return AppModel(ApiClient(client, tokens, "Pixel 10"), tokens, settings)
+        return AppModel(ApiClient(client, tokens, "Pixel 10"), tokens, settings, push)
     }
+
+    /** A phone with Firebase set up, whose notifications can be switched on and off. */
+    private class FakePush(var on: Boolean, val configuredHere: Boolean = true) : PushPlatform {
+        override val configured get() = configuredHere
+        override fun enabled() = on
+        override suspend fun token() = "fcm_token_0123456789abcdef"
+    }
+
+    private fun pushCalls() = seen.filter { it.url.encodedPath.endsWith("/push/device") }.map { it.method }
 
     @Test fun signedOutWithoutAToken() = runTest {
         model.refresh()
@@ -153,5 +164,64 @@ class AppModelTest {
         model.refresh()
         assertEquals(Phase.Unreachable, model.phase.value)
         assertEquals("bt1_token", tokens.read())
+    }
+
+    // Push and terms
+
+    @Test fun allowedNotificationsSendTheTokenAndTurningThemOffTakesItBack() = runTest {
+        val push = FakePush(on = true)
+        model = modelFor(server.url("/").toString(), push)
+        routes["push/device"] = status(204)
+        tokens.save("bt1_token")
+        model.refresh()
+        assertEquals(listOf("PUT"), pushCalls())
+        assertTrue(seen.last { it.url.encodedPath.endsWith("/push/device") }.body!!.utf8().contains("fcm_token_0123456789abcdef"))
+
+        push.on = false
+        model.refreshPush()
+        assertEquals(listOf("PUT", "DELETE"), pushCalls())
+        // Nothing left to take back
+        model.refreshPush()
+        assertEquals(listOf("PUT", "DELETE"), pushCalls())
+    }
+
+    @Test fun withoutFirebaseNothingIsSentOrAsked() = runTest {
+        model = modelFor(server.url("/").toString(), FakePush(on = true, configuredHere = false))
+        tokens.save("bt1_token")
+        model.refresh()
+        model.askForPushIfNew()
+        assertEquals(emptyList<String>(), pushCalls())
+        assertFalse(model.push.asking.value)
+    }
+
+    @Test fun theAppAsksForNotificationsOnce() = runTest {
+        model = modelFor(server.url("/").toString(), FakePush(on = false))
+        tokens.save("bt1_token")
+        model.refresh()
+        model.askForPushIfNew()
+        assertTrue(model.push.asking.value)
+        model.push.asking.value = false
+        model.askForPushIfNew()
+        assertFalse(model.push.asking.value)
+    }
+
+    private fun meWithTerms(accepted: Boolean) =
+        MockResponse.Builder().code(200)
+            .body(fixture("me-family").trim().removeSuffix("}") + ""","terms":{"version":"2026-12-07","accepted":$accepted}}""")
+            .build()
+
+    @Test fun agreeingToTheTermsSendsTheVersionAndStopsAsking() = runTest {
+        tokens.save("bt1_token")
+        routes["me"] = meWithTerms(accepted = false)
+        model.refresh()
+        assertTrue(model.needsTerms)
+
+        routes["terms"] = status(204)
+        routes["me"] = meWithTerms(accepted = true)
+        model.acceptTerms()
+        val sent = seen.single { it.url.encodedPath.endsWith("/terms") }
+        assertEquals("POST", sent.method)
+        assertTrue(sent.body!!.utf8().contains("2026-12-07"))
+        assertFalse(model.needsTerms)
     }
 }
