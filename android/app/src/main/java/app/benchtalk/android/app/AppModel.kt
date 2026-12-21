@@ -212,7 +212,19 @@ class AppModel(
         runCatching { call { api.me() } }.onSuccess { _phase.value = Phase.SignedIn(it) }
     }
 
+    /**
+     * What a signed-in person's screens keep while the app runs: the open tab,
+     * the screens pushed over it and their models. It lives here, not in the
+     * activity, so a rotation or a trip to the photo picker or Venmo comes back
+     * to the same place. Cleared on sign-out.
+     */
+    private val kept = mutableMapOf<String, Any>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> keep(key: String, make: () -> T): T = kept.getOrPut(key, make) as T
+
     private fun forgetToken() {
+        kept.clear()
         // Signing out revokes this device's session, and its push token with it, on the server
         settings.pushToken = null
         tokens.clear()

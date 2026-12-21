@@ -103,7 +103,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "roster.players", name: "Roster: add and edit players, photos", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: { status: "beta", since: "0.22.0", note: "Add, edit and remove players, photos, positions and guest time." }, android: planned },
   { id: "roster.import", name: "Import a roster from a CSV, PDF or photo", area: "roster", who: "staff", screens: ["coach-07-roster"], web: "live", ios: webOnly("Done once a season with a file on a computer; the app's Roster links to it on the web (decided 2026-12-18)"), android: webOnly("Done once a season with a file on a computer; the app's Roster links to it on the web (decided 2026-12-18)") },
   { id: "roster.families", name: "Families: invite, who's on the app, households and roles", area: "roster", who: "staff", screens: ["coach-08-families"], web: "live", ios: { status: "beta", since: "0.23.0", note: "Households with invites, invite links and team roles; a family's page with Message and Notes; Add and Edit family with guests, roles and Save and invite. An adult team's players are edited on the Roster" }, android: planned },
-  { id: "roster.household", name: "Your family: add or remove another parent", area: "roster", who: "family", screens: ["family-09-settings"], web: "live", ios: { status: "beta", since: "0.11.0" }, android: planned },
+  { id: "roster.household", name: "Your family: add or remove another parent", area: "roster", who: "family", screens: ["family-09-settings"], web: "live", ios: { status: "beta", since: "0.11.0" }, android: { status: "beta", since: "0.3.0" } },
 
   // Messages
   { id: "messages.inbox", name: "Messages: team chat, channels, threads, unread", area: "messages", who: "both", screens: ["coach-09-messages", "family-06-messages"], web: "live", ios: { status: "beta", since: "0.3.0", note: "Family side; the staff side since 0.16.0 (messages.staff)" }, android: { status: "beta", since: "0.2.0" } },
@@ -123,7 +123,7 @@ export const FEATURES: readonly Feature[] = [
 
   // Tasks
   { id: "tasks.staff", name: "Tasks: create, the families grid, confirm", area: "tasks", who: "staff", screens: ["coach-13-tasks"], web: "live", ios: { status: "beta", since: "0.26.0", note: "The tasks and a by-family view with tap to confirm and Message (the thread opens with their open tasks drafted); a task's page with filters, confirm and take back, notes, add and take off players; New, Edit and Delete; Remind with Send a test" }, android: planned },
-  { id: "tasks.family", name: "To do: check tasks off", area: "tasks", who: "family", screens: ["family-02-todo"], web: "live", ios: { status: "beta", since: "0.5.0" }, android: planned },
+  { id: "tasks.family", name: "To do: check tasks off", area: "tasks", who: "family", screens: ["family-02-todo"], web: "live", ios: { status: "beta", since: "0.5.0" }, android: { status: "beta", since: "0.3.0" } },
 
   // Finances
   { id: "finances.overview", name: "Finances: balance, payments to confirm, people", area: "finances", who: "staff", screens: ["coach-14-finances"], web: "live", ios: { status: "beta", since: "0.27.0", note: "The Finances tab: the four totals, Ready to invoice, expenses (each opens on the web until finances.expenses), People with each one's page (what each share comes to, history with Undo and Send receipt, their invoices with the pay link, Venmo note codes) and Recent activity; How families pay lists the accounts and sets them up on the web" }, android: planned },
@@ -131,7 +131,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "finances.invoices", name: "Invoices: send, edit the email, see what's paid", area: "finances", who: "staff", screens: ["coach-16-invoices"], web: "live", ios: planned, android: planned },
   { id: "finances.record-payment", name: "Record it: confirm Venmo and Zelle payments and claims", area: "finances", who: "staff", screens: ["coach-14-finances"], web: "live", ios: { status: "beta", since: "0.27.0", note: "Payments to confirm: Record it with who it's for, Confirm it arrived with the amount, method, day and receipt, and Dismiss; on a person's page Record a payment (siblings, paid by someone else, receipt) and Pay back" }, android: planned },
   { id: "finances.payment-accounts", name: "Payment accounts and Gmail forwarding setup", area: "finances", who: "staff", screens: [], web: "live", ios: webOnly("A one-time setup in Gmail on a computer; the app links to the web page"), android: webOnly("A one-time setup in Gmail on a computer; the app links to the web page") },
-  { id: "finances.family", name: "Family finances: amount due, pay with Venmo or Zelle, I sent a payment", area: "finances", who: "family", screens: ["family-03-finances"], web: "live", ios: { status: "beta", since: "0.6.0" }, android: planned },
+  { id: "finances.family", name: "Family finances: amount due, pay with Venmo or Zelle, I sent a payment", area: "finances", who: "family", screens: ["family-03-finances"], web: "live", ios: { status: "beta", since: "0.6.0" }, android: { status: "beta", since: "0.3.0" } },
 
   // Feed
   { id: "feed.view", name: "Feed: photos and videos, likes, comments", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed", "family-05-post"], web: "live", ios: { status: "beta", since: "0.7.0" }, android: planned },

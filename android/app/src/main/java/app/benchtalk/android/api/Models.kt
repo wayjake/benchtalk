@@ -74,7 +74,9 @@ enum class FeatureId(val id: String) {
     MessagesReportBlock("messages.report-block"),
     AnnouncementsGotIt("announcements.got-it"),
     FeedView("feed.view"),
+    FeedPost("feed.post"),
     TasksFamily("tasks.family"),
+    RosterHousehold("roster.household"),
     FinancesFamily("finances.family"),
 }
 

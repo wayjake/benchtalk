@@ -144,3 +144,34 @@ class FamilyLogicTest {
         assertTrue(MessageFormat.listTime(Instant.parse("2026-12-10T01:00:00Z"), now, zone) == "Yesterday")
     }
 }
+
+class LoopTwoLogicTest {
+    private fun task(id: String, state: app.benchtalk.android.api.FamilyTask.State, confirmed: Boolean = false) =
+        app.benchtalk.android.api.FamilyTask(id = id, taskId = id, teamId = "t", title = id, state = state, confirmed = confirmed)
+
+    @org.junit.Test fun todoKeepsDoneBehindShowDone() {
+        val open = task("a", app.benchtalk.android.api.FamilyTask.State.Open)
+        val waiting = task("b", app.benchtalk.android.api.FamilyTask.State.Waiting)
+        val done = task("c", app.benchtalk.android.api.FamilyTask.State.Done)
+        val (current, finished) = app.benchtalk.android.screens.family.TodoLogic.split(listOf(open, done, waiting))
+        org.junit.Assert.assertEquals(listOf(open, waiting), current)
+        org.junit.Assert.assertEquals(listOf(done), finished)
+    }
+
+    @org.junit.Test fun onlyTheFamilysOwnCheckCanBeUndone() {
+        val logic = app.benchtalk.android.screens.family.TodoLogic
+        org.junit.Assert.assertFalse(logic.canUndo(task("a", app.benchtalk.android.api.FamilyTask.State.Open)))
+        org.junit.Assert.assertTrue(logic.canUndo(task("b", app.benchtalk.android.api.FamilyTask.State.Waiting)))
+        org.junit.Assert.assertTrue(logic.canUndo(task("c", app.benchtalk.android.api.FamilyTask.State.Done)))
+        org.junit.Assert.assertFalse(logic.canUndo(task("d", app.benchtalk.android.api.FamilyTask.State.Done, confirmed = true)))
+        org.junit.Assert.assertEquals("example.com", logic.linkLabel("https://www.example.com/form"))
+    }
+
+    @org.junit.Test fun kidNamesReadNaturally() {
+        fun household(vararg names: String) = app.benchtalk.android.api.Household(teamId = "t", kids = names.map { app.benchtalk.android.api.Household.Kid(it, it) })
+        val model = app.benchtalk.android.screens.settings.HouseholdModel
+        org.junit.Assert.assertEquals("Ava", model.kidNames(household("Ava Lopez")))
+        org.junit.Assert.assertEquals("Ava & Leo", model.kidNames(household("Ava Lopez", "Leo Lopez")))
+        org.junit.Assert.assertEquals("Ava, Leo & Mia", model.kidNames(household("Ava Lopez", "Leo Lopez", "Mia Lopez")))
+    }
+}

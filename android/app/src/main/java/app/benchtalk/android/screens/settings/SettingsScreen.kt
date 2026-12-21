@@ -84,6 +84,7 @@ import kotlinx.coroutines.launch
 /** Settings' data: GET /account and its changes. */
 class SettingsModel(private val app: AppModel) {
     val account = MutableStateFlow<Account?>(null)
+    val household = HouseholdModel(app)
     val loadError = MutableStateFlow<String?>(null)
     val actionError = MutableStateFlow<String?>(null)
 
@@ -142,7 +143,11 @@ fun SettingsScreen(app: AppModel, model: SettingsModel, onBack: () -> Unit, open
     val actionError by model.actionError.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     BackHandler(onBack = onBack)
-    LaunchedEffect(model) { model.load() }
+    LaunchedEffect(model) {
+        launch { model.load() }
+        if (app.isOn(FeatureId.RosterHousehold)) launch { model.household.load() }
+    }
+    val households by model.household.households.collectAsStateWithLifecycle()
 
     SubScreen("Settings", onBack) {
         val loaded = account
@@ -151,6 +156,7 @@ fun SettingsScreen(app: AppModel, model: SettingsModel, onBack: () -> Unit, open
                 YourName(loaded, model)
                 if (app.isOn(FeatureId.AccountPush) || loaded.notifications.isNotEmpty()) Notifications(app, loaded, model)
                 if (app.isOn(FeatureId.ScheduleCalendarFeed)) loaded.calendar?.let { CalendarCard(it, model) }
+                households.forEach { HouseholdCard(it, showTeam = households.size > 1, model.household) }
                 Links(app, openBlocked, openDelete)
                 PrimaryButton("Sign out", onClick = { scope.launch { app.signOut() } }, modifier = Modifier.testTag("signOut"))
             }
@@ -188,6 +194,21 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             content = content,
         )
+    }
+}
+
+/** A pushed screen that lays out its own content, like a form with its button fixed at the bottom. Handles Back. */
+@Composable
+fun PushedScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().background(ScreenGround).statusBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("back")) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Palette.primary)
+            }
+            Text(title, style = BtType.title, color = Palette.ink, modifier = Modifier.semantics { heading() })
+        }
+        content()
     }
 }
 
