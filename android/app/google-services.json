@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "757848843288",
+    "project_id": "benchtalk-518420",
+    "storage_bucket": "benchtalk-518420.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:757848843288:android:c201e886fc545a2bb54f6d",
+        "android_client_info": {
+          "package_name": "app.benchtalk.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBrQQ12o1p3EGKiRggFrjbq2PXmQfbjwEo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
