@@ -16,7 +16,8 @@ import kotlin.math.roundToInt
  * Gets a picked photo or video ready to upload, the way the web does: the
  * file itself, a 1280px JPEG (quality 82) and a 400px JPEG (quality 75). For
  * a video both copies are of its first frame, its poster. Photos go up as
- * JPEG (HEIC is converted); videos go up as they are, never re-encoded.
+ * JPEG (HEIC is converted). A video's own file is left to ComposeModel:
+ * H.264 goes up as it is, anything else is converted first (VideoConvert).
  */
 object MediaPrep {
     const val DISPLAY_EDGE = 1280

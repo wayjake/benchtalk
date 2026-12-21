@@ -432,7 +432,7 @@ Supports 7v7, 9v9, and 11v11 formats:
 - **Server**: `/app/server/uploadthing.ts` - FileRouter configuration
 - **Client**: `/app/components/ImageUploader.tsx` - Upload UI with drag-drop
 - **Utilities**: `/app/utils/image.ts` - URL helpers
-- **Sizes are made in the browser before upload** (`utils/media-derivatives.client.ts`, shared with the feed, same as disney-social): player photos are one 320px square JPEG (`makeSquareJpeg`); feed photos get a 1280px and a 400px JPEG, and feed videos a poster from their first frame, shown with `preload="none"` so nothing of the video loads until play. Videos themselves are never re-encoded (decided 2026-11-25). UploadThing URLs are random per file, so sizes can't be found by name: store each URL you need.
+- **Sizes are made in the browser before upload** (`utils/media-derivatives.client.ts`, shared with the feed, same as disney-social): player photos are one 320px square JPEG (`makeSquareJpeg`); feed photos get a 1280px and a 400px JPEG, and feed videos a poster from their first frame, shown with `preload="none"` so nothing of the video loads until play. The web never re-encodes videos (decided 2026-11-25); the apps upload H.264 so every browser can play it: iOS through its picker's compatible encoding, Android by converting HEVC and anything else that isn't H.264 on the phone (decided 2026-12-21, `android/.../feed/VideoConvert.kt`). UploadThing URLs are random per file, so sizes can't be found by name: store each URL you need.
 
 ### 5. Position Change Detection (`/app/utils/position-changes.ts`)
 Change types:

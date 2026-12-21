@@ -37,7 +37,7 @@ export type ClientPolicy = {
 // everyone on an older build out until they update.
 export const CLIENT_POLICIES: Record<Platform, ClientPolicy> = {
   ios: { minSupported: "0.1.0", latest: "0.1.0", storeUrl: null },
-  android: { minSupported: "0.1.0", latest: "0.4.0", storeUrl: null },
+  android: { minSupported: "0.1.0", latest: "0.4.1", storeUrl: null },
 };
 
 const VERSION = /^\d{1,4}(\.\d{1,4}){0,2}$/;
