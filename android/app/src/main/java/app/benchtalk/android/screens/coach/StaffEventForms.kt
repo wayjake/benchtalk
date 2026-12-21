@@ -73,7 +73,9 @@ import app.benchtalk.android.screens.settings.PushedScaffold
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // The event page's forms: a job's form, and Remind who hasn't answered.
 
@@ -230,14 +232,14 @@ fun RemindScreen(app: AppModel, model: RemindModel, adult: Boolean, onBack: () -
     val body by model.body.collectAsStateWithLifecycle()
     val sending by model.sending.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     var confirming by remember { mutableStateOf(false) }
     val one = if (adult) "player" else "family"
     val many = if (adult) "players" else "families"
 
     LaunchedEffect(Unit) { model.load() }
 
-    PushedScaffold("Remind", onBack) {
+    // Leaving mid-send would cancel a call the server may already have acted on
+    PushedScaffold("Remind", onBack = { if (!sending) onBack() }) {
         val loaded = reminder
         when {
             loaded != null -> Column(
@@ -357,7 +359,11 @@ fun RemindScreen(app: AppModel, model: RemindModel, adult: Boolean, onBack: () -
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false
-                    scope.launch { model.send()?.let(sent) }
+                    // On the app's scope, so nothing on screen can cancel it once it's gone
+                    app.background.launch {
+                        val message = model.send() ?: return@launch
+                        withContext(Dispatchers.Main) { sent(message) }
+                    }
                 }, modifier = Modifier.testTag("confirmRemind")) { Text("Send") }
             },
             dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },

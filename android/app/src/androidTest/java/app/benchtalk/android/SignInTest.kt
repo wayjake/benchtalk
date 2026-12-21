@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 /**
  * Signs in for real, against a dev server with the demo team and email off
  * (android/README.md, "Testing"). Build with that server's address:
- * ./gradlew connectedDebugAndroidTest -Pbenchtalk.apiBase=http://localhost:5176 (with adb reverse)
+ * ./gradlew connectedDebugAndroidTest -Pbenchtalk.apiBase=http://localhost:5174, after adb reverse tcp:5174 tcp:5174
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
