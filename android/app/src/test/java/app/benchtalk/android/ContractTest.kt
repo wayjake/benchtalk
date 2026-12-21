@@ -2,6 +2,10 @@ package app.benchtalk.android
 
 import app.benchtalk.android.api.Account
 import app.benchtalk.android.api.FamilyFinances
+import app.benchtalk.android.api.FeedPage
+import app.benchtalk.android.api.Media
+import app.benchtalk.android.api.PostDetail
+import app.benchtalk.android.api.UploadSlots
 import app.benchtalk.android.api.FamilyTask
 import app.benchtalk.android.api.FamilyTasks
 import app.benchtalk.android.api.Households
@@ -80,6 +84,9 @@ class ContractTest {
         "family-tasks" to { json -> ApiJson.decodeFromString(FamilyTasks.serializer(), json) },
         "family-finances" to { json -> ApiJson.decodeFromString(FamilyFinances.serializer(), json) },
         "family-household" to { json -> ApiJson.decodeFromString(Households.serializer(), json) },
+        "feed" to { json -> ApiJson.decodeFromString(FeedPage.serializer(), json) },
+        "feed-post" to { json -> ApiJson.decodeFromString(PostDetail.serializer(), json) },
+        "feed-uploads" to { json -> ApiJson.decodeFromString(UploadSlots.serializer(), json) },
     )
 
     /**
@@ -90,8 +97,7 @@ class ContractTest {
     private val notModelledYet = setOf(
         "announcement-compose", "announcement-tracker",
         "channel-people", "channel-people-staff",
-        "family-people", "feed", "feed-post",
-        "feed-uploads", "group-people", "invite", "invite-accepted",
+        "family-people", "group-people", "invite", "invite-accepted",
         "team-announcements",
         "team-channels", "team-conversations", "team-emails-to-sort", "team-event", "team-event-remind",
         "team-event-reminded", "team-families", "team-families-invite", "team-family", "team-family-household",
@@ -168,6 +174,22 @@ class ContractTest {
         assertTrue(me.isYou)
         assertFalse(me.canRemove)
         assertFalse(me.canInvite)
+    }
+
+    @Test fun feed() {
+        val page = ApiJson.decodeFromString(FeedPage.serializer(), fixture("feed"))
+        assertTrue(page.posts.isNotEmpty())
+        val video = page.posts.flatMap { it.media }.first { it.type == Media.Type.Video }
+        // A video draws its poster and plays its url
+        assertEquals(video.displayUrl, video.picture)
+        assertTrue(video.url.startsWith("https://"))
+        val detail = ApiJson.decodeFromString(PostDetail.serializer(), fixture("feed-post"))
+        assertTrue(detail.comments.isNotEmpty())
+        assertTrue(detail.post.stats.liked)
+        val slot = ApiJson.decodeFromString(UploadSlots.serializer(), fixture("feed-uploads")).uploads.first()
+        assertEquals("PUT", slot.method)
+        assertEquals("file", slot.field)
+        assertTrue(slot.headers.isNotEmpty())
     }
 
     @Test fun errorsKeepTheServersCodeAndMessage() {

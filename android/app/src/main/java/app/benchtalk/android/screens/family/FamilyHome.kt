@@ -73,6 +73,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.benchtalk.android.api.FeatureId
+import app.benchtalk.android.api.Media
+import app.benchtalk.android.feed.ComposeModel
 import app.benchtalk.android.api.Me
 import app.benchtalk.android.app.AppModel
 import app.benchtalk.android.app.PushRoute
@@ -111,10 +113,12 @@ private class FamilyState(app: AppModel) {
     val messages = MessagesModel(app)
     val todo = TodoModel(app)
     val finances = FinancesModel(app)
+    val feed = FeedModel(app)
     val scheduleList = LazyListState()
     val messagesList = LazyListState()
     val todoList = LazyListState()
     val financesList = LazyListState()
+    val feedList = LazyListState()
 }
 
 /** A screen pushed over the tabs. Each keeps its model, so Back returns to it as it was. */
@@ -124,6 +128,9 @@ private sealed interface Pushed {
     data object Blocked : Pushed
     data object DeleteAccount : Pushed
     data class Claim(val form: ClaimForm) : Pushed
+    data class Post(val model: PostModel) : Pushed
+    data class Video(val media: Media) : Pushed
+    data class Compose(val model: ComposeModel) : Pushed
 }
 
 /**
@@ -137,6 +144,7 @@ fun FamilyHome(app: AppModel, me: Me) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Kept on the app model, so a rotation, the photo picker or Venmo come back to the same place
     val kept = app.keep("family") { FamilyState(app) }
+    val scope = rememberCoroutineScope()
     var tab by kept.tab
     val stack = kept.stack
     val schedule = kept.schedule
@@ -148,6 +156,11 @@ fun FamilyHome(app: AppModel, me: Me) {
     val finances = kept.finances
     val financesList = kept.financesList
     val financesOn = app.isOn(FeatureId.FinancesFamily)
+    val feed = kept.feed
+    val feedList = kept.feedList
+    val feedOn = app.isOn(FeatureId.FeedView)
+    val postOn = feedOn && app.isOn(FeatureId.FeedPost)
+    var askingTermsToPost by remember { mutableStateOf(false) }
     val messagesOn = app.isOn(FeatureId.MessagesInbox)
     val todoOn = app.isOn(FeatureId.TasksFamily)
     val tasks by todo.list.collectAsStateWithLifecycle()
@@ -164,6 +177,7 @@ fun FamilyHome(app: AppModel, me: Me) {
             if (messagesOn) launch { messages.load() }
             if (todoOn) launch { todo.load() }
             if (financesOn) launch { finances.load() }
+            if (feedOn) launch { feed.load() }
         }
     }
     // A push while the app is open, or a block: the badge and lists catch up
@@ -173,6 +187,7 @@ fun FamilyHome(app: AppModel, me: Me) {
             if (messagesOn) messages.load()
             if (todoOn) todo.load()
             if (financesOn) finances.load()
+            if (feedOn) feed.load()
         }
     }
 
@@ -180,6 +195,19 @@ fun FamilyHome(app: AppModel, me: Me) {
         messages.markSeen(conversationId)
         stack += Pushed.Thread(ThreadModel(app, conversationId))
         if (replyTo != null) stack += Pushed.Thread(ThreadModel(app, conversationId, rootId = replyTo))
+    }
+
+    fun openPost(postId: String) {
+        stack += Pushed.Post(PostModel(app, postId, feed))
+    }
+
+    fun newPost() {
+        if (app.needsTerms) {
+            askingTermsToPost = true
+            return
+        }
+        val teams = (app.me?.family.orEmpty()).map { it.teamId to it.teamName }.distinctBy { it.first }
+        stack += Pushed.Compose(ComposeModel(app, context.applicationContext, teams))
     }
 
     fun pop() {
@@ -199,7 +227,11 @@ fun FamilyHome(app: AppModel, me: Me) {
                 tab = FamilyTab.Messages
                 if (messagesOn && route.conversationId != null) openThread(route.conversationId, route.replyTo)
             }
-            is PushRoute.Feed -> { stack.clear(); tab = FamilyTab.Feed }
+            is PushRoute.Feed -> {
+                stack.clear()
+                tab = FamilyTab.Feed
+                if (feedOn && route.postId != null) openPost(route.postId)
+            }
             PushRoute.Todo -> { stack.clear(); tab = FamilyTab.Todo }
             PushRoute.Finances -> { stack.clear(); tab = FamilyTab.Finances }
             is PushRoute.Web -> openWeb(context, app.client.web(route.path))
@@ -228,6 +260,13 @@ fun FamilyHome(app: AppModel, me: Me) {
             Pushed.Blocked -> BlockedPeopleScreen(app, onBack = ::pop)
             Pushed.DeleteAccount -> DeleteAccountScreen(app, onBack = ::pop)
             is Pushed.Claim -> ClaimScreen(app, finances, top.form, onBack = ::pop)
+            is Pushed.Post -> PostScreen(app, top.model, feed, onBack = ::pop, openVideo = { stack += Pushed.Video(it) })
+            is Pushed.Video -> VideoScreen(top.media, onBack = ::pop)
+            is Pushed.Compose -> ComposeScreen(app, top.model, onPosted = { detail ->
+                feed.added(detail)
+                stack.remove(top)
+                scope.launch { feedList.scrollToItem(0) }
+            }, onBack = { stack.remove(top) })
             null -> Scaffold(
                 containerColor = Palette.canvas,
                 bottomBar = {
@@ -266,7 +305,15 @@ fun FamilyHome(app: AppModel, me: Me) {
                         FamilyTab.Messages ->
                             if (messagesOn) MessagesScreen(messages, messagesList, padding, topBar, open = { openThread(it) })
                             else ComingTab(app, tab, padding, topBar)
-                        FamilyTab.Feed -> ComingTab(app, tab, padding, topBar)
+                        FamilyTab.Feed ->
+                            if (feedOn) FeedScreen(
+                                app, feed, feedList, padding, topBar,
+                                canPost = postOn,
+                                openPost = { openPost(it.id) },
+                                openVideo = { stack += Pushed.Video(it) },
+                                newPost = ::newPost,
+                            )
+                            else ComingTab(app, tab, padding, topBar)
                         FamilyTab.Todo ->
                             if (todoOn) TodoScreen(app, todo, todoList, padding, topBar)
                             else ComingTab(app, tab, padding, topBar)
@@ -280,6 +327,13 @@ fun FamilyHome(app: AppModel, me: Me) {
                 }
             }
         }
+    }
+
+    if (askingTermsToPost) {
+        TermsDialog(app, onDone = { agreed ->
+            askingTermsToPost = false
+            if (agreed) newPost()
+        })
     }
 
     NotifyAsk(app)

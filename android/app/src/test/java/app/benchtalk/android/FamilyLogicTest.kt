@@ -175,3 +175,20 @@ class LoopTwoLogicTest {
         org.junit.Assert.assertEquals("Ava, Leo & Mia", model.kidNames(household("Ava Lopez", "Leo Lopez", "Mia Lopez")))
     }
 }
+
+class MediaPrepTest {
+    @org.junit.Test fun scalesDownNeverUp() {
+        val fit = app.benchtalk.android.feed.MediaPrep::fit
+        org.junit.Assert.assertEquals(1280 to 960, fit(4032, 3024, 1280))
+        org.junit.Assert.assertEquals(300 to 400, fit(3024, 4032, 400))
+        org.junit.Assert.assertEquals(800 to 600, fit(800, 600, 1280))
+    }
+
+    @org.junit.Test fun heicBecomesJpeg() {
+        val keeps = app.benchtalk.android.feed.MediaPrep::keepsItsType
+        org.junit.Assert.assertTrue(keeps("image/jpeg"))
+        org.junit.Assert.assertTrue(keeps("image/png"))
+        org.junit.Assert.assertFalse(keeps("image/heic"))
+        org.junit.Assert.assertFalse(keeps("image/heif"))
+    }
+}

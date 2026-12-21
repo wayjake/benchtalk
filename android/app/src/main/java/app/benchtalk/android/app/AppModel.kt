@@ -68,7 +68,8 @@ class AppModel(
     private val refreshing = Mutex()
 
     /** For work nobody waits on: a new push token from Firebase. */
-    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Work that outlives a screen, like giving up a draft upload */
+    internal val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val push = PushCenter()
 

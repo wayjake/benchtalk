@@ -113,7 +113,7 @@ export const FEATURES: readonly Feature[] = [
   { id: "messages.staff", name: "Staff Messages: their inbox, private threads with families, Send by email", area: "messages", who: "staff", screens: ["coach-09-messages", "coach-10-thread"], web: "live", ios: { status: "beta", since: "0.16.0", note: "The team chat, channels, private threads and groups, New message, the Email switch and Try again, Mark unread. Making and managing channels and sorting emails stay on the web" }, android: planned },
   { id: "messages.channels", name: "Channels (staff make and manage them)", area: "messages", who: "both", screens: ["coach-09-messages"], web: "live", ios: { status: "beta", since: "0.18.0", note: "Families read channels and Leave from 0.13.0; staff make, edit, archive and pick who's in them from 0.18.0" }, android: planned },
   { id: "messages.email-sorting", name: "Emails to sort, coach notes on a family", area: "messages", who: "staff", screens: ["coach-09-messages", "coach-10-thread"], web: "live", ios: { status: "beta", since: "0.20.0" }, android: planned },
-  { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0", note: "Messages and people so far; posts and comments come with the feed" }, android: { status: "beta", since: "0.2.0", note: "Messages and people so far; posts and comments come with the feed" }, storeRequired: true },
+  { id: "messages.report-block", name: "Report a message or post, block a person", area: "messages", who: "both", screens: [], web: "planned", ios: { status: "beta", since: "0.3.0", note: "Messages and people so far; posts and comments come with the feed" }, android: { status: "beta", since: "0.2.0", note: "Posts and comments since 0.3.0" }, storeRequired: true },
   { id: "messages.reports", name: "Staff review reports: remove or dismiss", area: "messages", who: "staff", screens: [], web: "live", ios: { status: "beta", since: "0.21.0", note: "The report push still opens the web until coach pushes open screens" }, android: planned },
 
   // Announcements
@@ -134,8 +134,8 @@ export const FEATURES: readonly Feature[] = [
   { id: "finances.family", name: "Family finances: amount due, pay with Venmo or Zelle, I sent a payment", area: "finances", who: "family", screens: ["family-03-finances"], web: "live", ios: { status: "beta", since: "0.6.0" }, android: { status: "beta", since: "0.3.0" } },
 
   // Feed
-  { id: "feed.view", name: "Feed: photos and videos, likes, comments", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed", "family-05-post"], web: "live", ios: { status: "beta", since: "0.7.0" }, android: planned },
-  { id: "feed.post", name: "Post photos and videos", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed"], web: "live", ios: { status: "beta", since: "0.8.0" }, android: planned },
+  { id: "feed.view", name: "Feed: photos and videos, likes, comments", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed", "family-05-post"], web: "live", ios: { status: "beta", since: "0.7.0" }, android: { status: "beta", since: "0.3.0" } },
+  { id: "feed.post", name: "Post photos and videos", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed"], web: "live", ios: { status: "beta", since: "0.8.0" }, android: { status: "beta", since: "0.3.0" } },
 
   // Team settings
   { id: "settings.team", name: "Team settings: details, arrival times, kind", area: "settings", who: "staff", screens: ["coach-19-settings"], web: "live", ios: planned, android: planned },
