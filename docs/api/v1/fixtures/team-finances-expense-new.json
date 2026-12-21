@@ -1,0 +1,60 @@
+{
+  "today": "2026-12-21",
+  "intro": "What it's for, what it costs and who shares it. Families see their share once you send invoices.",
+  "detailsLabel": "Details for families",
+  "categories": [
+    {
+      "id": "ref_fees",
+      "label": "Ref fees"
+    },
+    {
+      "id": "tournament",
+      "label": "Tournament fees"
+    },
+    {
+      "id": "lodging_travel",
+      "label": "Lodging & travel"
+    },
+    {
+      "id": "uniform",
+      "label": "Uniforms & gear"
+    },
+    {
+      "id": "other",
+      "label": "Other"
+    }
+  ],
+  "defaultCategory": "tournament",
+  "members": [
+    {
+      "key": "player:01a29a36-4e0e-7052-9e1a-dc0eb0f2be7d",
+      "name": "Ava Lopez",
+      "detail": "#4",
+      "guest": false,
+      "ticked": true
+    },
+    {
+      "key": "player:01a29a36-4e15-7042-a614-065ac1b6c7b1",
+      "name": "Chloe Nguyen",
+      "detail": "#2",
+      "guest": false,
+      "ticked": true
+    },
+    {
+      "key": "staff:01a29a36-4e08-7000-bec2-85e351c0743f",
+      "name": "Sam Ortega",
+      "detail": "Staff",
+      "guest": false,
+      "ticked": false
+    }
+  ],
+  "games": [
+    {
+      "id": "01a29a36-4e3b-7026-bb8e-c79d10706157",
+      "opponent": "Canyon Comets",
+      "gameDate": "2026-12-28"
+    }
+  ],
+  "gamesHint": "Shows the cost on your schedule and each family's share on theirs.",
+  "webPath": "/dashboard/team/r4z96c2/finances/items/new"
+}
