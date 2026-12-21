@@ -2,7 +2,7 @@
 
 Kotlin and Jetpack Compose app for Android phones, built against the versioned API in `docs/api/v1/`, the same contract the iOS app uses. The plan, phases and open decisions are in `docs/native-app.md` (Android has its own section there).
 
-Phase 0 is built: launch, the `/config` gate with the update screen, sign-in by emailed code or password, and a signed-in home that shows `/me` and opens each team or kid on the web.
+Phase 0 is built: launch, the `/config` gate with the update screen, sign-in by emailed code or password, and a signed-in home that shows `/me` and opens each team or kid on the web. Since 0.2.0 a family gets the family side: Schedule (RSVPs, jobs), Messages (list, thread, replies, reactions, Got it, read receipts, report and block), Settings (notifications, calendar, blocked people, Delete account), with Feed, To do and Finances opening on the web for now. Coaches with no kids keep the Phase 0 home.
 
 ## Setup
 
@@ -26,6 +26,16 @@ Two things the emulator needs from the Mac side:
 - **Plain HTTP.** Only Debug may use `http://`, and only to 10.0.2.2, localhost and 127.0.0.1 (`src/debug/res/xml/network_security_config.xml`).
 
 To sign in with an emailed code without sending email, run the dev server with Resend blanked: `RESEND_API_KEY= EMAIL_FROM= npm run dev -- --port 5174 --strictPort`. The server then returns `devCode`, and Debug builds show a button to use it. The dev database needs the demo team (`ios/README.md`, "A dev database with the demo team", works for both apps).
+
+## Push (Firebase Cloud Messaging)
+
+The app gets pushes through FCM as data-only messages (`title`, `body`, `url`, `tag`) and builds every notification itself (`push/PushService.kt`), so a tap always goes through `MainActivity` and `PushRoute`, like iOS. Firebase is set up without the google-services Gradle plugin: `app/build.gradle.kts` reads `app/google-services.json` when it's there and compiles its four values into `BuildConfig`, and `FirebasePush` starts Firebase from them. Without the file the app builds and runs with push off (Settings hides This phone), which is how CI builds it.
+
+- The Firebase project is "BenchTalk", with an Android app for `app.benchtalk.android`. Its `google-services.json` goes in `app/` and is committed: it holds only the app's public client ids, not secrets. (Not made yet, 2026-12-21.)
+- The server sends through the FCM HTTP v1 API with the project's service account (`FCM_SERVICE_ACCOUNT`, base64 JSON, production only; `app/utils/fcm.server.ts`). A dev server without it answers Send a test notification with 503.
+- The token is saved (`PUT /api/v1/push/device`) only while notifications are allowed on the phone, and taken back (`DELETE`) when they're not, so the server never thinks a phone with notifications off gets them.
+- Android 13 and up ask for `POST_NOTIFICATIONS` after the app's own sheet, shown once after the first RSVP or message. UI tests grant it ahead (`GrantPermissionRule`), or with `adb shell pm grant app.benchtalk.android android.permission.POST_NOTIFICATIONS`.
+- Try a notification's link without Firebase: `adb shell am start -n app.benchtalk.android/.MainActivity -a app.benchtalk.android.OPEN_PUSH --es url /family/messages/<conversation id>`.
 
 ## Building and testing from the command line
 
@@ -71,6 +81,9 @@ If Gradle reports "0 compatible devices" or adb commands hang, the emulator has 
 | `…/api/` | `ApiClient` (OkHttp, the `BenchTalk-Client` header on every call), the response models, lenient decoding (`Lenient.kt`), errors, and the token store (`KeystoreTokenStore`) |
 | `…/design/` | Colours (`Palette`, generated), type (`BtType`), the theme, and the shared composables: buttons, cards, fields, chips, grounds, the lockup |
 | `…/screens/` | `Root` (which screen shows), launch, welcome, sign-in and code, update required, can't connect, home, nothing here yet, and `Web.kt` (pages that stay on the web open in a Custom Tab) |
+| `…/screens/family/` | The family side: `FamilyHome` (the tabs, the menu, the screens pushed over them, the notification ask), Schedule (`ScheduleModel`, `EventCard`), Messages (`MessagesModel`, `ThreadScreen`), `Safety.kt` (the terms check) |
+| `…/screens/settings/` | Settings, Blocked people and Delete account |
+| `…/push/` | `FirebasePush` (starts Firebase, the token, whether notifications are on) and `PushService` (turns a message into a notification) |
 | `app/src/main/res/` | Fonts, the launcher icon and brand drawables (generated), the splash theme, backup rules |
 | `app/src/test/` | Unit tests; the fixtures come from `docs/api/v1/fixtures/` (the `fixtures` system property) |
 | `app/src/androidTest/` | UI tests against the demo team |
@@ -86,14 +99,15 @@ If Gradle reports "0 compatible devices" or adb commands hang, the emulator has 
 - **Colours.** Colour names come from `docs/design-system/tokens.json` through `Palette`, chosen by `docs/design-system/color-guide.md`. Never a hex in Kotlin. After changing tokens or `brand/`, run `node android/scripts/assets.ts` from the repo root.
 - **Type.** Use `BtType`: Barlow Semi Condensed for display, Geist for the rest, in `sp`, so they follow the phone's font size.
 - **Tests find things by tag.** Interactive composables get a `testTag`, which doubles as the resource id (`testTagsAsResourceId`), so UI tests and `uiautomator` reach the same names.
-- **Versions.** `versionName` and `versionCode` in `app/build.gradle.kts` make the client header, `android/0.1.0 (1)`. The server's `minSupported` for `android` (`CLIENT_POLICIES` in `app/utils/api-client.ts`) is compared against `versionName`.
+- **Navigation.** By hand, not Navigation Compose: `FamilyHome` keeps the selected tab and a stack of screens pushed over the tabs (each with its own model, so Back returns to it as it was), and each tab's list state lives there too so switching tabs keeps the scroll. A notification's `url` goes through `PushRoute.parse`, which opens only `/family/...` paths with UUID ids; anything else opens on the web.
+- **Versions.** `versionName` and `versionCode` in `app/build.gradle.kts` make the client header, `android/0.2.0 (2)`. The server's `minSupported` for `android` (`CLIENT_POLICIES` in `app/utils/api-client.ts`) is compared against `versionName`.
 - **Dependencies.** Versions live in `gradle/libs.versions.toml`. AGP 9 builds Kotlin itself, so there's no `kotlin-android` plugin.
 
 ## Not decided yet
 
 Placeholders until they're decided (`docs/native-app.md`, Android):
 
-- **Application id**: `app.benchtalk.android`, matching the iOS bundle id's pattern. It can't change once the app is on Google Play, so it needs a yes before the first upload.
 - **Minimum Android version**: 10 (API 29). Compose and the Keystore work from 24, but 29 still reaches nearly every phone families use and drops old storage and permission paths.
 - **Signing**: none yet. Release builds are unsigned until a Play App Signing upload key is made.
-- **Google Play account**: personal or organization (`docs/store-requirements.md`). A new personal account must run a closed test with 12 testers for 14 days before it can publish; an organization account needs a D-U-N-S number.
+- **Application id** `app.benchtalk.android` (decided 2026-12-21) is reserved only once the app is created in Play Console.
+- **Google Play account**: an organization account (decided 2026-12-21), which needs a D-U-N-S number first.

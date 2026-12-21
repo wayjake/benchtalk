@@ -98,10 +98,15 @@ Same phases against the same contract, with the parity catalog showing how far i
 
 **Phase 0: built** (Android 0.1.0, `auth.password`, `auth.email-code`, `account.legal`): launch, the `/config` gate with the update screen, sign-in by password or emailed code, and a home that shows `/me` and opens each team or kid on the web. Unit tests run every fixture through the decoders and `AppModel` against MockWebServer; UI tests sign in as the demo coach and a demo parent on an emulator.
 
+**Loop 1: built** (Android 0.2.0, 2026-12-21): the family side's tabs (Schedule · Messages · Feed · To do · Finances, the last three opening on the web until loop 2), Schedule with RSVPs and jobs, Messages with replies, reactions, Got it and read receipts, Settings with notifications, the calendar feed, Blocked people and Delete account, the terms check before a first post, report then block, and push through FCM. Together they clear `storeBlockers("android")`. `account.push` stays `planned` in the catalog until the Firebase project's files are in and a real push has reached a phone.
+
+**Decided 2026-12-21:**
+- **Application id** `app.benchtalk.android`. No public Play listing uses it; it's reserved once the app is created in Play Console, and permanent after that.
+- **Google Play account:** an organization account (needs a D-U-N-S number), so no 14-day closed test with 12 testers before publishing.
+
 **Built, confirm:**
-- **Application id** `app.benchtalk.android`. Permanent once on Google Play.
 - **Minimum Android 10 (API 29)**, targeting 17 (API 37).
-- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; screens switched by hand in `Root` (Navigation Compose comes with the tab bars in Phase 1).
+- **Stack:** Compose with Material 3 underneath the design system; OkHttp and kotlinx.serialization; the token encrypted with a Keystore key; navigation by hand (a tab, and a stack of screens pushed over it, in `FamilyHome`) rather than Navigation Compose.
 
 **What iOS taught, built in from the start:**
 - Release calls `https://www.benchtalk.app`, never the bare domain: it redirects, and a client can drop the `Authorization` header on a redirect to another host (iOS `21c8e88`). OkHttp's redirects are off.
@@ -112,7 +117,7 @@ Same phases against the same contract, with the parity catalog showing how far i
 - UI tests wait for a screen or sheet before tapping (`3e0b3b6`); Compose's `waitUntil` does the same.
 - New for Android: a debug build must declare and be granted `ACCESS_LOCAL_NETWORK` to reach the dev server from an Android 17 emulator.
 
-**Loops.** Android catches up a group at a time, bigger than the iOS loops because the API, fixtures and catalog entries already exist and the iOS screens are the reference: (1) the family app shell with Schedule and RSVPs, Messages and Settings with Delete account, push through FCM (needs a Firebase project and server support beside APNs), and report and block, which together clear `storeBlockers("android")`; (2) To do, Finances, the Feed and the household; (3) the coach side's five tabs; (4) Phase 3. Each loop bumps `versionName` and the catalog's `since` together and ends with the ship checklist, like iOS.
+**Loops.** Android catches up a group at a time, bigger than the iOS loops because the API, fixtures and catalog entries already exist and the iOS screens are the reference: (1) the family app shell with Schedule and RSVPs, Messages and Settings with Delete account, push through FCM (server support built beside APNs; needs the Firebase project), and report and block, which together clear `storeBlockers("android")`; (2) To do, Finances, the Feed and the household; (3) the coach side's five tabs; (4) Phase 3. Each loop bumps `versionName` and the catalog's `since` together and ends with the ship checklist, like iOS.
 
 ## Patterns to borrow (Mobbin, iOS)
 

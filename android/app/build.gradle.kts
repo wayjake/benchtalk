@@ -47,7 +47,7 @@ android {
         targetSdk = 37
         // versionName is the marketing version the server compares with
         // minSupported; versionCode goes up by one with every build uploaded.
-        // Together they make the client header, "android/0.1.0 (1)".
+        // Together they make the client header, "android/0.2.0 (2)".
         versionCode = 2
         versionName = "0.2.0"
 
@@ -114,6 +114,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.androidx.fragment)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 

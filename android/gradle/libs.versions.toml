@@ -2,6 +2,8 @@
 # Maven Central: the newest stable of each. Bump them together, then
 # ./gradlew test assembleDebug lint.
 [versions]
+# Play services bring fragment 1.1.0, too old for the permission request (lint InvalidFragmentVersionForActivityResult)
+fragment = "1.9.2"
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
@@ -18,6 +20,7 @@ testRunner = "1.7.0"
 firebaseBom = "35.3.0"
 
 [libraries]
+androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
