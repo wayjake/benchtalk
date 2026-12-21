@@ -60,7 +60,22 @@ enum class FeatureId(val id: String) {
     AuthEmailCode("auth.email-code"),
     AuthEmailLink("auth.email-link"),
     AccountSides("account.sides"),
+    AccountSettings("account.settings"),
+    AccountDelete("account.delete"),
+    AccountTerms("account.terms"),
+    AccountPush("account.push"),
     ScheduleFamily("schedule.family"),
+    ScheduleRsvp("schedule.rsvp"),
+    ScheduleJobs("schedule.jobs"),
+    ScheduleCalendarFeed("schedule.calendar-feed"),
+    MessagesInbox("messages.inbox"),
+    MessagesThread("messages.thread"),
+    MessagesReactions("messages.reactions"),
+    MessagesReportBlock("messages.report-block"),
+    AnnouncementsGotIt("announcements.got-it"),
+    FeedView("feed.view"),
+    TasksFamily("tasks.family"),
+    FinancesFamily("finances.family"),
 }
 
 /** POST /auth/password, /auth/email-code/verify and /auth/link */

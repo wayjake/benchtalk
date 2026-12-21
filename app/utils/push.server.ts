@@ -2,6 +2,7 @@ import { sendNotification, WebPushError } from "web-push";
 import { apiSessions, db, devicePushTokens, pushSubscriptions, users } from "~/db";
 import { and, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
 import { isApnsConfigured, sendApns } from "~/utils/apns.server";
+import { isFcmConfigured, sendFcm } from "~/utils/fcm.server";
 import type { ApnsEnvironment } from "~/utils/apns";
 import { isSwitchable, isSwitchableKind, parseNotifyPrefs, prefKey, wantsNotification, type NotifyChannel, type NotifyKind, type NotifyPrefs } from "~/utils/notify";
 
@@ -137,6 +138,9 @@ export async function deleteSessionTokens(sessionId: string) {
   await db.delete(devicePushTokens).where(eq(devicePushTokens.sessionId, sessionId));
 }
 
+/** Whether this server can push to the apps on that platform (its key is set) */
+export const canPushApp = (platform: string) => (platform === "android" ? isFcmConfigured() : platform === "ios" ? isApnsConfigured() : false);
+
 // Tokens whose sign-in is still live: Sign out, a password reset or an expired
 // session stop pushes to that phone here, whatever is left in the table.
 async function liveDeviceTokens(where: SQL) {
@@ -147,32 +151,52 @@ async function liveDeviceTokens(where: SQL) {
     .where(and(where, isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, new Date().toISOString())));
 }
 
-/** Of these people, the ones with an app install whose sign-in is still live (they'd get an app push) */
+/**
+ * Of these people, the ones with an app install whose sign-in is still live
+ * and whose platform this server can push to (they'd get an app push). An
+ * Android token while FCM isn't set up, or an iOS one without APNs, doesn't count.
+ */
 export async function usersWithLiveDevice(userIds: string[]) {
-  if (userIds.length === 0) return new Set<string>();
+  const platforms = (["ios", "android"] as const).filter(canPushApp);
+  if (userIds.length === 0 || platforms.length === 0) return new Set<string>();
   const rows = await db
     .selectDistinct({ userId: devicePushTokens.userId })
     .from(devicePushTokens)
     .innerJoin(apiSessions, eq(devicePushTokens.sessionId, apiSessions.id))
-    .where(and(inArray(devicePushTokens.userId, userIds), isNull(apiSessions.revokedAt), gt(apiSessions.expiresAt, new Date().toISOString())));
+    .where(
+      and(
+        inArray(devicePushTokens.userId, userIds),
+        inArray(devicePushTokens.platform, platforms),
+        isNull(apiSessions.revokedAt),
+        gt(apiSessions.expiresAt, new Date().toISOString())
+      )
+    );
   return new Set(rows.map((r) => r.userId));
 }
 
 async function deliverToDevices(devices: { token: string; environment: string; platform: string }[], payload: PushPayload): Promise<PushResult> {
   const result: PushResult = { sent: 0, failed: [], removed: 0 };
   const gone: string[] = [];
+  const apns = isApnsConfigured();
+  const fcm = isFcmConfigured();
   await Promise.allSettled(
-    devices
-      .filter((d) => d.platform === "ios")
-      .map(async (d) => {
-        const r = await sendApns(d.token, d.environment === "sandbox" ? "sandbox" : "production", payload);
-        if (r.outcome === "sent") result.sent++;
-        else {
-          if (r.outcome === "remove") gone.push(d.token);
-          else console.error(`Push failed (Apple, ${r.status ?? "no status"}):`, r.reason);
-          result.failed.push({ service: "Apple (BenchTalk app)", status: r.status, reason: (r.reason ?? "").slice(0, 300) });
-        }
-      })
+    devices.map(async (d) => {
+      // iOS through Apple, Android through Google, each only when its key is set
+      const r =
+        d.platform === "ios" && apns
+          ? await sendApns(d.token, d.environment === "sandbox" ? "sandbox" : "production", payload)
+          : d.platform === "android" && fcm
+            ? await sendFcm(d.token, payload)
+            : null;
+      if (!r) return;
+      const service = d.platform === "android" ? "Google (BenchTalk app)" : "Apple (BenchTalk app)";
+      if (r.outcome === "sent") result.sent++;
+      else {
+        if (r.outcome === "remove") gone.push(d.token);
+        else console.error(`Push failed (${service}, ${r.status ?? "no status"}):`, r.reason);
+        result.failed.push({ service, status: r.status, reason: (r.reason ?? "").slice(0, 300) });
+      }
+    })
   );
   if (gone.length > 0) {
     await db.delete(devicePushTokens).where(inArray(devicePushTokens.token, gone));
@@ -185,7 +209,7 @@ const merge = (a: PushResult, b: PushResult): PushResult => ({ sent: a.sent + b.
 
 // Sends to every device of every user given who wants this kind of
 // notification (see utils/notify.ts): their browsers (Web Push) and their
-// phones with the app (APNs), each only when its keys are set. Awaited by
+// phones with the app (APNs for iOS, FCM for Android), each only when its keys are set. Awaited by
 // callers on purpose: on serverless hosts work left running after the
 // response may never finish. Failures are logged and returned, never thrown,
 // so a push problem can't break the action.
@@ -193,7 +217,7 @@ export async function sendPush(userIds: string[], kind: NotifyKind, payload: Pus
   const none: PushResult = { sent: 0, failed: [], removed: 0 };
   let ids = [...new Set(userIds)];
   const web = isPushConfigured();
-  const apps = isApnsConfigured();
+  const apps = isApnsConfigured() || isFcmConfigured();
   if (ids.length === 0 || (!web && !apps)) return none;
 
   if (isSwitchableKind(kind)) {
@@ -210,7 +234,7 @@ export async function sendPush(userIds: string[], kind: NotifyKind, payload: Pus
   return merge(webResult, appResult);
 }
 
-/** "Send a test" from the app: only to this signed-in device, with what Apple said. Null when it has no token. */
+/** "Send a test" from the app: only to this signed-in device, with what Apple or Google said. Null when it has no token. */
 export async function sendDeviceTestPush(sessionId: string, payload: PushPayload) {
   const devices = await liveDeviceTokens(eq(devicePushTokens.sessionId, sessionId));
   if (devices.length === 0) return null;

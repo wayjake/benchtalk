@@ -6,6 +6,7 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -70,22 +71,29 @@ class ApiClient(
 
     suspend fun me(): Me = send("me", Me.serializer(), signedIn = true)
 
-    // Sending
+    // Sending. Each area's calls are extensions in their own file
+    // (FamilyApi.kt, MessagesApi.kt, AccountApi.kt), all through here.
 
-    private suspend fun <T> send(
+    internal suspend fun <T> send(
         path: String,
         answer: DeserializationStrategy<T>?,
         method: String = "GET",
         body: JsonObject? = null,
         signedIn: Boolean = false,
+        query: Map<String, String> = emptyMap(),
     ): T = withContext(Dispatchers.IO) {
+        val url = "${client.apiBase}/api/v1/$path".toHttpUrl().newBuilder()
+            .apply { query.forEach { (name, value) -> addQueryParameter(name, value) } }
+            .build()
+        // A body-less POST still needs a body for OkHttp; DELETE may go without
+        val payload = body ?: if (method == "POST" || method == "PUT" || method == "PATCH") JsonObject(emptyMap()) else null
         val request = Request.Builder()
-            .url("${client.apiBase}/api/v1/$path")
+            .url(url)
             .header("BenchTalk-Client", client.header)
             .header("Accept", "application/json")
             .apply {
                 if (signedIn) tokens.read()?.let { header("Authorization", "Bearer $it") }
-                method(method, body?.let { ApiJson.encodeToString(JsonObject.serializer(), it).toRequestBody(JSON) })
+                method(method, payload?.let { ApiJson.encodeToString(JsonObject.serializer(), it).toRequestBody(JSON) })
             }
             .build()
 

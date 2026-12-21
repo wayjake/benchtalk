@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.benchtalk.android.app.AppModel
 import app.benchtalk.android.app.AppModel.Phase
+import app.benchtalk.android.api.FeatureId
+import app.benchtalk.android.screens.family.FamilyHome
 
 /** The one AppModel, for the few views deep in a screen that need it (links to the web). */
 val LocalAppModel = staticCompositionLocalOf<AppModel> { error("No AppModel") }
@@ -58,7 +60,12 @@ fun Root(model: AppModel) {
                 Phase.Unreachable -> UnreachableScreen(model)
                 is Phase.UpdateRequired -> UpdateRequiredScreen(shown.info)
                 Phase.SignedOut -> SignedOutFlow(model)
-                is Phase.SignedIn -> if (shown.me.isEmpty) NothingYetScreen(model, shown.me) else HomeScreen(model, shown.me)
+                is Phase.SignedIn -> when {
+                    shown.me.isEmpty -> NothingYetScreen(model, shown.me)
+                    // Families get the family side; coaches keep Phase 0's home until the coach side comes
+                    shown.me.family.isNotEmpty() && model.isOn(FeatureId.ScheduleFamily) -> FamilyHome(model, shown.me)
+                    else -> HomeScreen(model, shown.me)
+                }
             }
         }
     }
