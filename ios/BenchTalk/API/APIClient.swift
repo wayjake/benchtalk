@@ -433,6 +433,26 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/finances/\(type)/\(id)", method: "POST", body: action, signedIn: true, timeout: 60)
     }
 
+    /// GET /teams/:teamId/finances/expenses: what New expense offers (finances.expenses)
+    func newExpenseOptions(_ teamId: String) async throws(APIFailure) -> NewExpenseOptions {
+        try await send("teams/\(teamId)/finances/expenses", signedIn: true)
+    }
+
+    /// POST /teams/:teamId/finances/expenses: makes it with who shares it
+    func createExpense(_ teamId: String, _ body: ExpenseBody) async throws(APIFailure) -> ExpenseCreated {
+        try await send("teams/\(teamId)/finances/expenses", method: "POST", body: body, signedIn: true, timeout: 60)
+    }
+
+    /// GET /teams/:teamId/finances/expenses/:itemId
+    func expense(_ teamId: String, _ itemId: String) async throws(APIFailure) -> ExpensePage {
+        try await send("teams/\(teamId)/finances/expenses/\(itemId)", signedIn: true)
+    }
+
+    /// POST /teams/:teamId/finances/expenses/:itemId { action, ... }: the page as it is now
+    func expenseAction(_ teamId: String, _ itemId: String, _ body: ExpenseBody) async throws(APIFailure) -> ExpenseActed {
+        try await send("teams/\(teamId)/finances/expenses/\(itemId)", method: "POST", body: body, signedIn: true, timeout: 60)
+    }
+
     // MARK: Tasks (staff)
 
     func tasks(_ teamId: String) async throws(APIFailure) -> TeamTasks {

@@ -112,21 +112,13 @@ struct FinancesMemberView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(page.shares.enumerated()), id: \.element.id) { index, share in
                         if index > 0 { Divider().padding(.leading, 16) }
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(share.name).font(.btBody).foregroundStyle(Palette.ink)
-                                Spacer(minLength: 8)
-                                if share.leftCents > 0 {
-                                    Text("\(Money.format(share.leftCents)) left").font(.btBodyStrong).foregroundStyle(Palette.danger)
-                                } else {
-                                    Text("Done").font(.btBodyStrong).foregroundStyle(Palette.success)
-                                }
-                            }
-                            Text(shareLine(share)).font(.btCaption).foregroundStyle(Palette.muted)
+                        if app.isOn(.financesExpenses) {
+                            NavigationLink(value: ExpenseRoute(id: share.expenseId, name: share.name)) { shareRow(share) }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("share-\(share.name)")
+                        } else {
+                            shareRow(share)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .accessibilityElement(children: .combine)
                     }
                     if let credit = page.credit {
                         Divider()
@@ -135,6 +127,25 @@ struct FinancesMemberView: View {
                 }
             }
         }
+    }
+
+    private func shareRow(_ share: MemberShare) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(share.name).font(.btBody).foregroundStyle(Palette.ink)
+                Spacer(minLength: 8)
+                if share.leftCents > 0 {
+                    Text("\(Money.format(share.leftCents)) left").font(.btBodyStrong).foregroundStyle(Palette.danger)
+                } else {
+                    Text("Done").font(.btBodyStrong).foregroundStyle(Palette.success)
+                }
+            }
+            Text(shareLine(share)).font(.btCaption).foregroundStyle(Palette.muted)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 
     private func shareLine(_ share: MemberShare) -> String {

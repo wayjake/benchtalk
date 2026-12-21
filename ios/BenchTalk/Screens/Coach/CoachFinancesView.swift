@@ -4,8 +4,8 @@ import SwiftUI
 /// finances.record-payment): the four totals, Payments to confirm (Record it,
 /// Confirm it arrived, Dismiss), Ready to invoice, the expenses, People (each
 /// opens their page here), Recent activity with Undo and Send receipt, and How
-/// families pay. Expenses, invoices and payment accounts open on the web until
-/// they're in the app.
+/// families pay. Expenses open their page here (finances.expenses); invoices
+/// and payment accounts open on the web until they're in the app.
 struct CoachFinancesView: View {
     let me: Me
     let team: StaffTeam
@@ -22,9 +22,11 @@ struct CoachFinancesView: View {
     @State private var undoing: FinanceActivity?
     @State private var dismissingPayment: ReceivedPayment?
     @State private var dismissingClaim: PaymentClaim?
+    @State private var path = NavigationPath()
+    @State private var addingExpense = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if let finances {
                     content(finances)
@@ -41,8 +43,17 @@ struct CoachFinancesView: View {
             .navigationDestination(for: FinancePerson.self) { person in
                 FinancesMemberView(team: team, type: person.type, id: person.id, name: person.name) { Task { await load() } }
             }
+            .navigationDestination(for: ExpenseRoute.self) { route in
+                ExpenseView(team: team, route: route) { Task { await load() } }
+            }
         }
         .task { await load() }
+        .sheet(isPresented: $addingExpense) {
+            NewExpenseView(team: team) { made in
+                Task { await load() }
+                path.append(ExpenseRoute(id: made.id, name: made.page.name))
+            }
+        }
         .sheet(item: $confirming) { claim in
             if let finances {
                 ConfirmClaimSheet(claim: claim, methods: finances.methods, today: finances.today) { action in
@@ -183,11 +194,19 @@ struct CoachFinancesView: View {
             HStack {
                 SectionHeading(title: "Expenses", count: finances.expenses.count)
                 Spacer()
-                WebRowLink(path: "\(finances.webPath)/items/new") {
-                    Label("New expense", systemImage: "plus").font(.btLabel)
+                if app.isOn(.financesExpenses) {
+                    Button { addingExpense = true } label: {
+                        Label("New expense", systemImage: "plus").font(.btLabel)
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityIdentifier("newExpense")
+                } else {
+                    WebRowLink(path: "\(finances.webPath)/items/new") {
+                        Label("New expense", systemImage: "plus").font(.btLabel)
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityIdentifier("newExpense")
                 }
-                .buttonStyle(PillButtonStyle())
-                .accessibilityIdentifier("newExpense")
             }
             if finances.expenses.isEmpty {
                 Card {
@@ -200,8 +219,14 @@ struct CoachFinancesView: View {
                 }
             }
             ForEach(finances.expenses) { expense in
-                WebRowLink(path: "\(finances.webPath)/items/\(expense.id)") { ExpenseCard(expense: expense) }
-                    .accessibilityIdentifier("expense-\(expense.name)")
+                if app.isOn(.financesExpenses) {
+                    NavigationLink(value: ExpenseRoute(id: expense.id, name: expense.name)) { ExpenseCard(expense: expense) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("expense-\(expense.name)")
+                } else {
+                    WebRowLink(path: "\(finances.webPath)/items/\(expense.id)") { ExpenseCard(expense: expense) }
+                        .accessibilityIdentifier("expense-\(expense.name)")
+                }
             }
         }
     }
