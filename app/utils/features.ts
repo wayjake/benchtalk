@@ -135,7 +135,7 @@ export const FEATURES: readonly Feature[] = [
 
   // Feed
   { id: "feed.view", name: "Feed: photos and videos, likes, comments", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed", "family-05-post"], web: "live", ios: { status: "beta", since: "0.7.0" }, android: { status: "beta", since: "0.3.0" } },
-  { id: "feed.post", name: "Post photos and videos", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed"], web: "live", ios: { status: "beta", since: "0.8.0" }, android: { status: "beta", since: "0.3.0" } },
+  { id: "feed.post", name: "Post photos and videos", area: "feed", who: "both", screens: ["coach-18-feed", "family-04-feed"], web: "live", ios: { status: "beta", since: "0.8.0" }, android: { status: "beta", since: "0.3.0", note: "Videos that aren't H.264 (HEVC) are converted on the phone from 0.4.1" } },
 
   // Team settings
   { id: "settings.team", name: "Team settings: details, arrival times, kind", area: "settings", who: "staff", screens: ["coach-19-settings"], web: "live", ios: { status: "beta", since: "1.1.0", note: "Settings from the Team tab: the team's details, arrival times and kind (youth or adult, while it has no players)." }, android: planned },

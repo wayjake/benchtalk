@@ -48,8 +48,8 @@ android {
         // versionName is the marketing version the server compares with
         // minSupported; versionCode goes up by one with every build uploaded.
         // Together they make the client header, "android/0.2.0 (2)".
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -117,6 +117,9 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    // HEVC and other videos many browsers can't play become H.264 before upload (VideoConvert)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.fragment)
