@@ -96,6 +96,8 @@ nonisolated enum FeatureID: String, Sendable {
     case financesRecordPayment = "finances.record-payment"
     case financesExpenses = "finances.expenses"
     case financesInvoices = "finances.invoices"
+    case settingsTeam = "settings.team"
+    case settingsStaff = "settings.staff"
     case announcementsCompose = "announcements.compose"
     case announcementsTracker = "announcements.tracker"
     case scheduleOverview = "schedule.overview"

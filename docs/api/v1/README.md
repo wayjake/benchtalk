@@ -671,6 +671,21 @@ The Invoices page (`finances.invoices`), through the web's code (`utils/finances
   - `saveEmail { subject, body }`, `saveReceiptEmail { subject, body }`: both empty put the default back.
   - `preview { email ("invoice" | "receipt"), subject, body, family? }` → `200 { "preview": { "for", "to", "subject", "text", "html" } }`: the email as it would go out from words not saved yet, for that family (the first one when left out, a sample when there's none) or the team's latest payment. Nothing is stored.
 
+#### Team settings: `/teams/:teamId/settings`
+
+A team's Settings (`settings.team`, `settings.staff`), through the web's code (`utils/team-settings.server.ts`); the JSON and its sentences are in `utils/team-settings-json.ts`.
+
+- `GET /settings` → `200 { "isOwner", "details", "arrival", "kind", "staff", "invites", "invite", "archive", "webPath" }`. Fixture: `team-settings.json`.
+  - `details`: `{ "name", "ageGroup", "ageGroupLabel" ("Age group" | "Division"), "season", "region", "teamNumber", "league" (false on adult teams: no region or team number), "format", "hint", "placeholders" }`.
+  - `arrival`: `{ "gameMinutes", "practiceMinutes" (null = no arrival time), "choices": [{ "minutes", "label" }] (the first is null, "No arrival time"), "intro", "hint" }`.
+  - `kind`: `{ "current" ("youth" | "adult"), "choices": [{ "id", "label", "hint" }], "canChange", "note" }`. Only the owner changes it, and only while the team has no players.
+  - `staff`: `{ "intro", "members": [{ "userId", "name", "email" (null when the name is the email), "role", "roleLabel", "isOwner", "isMe", "canChange" }], "ownerNote", "roles": [{ "id", "label" }] }`.
+  - `invites` (the owner's pending staff invites; empty for anyone else): `[{ "id", "email", "role", "roleLabel", "url", "expires" }]`. `invite` is `{ "intro", "emailConfigured" }` for the owner, else null.
+  - `archive`: `{ "archived", "title", "text", "canChange", "note" }`.
+- `POST /settings { "action", ... }` → `200 { "page", "message" }`, with the web form's field names. A refusal is `400 bad_request`, or `403 forbidden` when only the owner can do it, with a message to show.
+  - Any staff member: `updateTeam { name, ageGroup, season, region, teamNumber }` (region and team number are left as they are on adult teams); `arriveDefaults { gameArriveMinutes, practiceArriveMinutes }` (minutes, or null for none).
+  - The owner: `setKind { kind }`; `invite { email, role }` → also `"invite": { "email", "url", "emailed", "message" }` (share `url` yourself when `emailed` is false); `revokeInvite { inviteId }`; `setRole { userId, role }`; `removeMember { userId }`; `archive`; `unarchive`.
+
 ## Tokens
 
 - `bt1_` plus 43 URL-safe characters. Keep it in the Keychain (iOS) or the Keystore (Android), never in user defaults or logs.

@@ -243,11 +243,41 @@ struct TeamTabView: View {
         let tasks = app.isOn(.tasksStaff) ? [] : [
             Row(title: "Tasks", detail: "Forms, fees and sign-ups", systemImage: "checklist", path: "tasks"),
         ]
+        let settings = app.isOn(.settingsTeam) ? [] : [
+            Row(title: "Team settings", detail: "Details, arrival times and staff", systemImage: "gearshape", path: "settings"),
+        ]
         return roster + families + tasks + [
             Row(title: adult ? "Jobs by player" : "Jobs by family", detail: "Who's done what, and who's signed up", systemImage: "hands.and.sparkles", path: "jobs"),
             Row(title: "Feed", detail: "The team's photos and videos", systemImage: "photo.on.rectangle", path: "feed"),
-            Row(title: "Team settings", detail: "Details, arrival times and staff", systemImage: "gearshape", path: "settings"),
-        ]
+        ] + settings
+    }
+
+    /// The team's pages that are in the app, in the order they're listed
+    private enum Native: String, Identifiable {
+        case roster, families, tasks, settings
+        var id: String { rawValue }
+    }
+
+    private var native: [Native] {
+        [
+            app.isOn(.rosterPlayers) ? .roster : nil,
+            app.isOn(.rosterFamilies) ? .families : nil,
+            app.isOn(.tasksStaff) ? .tasks : nil,
+            app.isOn(.settingsTeam) ? .settings : nil,
+        ].compactMap(\.self)
+    }
+
+    @ViewBuilder private func nativeRow(_ page: Native) -> some View {
+        switch page {
+        case .roster:
+            nativeRow("Roster", "Players, photos and positions", systemImage: "person.crop.rectangle.stack", id: "teamRoster") { RosterView(team: team) }
+        case .families:
+            nativeRow(familiesTitle, familiesDetail, systemImage: "figure.2.and.child.holdinghands", id: "teamFamilies") { FamiliesView(team: team) }
+        case .tasks:
+            nativeRow("Tasks", "Forms, fees and sign-ups", systemImage: "checklist", id: "teamTasks") { TasksView(team: team) }
+        case .settings:
+            nativeRow("Team settings", "Details, arrival times and staff", systemImage: "gearshape", id: "teamSettings") { TeamSettingsView(team: team) }
+        }
     }
 
     private var familiesTitle: String { team.kind == .adult ? "Players on the app" : "Families" }
@@ -289,25 +319,12 @@ struct TeamTabView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)
-                    if app.isOn(.rosterPlayers) || app.isOn(.rosterFamilies) || app.isOn(.tasksStaff) {
+                    if !native.isEmpty {
                         Card {
                             VStack(spacing: 0) {
-                                if app.isOn(.rosterPlayers) {
-                                    nativeRow("Roster", "Players, photos and positions", systemImage: "person.crop.rectangle.stack", id: "teamRoster") {
-                                        RosterView(team: team)
-                                    }
-                                }
-                                if app.isOn(.rosterFamilies) {
-                                    if app.isOn(.rosterPlayers) { Divider().overlay(Palette.line).padding(.leading, 60) }
-                                    nativeRow(familiesTitle, familiesDetail, systemImage: "figure.2.and.child.holdinghands", id: "teamFamilies") {
-                                        FamiliesView(team: team)
-                                    }
-                                }
-                                if app.isOn(.tasksStaff) {
-                                    if app.isOn(.rosterPlayers) || app.isOn(.rosterFamilies) { Divider().overlay(Palette.line).padding(.leading, 60) }
-                                    nativeRow("Tasks", "Forms, fees and sign-ups", systemImage: "checklist", id: "teamTasks") {
-                                        TasksView(team: team)
-                                    }
+                                ForEach(Array(native.enumerated()), id: \.element.id) { index, page in
+                                    if index > 0 { Divider().overlay(Palette.line).padding(.leading, 60) }
+                                    nativeRow(page)
                                 }
                             }
                         }
