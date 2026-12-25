@@ -1,0 +1,369 @@
+/* Marketing site: motion and the mock-up stage rules (components/marketing/*).
+   The page root is the `page` container (routes/marketing.tsx), so sizes follow the page's
+   width, not the viewport's, exactly as on the design canvas.
+
+   Motion rules:
+   - Above the fold uses `mk-rise` and friends: CSS animations that play on load, before hydration.
+   - Below the fold uses <Reveal> (data-reveal): hidden only once scripting is on and motion is
+     allowed, then shown as it scrolls into view. No script or Reduce Motion: everything is just there.
+   - Every element's finished look is its own style; an animation only supplies the start. */
+
+/* ---------- Entrances on load ---------- */
+
+@keyframes mk-rise {
+	from {
+		opacity: 0;
+		transform: translateY(28px);
+		filter: blur(6px);
+	}
+}
+.mk-rise {
+	animation: mk-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation-delay: var(--d, 0ms);
+}
+
+@keyframes mk-fade {
+	from {
+		opacity: 0;
+	}
+}
+.mk-fade {
+	animation: mk-fade 1.2s ease-out both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* The coral blob behind the hero grows in */
+@keyframes mk-grow {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+.mk-grow {
+	animation: mk-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* A stroke draws itself: give the path pathLength="1" */
+@keyframes mk-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+.mk-draw {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 0;
+	animation: mk-draw 1.1s cubic-bezier(0.6, 0, 0.2, 1) both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* Uncovered left to right, for shapes a stroke draw can't do */
+@keyframes mk-wipe {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+.mk-wipe {
+	animation: mk-wipe 1.6s cubic-bezier(0.6, 0, 0.2, 1) both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* The desktop window swings in to its resting tilt */
+@keyframes mk-swing {
+	from {
+		opacity: 0;
+		transform: perspective(2200px) rotateY(-28deg) rotateX(8deg) translateX(90px);
+	}
+}
+.mk-swing {
+	animation: mk-swing 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* A phone lifts up into place */
+@keyframes mk-lift {
+	from {
+		opacity: 0;
+		translate: 0 80px;
+	}
+}
+.mk-lift {
+	animation: mk-lift 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* A toast pops in */
+@keyframes mk-pop {
+	from {
+		opacity: 0;
+		scale: 0.7;
+	}
+	60% {
+		scale: 1.04;
+	}
+}
+.mk-pop {
+	animation: mk-pop 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+	animation-delay: var(--d, 0ms);
+}
+
+/* ---------- Loops ---------- */
+
+@keyframes mk-tick {
+	to {
+		transform: translateX(-50%);
+	}
+}
+.mk-ticker {
+	animation: mk-tick 70s linear infinite;
+}
+.mk-ticker-wrap:hover .mk-ticker {
+	animation-play-state: paused;
+}
+
+@keyframes mk-bob {
+	50% {
+		translate: 0 -10px;
+	}
+}
+.mk-bob {
+	animation: mk-bob 5s ease-in-out infinite;
+	animation-delay: var(--bob-d, 0s);
+}
+
+/* A push banner slides off the top of a phone and back */
+@keyframes mk-drop {
+	0%,
+	70% {
+		transform: none;
+		opacity: 1;
+	}
+	78%,
+	88% {
+		transform: translateY(-130%);
+		opacity: 0;
+	}
+	96%,
+	100% {
+		transform: none;
+		opacity: 1;
+	}
+}
+.mk-drop {
+	animation: mk-drop 4.5s ease-in-out infinite;
+}
+
+/* A tap ripple */
+@keyframes mk-tap {
+	0%,
+	40% {
+		transform: scale(0.3);
+		opacity: 0;
+	}
+	48% {
+		opacity: 1;
+	}
+	62%,
+	100% {
+		transform: scale(1.6);
+		opacity: 0;
+	}
+}
+.mk-tap {
+	animation: mk-tap 4.5s ease-out infinite;
+}
+
+/* A soft pulse for "live" dots */
+@keyframes mk-pulse {
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent);
+	}
+	100% {
+		box-shadow: 0 0 0 10px transparent;
+	}
+}
+.mk-pulse {
+	animation: mk-pulse 2s ease-out infinite;
+}
+
+/* ---------- Feature tabs ---------- */
+
+/* The progress bar on the selected tab; its animationend moves to the next tab */
+@keyframes mk-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+.mk-progress {
+	transform-origin: left;
+	animation: mk-progress var(--dur, 8s) linear both;
+}
+/* Until the tabs first come on screen, the open panel's entrances wait, so they play when seen */
+@media (scripting: enabled) {
+	.mk-rotor[data-paused] [role="tabpanel"] *,
+	.mk-rotor[data-paused] [role="tabpanel"] {
+		animation-play-state: paused !important;
+	}
+}
+.mk-rotor:hover .mk-progress,
+.mk-rotor:focus-within .mk-progress,
+.mk-rotor[data-paused] .mk-progress {
+	animation-play-state: paused;
+}
+
+@keyframes mk-panel-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+		filter: blur(4px);
+	}
+}
+.mk-panel-in {
+	animation: mk-panel-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---------- Scroll reveals ---------- */
+
+[data-reveal] {
+	transition:
+		opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+		transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+		filter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+	transition-delay: var(--d, 0ms);
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+	[data-reveal]:not([data-shown]) {
+		opacity: 0;
+		filter: blur(4px);
+	}
+	[data-reveal="up"]:not([data-shown]) {
+		transform: translateY(32px);
+	}
+	[data-reveal="left"]:not([data-shown]) {
+		transform: translateX(-48px);
+	}
+	[data-reveal="right"]:not([data-shown]) {
+		transform: translateX(48px);
+	}
+	[data-reveal="scale"]:not([data-shown]) {
+		transform: scale(0.92);
+	}
+	/* Things dropped onto a pile: they fall in from above, turned a little more */
+	[data-reveal="drop"]:not([data-shown]) {
+		transform: translateY(-60px) rotate(var(--drop-turn, -6deg));
+	}
+}
+
+/* ---------- The mock-up stages (sizes from the design canvas) ---------- */
+
+/* A frame drawn at full size and zoomed down on narrower pages */
+@container page (max-width: 1279px) {
+	.mk-z1 {
+		zoom: 0.82;
+	}
+}
+@container page (min-width: 1380px) {
+	.mk-stage .mk-ph {
+		right: -64px !important;
+	}
+}
+@container page (max-width: 760px) {
+	.mk-navlinks {
+		display: none !important;
+	}
+	.mk-z1 {
+		zoom: 0.4;
+	}
+	.mk-herostage {
+		height: 430px !important;
+	}
+	.mk-herostage .mk-ph {
+		scale: 0.7;
+	}
+	.mk-herostage .mk-z1 {
+		left: 40px !important;
+	}
+	.mk-toast {
+		display: none !important;
+	}
+	.mk-stage {
+		height: 440px !important;
+	}
+	.mk-stage .mk-ph {
+		scale: 0.62;
+	}
+	.mk-stage2 {
+		height: 260px !important;
+	}
+	.mk-stage2 .mk-z1 {
+		left: 0 !important;
+	}
+	.mk-stage2 svg.mk-swoop {
+		display: none;
+	}
+	.mk-pile {
+		flex: 1 1 100% !important;
+		height: 520px !important;
+		zoom: 0.84;
+	}
+	.mk-tab {
+		flex: 1 1 auto !important;
+		min-height: 44px !important;
+		padding: 8px 14px !important;
+	}
+	.mk-tab .mk-tab-label {
+		display: none;
+	}
+	.mk-tab .mk-tab-name {
+		font-size: 19px !important;
+	}
+	.mk-bento {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+	.mk-bt {
+		grid-column: auto !important;
+	}
+	.mk-qr {
+		display: none !important;
+	}
+}
+
+/* ---------- Reduce Motion: everything where it ends up ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.mk-rise,
+	.mk-fade,
+	.mk-grow,
+	.mk-draw,
+	.mk-wipe,
+	.mk-swing,
+	.mk-lift,
+	.mk-pop,
+	.mk-ticker,
+	.mk-bob,
+	.mk-drop,
+	.mk-tap,
+	.mk-pulse,
+	.mk-panel-in {
+		animation: none !important;
+	}
+	/* No bar, so tabs don't move on by themselves */
+	.mk-progress {
+		animation: none;
+		transform: scaleX(0);
+	}
+	[data-reveal] {
+		transition: none;
+	}
+}
+
+/* Same-page links land below the floating nav */
+section[id] {
+	scroll-margin-top: 76px;
+}

@@ -13,6 +13,15 @@ export type Release = {
 export const releases: Release[] = [
   {
     date: "2026-12-21",
+    title: "A new home page",
+    summary: "The BenchTalk home page has a new look that shows the app on a laptop and a phone.",
+    changes: [
+      { kind: "improved", text: "Everyone: the home page walks through messages, scheduling, game-day jobs, finances and joining, with the app shown on a laptop and a phone. It fits every screen size, and stays still if your device is set to reduce motion." },
+      { kind: "improved", text: "Coaches: the home page's Pricing section shows what's free for every team and what Pro adds, with Pro's price per season or per year." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Updated terms",
     summary: "BenchTalk is now for anyone 13 or older, with a parent's or guardian's permission under 18.",
     changes: [

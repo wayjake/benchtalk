@@ -17,6 +17,7 @@ const APP = join(import.meta.dirname, "..");
 /** The feature ids a route serves, or why it isn't a feature (plumbing, a layout, marketing) */
 const ROUTES: Record<string, string[] | string> = {
   // Public and marketing
+  "routes/marketing.tsx": "marketing layout: nav and footer",
   "routes/home.tsx": "marketing home page",
   "routes/well-known.ts": "plumbing: .well-known files (the iPhone app's Universal Links file serves auth.join-invite)",
   "routes/changelog.tsx": "marketing: what's new",
@@ -81,6 +82,7 @@ const ROUTES: Record<string, string[] | string> = {
   "routes/api.v1.teams.finances.ts": ["finances.overview", "finances.record-payment"],
   "routes/api.v1.teams.finances.member.ts": ["finances.overview", "finances.record-payment"],
   "routes/api.v1.teams.finances.invoices.ts": ["finances.invoices"],
+  "routes/api.v1.teams.settings.ts": ["settings.team", "settings.staff"],
   "routes/api.v1.teams.finances.expenses.ts": ["finances.expenses"],
   "routes/api.v1.teams.finances.expenses.expense.ts": ["finances.expenses"],
   "routes/api.v1.teams.tasks.ts": ["tasks.staff"],

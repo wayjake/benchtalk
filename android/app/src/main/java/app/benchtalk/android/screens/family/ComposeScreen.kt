@@ -134,10 +134,12 @@ fun ComposeScreen(app: AppModel, model: ComposeModel, onPosted: (PostDetail) -> 
             )
             model.error?.let { ErrorBanner(it) }
         }
+        val converting = model.items.any { it.state == ComposeModel.Picked.State.Converting }
         val uploading = model.items.any { it.state == ComposeModel.Picked.State.Preparing || it.state == ComposeModel.Picked.State.Uploading }
         PrimaryButton(
             when {
                 model.posting -> "Posting…"
+                converting -> "Getting the video ready…"
                 uploading -> "Uploading…"
                 else -> "Post"
             },
@@ -180,6 +182,7 @@ private fun PickedTile(item: ComposeModel.Picked, onRemove: () -> Unit, onRetry:
                 contentDescription = when (item.state) {
                     ComposeModel.Picked.State.Uploaded -> if (item.isVideo) "Video, uploaded" else "Photo, uploaded"
                     ComposeModel.Picked.State.Failed -> "Didn't upload. Tap to try again"
+                    ComposeModel.Picked.State.Converting -> "Getting the video ready, ${(item.converted * 100).toInt()}%"
                     else -> "Uploading"
                 }
             }
@@ -190,6 +193,16 @@ private fun PickedTile(item: ComposeModel.Picked, onRemove: () -> Unit, onRetry:
             ComposeModel.Picked.State.Preparing, ComposeModel.Picked.State.Uploading ->
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp))
+                }
+            ComposeModel.Picked.State.Converting ->
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+                    // Fills as the video converts; most clips take a few seconds
+                    CircularProgressIndicator(
+                        progress = { item.converted },
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.3f),
+                        modifier = Modifier.size(28.dp).testTag("converting"),
+                    )
                 }
             ComposeModel.Picked.State.Failed ->
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {

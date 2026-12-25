@@ -463,6 +463,17 @@ struct APIClient: Sendable {
         try await send("teams/\(teamId)/finances/invoices", method: "POST", body: action, signedIn: true, timeout: 90)
     }
 
+    // MARK: Team settings
+
+    func teamSettings(_ teamId: String) async throws(APIFailure) -> TeamSettings {
+        try await send("teams/\(teamId)/settings", signedIn: true)
+    }
+
+    /// POST /teams/:teamId/settings { action, ... }: the page as it is now and what it did
+    func teamSettingsAction(_ teamId: String, _ action: TeamSettingsAction) async throws(APIFailure) -> TeamSettingsActed {
+        try await send("teams/\(teamId)/settings", method: "POST", body: action, signedIn: true, timeout: 60)
+    }
+
     /// POST /teams/:teamId/finances/invoices { action: "preview", ... }: nothing is stored
     func previewEmail(_ teamId: String, _ action: InvoiceAction) async throws(APIFailure) -> EmailPreviewed {
         try await send("teams/\(teamId)/finances/invoices", method: "POST", body: action, signedIn: true)

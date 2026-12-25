@@ -112,7 +112,7 @@ class ContractTest {
         "team-announcements",
         "team-channels", "team-conversations", "team-emails-to-sort",
         "team-families", "team-families-invite", "team-family", "team-family-household",
-        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-expense", "team-finances-expense-new", "team-finances-invoices", "team-finances-member", "team-game-form", "team-game-form-new", "team-lineup",
+        "team-family-household-new", "team-family-household-saved", "team-family-notes", "team-finances", "team-finances-expense", "team-finances-expense-new", "team-finances-invoices", "team-finances-member", "team-game-form", "team-game-form-new", "team-lineup", "team-settings",
         "team-player-form", "team-player-form-new", "team-player-photo", "team-player-saved",
         "team-practice-form", "team-practice-form-new", "team-reports", "team-roster", "team-task",
         "team-task-message", "team-tasks", "team-tasks-remind", "team-tasks-reminded", "team-tournament",

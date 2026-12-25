@@ -1,7 +1,8 @@
 import { type RouteConfig, index, route, layout } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
+  // The marketing site: floating nav and footer around each page
+  layout("routes/marketing.tsx", [index("routes/home.tsx")]),
   // Handle .well-known requests (Chrome DevTools, etc.)
   route(".well-known/*", "routes/well-known.ts"),
   // API routes
@@ -72,6 +73,7 @@ export default [
   route("api/v1/teams/:teamId/families/household", "routes/api.v1.teams.families.household.ts"),
   route("api/v1/teams/:teamId/finances", "routes/api.v1.teams.finances.ts"),
   route("api/v1/teams/:teamId/finances/invoices", "routes/api.v1.teams.finances.invoices.ts"),
+  route("api/v1/teams/:teamId/settings", "routes/api.v1.teams.settings.ts"),
   route("api/v1/teams/:teamId/finances/expenses", "routes/api.v1.teams.finances.expenses.ts"),
   route("api/v1/teams/:teamId/finances/expenses/:itemId", "routes/api.v1.teams.finances.expenses.expense.ts"),
   route("api/v1/teams/:teamId/finances/:memberType/:memberId", "routes/api.v1.teams.finances.member.ts"),
