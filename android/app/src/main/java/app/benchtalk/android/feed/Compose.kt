@@ -2,7 +2,9 @@ package app.benchtalk.android.feed
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -56,11 +58,14 @@ class ComposeModel(private val app: AppModel, private val context: Context, val 
     val room: Int get() = MAX_FILES - items.size
 
     class Picked(val uri: Uri) {
-        enum class State { Preparing, Uploading, Uploaded, Failed }
+        enum class State { Preparing, Converting, Uploading, Uploaded, Failed }
 
         val id = UUID.randomUUID().toString()
         var state by mutableStateOf(State.Preparing)
         var isVideo by mutableStateOf(false)
+
+        /** How far an HEVC video's conversion to H.264 is, 0 to 1 (VideoConvert) */
+        var converted by mutableFloatStateOf(0f)
 
         /** The 400px copy once it's made, to show in the strip */
         var preview by mutableStateOf<File?>(null)
@@ -88,9 +93,11 @@ class ComposeModel(private val app: AppModel, private val context: Context, val 
         val team = teamId ?: return
         item.job = scope.launch {
             try {
-                val prepared = withContext(Dispatchers.IO) { MediaPrep.prepare(context, item.uri, folder).withKnownSizes(context, folder) }
+                var prepared = withContext(Dispatchers.IO) { MediaPrep.prepare(context, item.uri, folder) }
                 item.isVideo = prepared.isVideo
                 item.preview = prepared.thumb?.file
+                if (prepared.isVideo) prepared = playableEverywhere(item, prepared)
+                prepared = withContext(Dispatchers.IO) { prepared.withKnownSizes(context, folder) }
                 item.state = Picked.State.Uploading
                 val parts = listOfNotNull(prepared.original, prepared.display, prepared.thumb)
                 val slots = app.call { app.api.askForUploads(team, parts.map { UploadAsk(it.name, it.size, it.type) }) }.uploads
@@ -114,6 +121,29 @@ class ComposeModel(private val app: AppModel, private val context: Context, val 
                 item.failure = "That file didn't upload. Check your connection and try again."
                 item.state = Picked.State.Failed
             }
+        }
+    }
+
+    /**
+     * The video as H.264 when it's HEVC or anything else many browsers can't
+     * play. If the phone can't convert it, it goes up as it is, as before.
+     */
+    private suspend fun playableEverywhere(item: Picked, prepared: MediaPrep.Prepared): MediaPrep.Prepared {
+        val track = withContext(Dispatchers.IO) { VideoConvert.videoTrack(context, item.uri) }
+        if (track == null || !VideoConvert.needsConverting(track)) return prepared
+        item.converted = 0f
+        item.state = Picked.State.Converting
+        val out = File(folder, "${UUID.randomUUID().toString().take(8)}.mp4")
+        return try {
+            VideoConvert.toH264(context, item.uri, track, out) { item.converted = it }
+            val name = prepared.original.name.substringBeforeLast('.', "video") + ".mp4"
+            prepared.copy(original = MediaPrep.Part(name, "video/mp4", out.length(), file = out))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ComposeModel", "Couldn't convert a ${track.mime} video; sending it as it is", e)
+            out.delete()
+            prepared
         }
     }
 

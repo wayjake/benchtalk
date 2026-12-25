@@ -1,178 +1,42 @@
-import { teamWords } from "~/utils/team-words";
 import { useTeamWords } from "~/hooks/useTeamWords";
 import type { Route } from "./+types/team.settings";
 import { Form, Link, data, useNavigation } from "react-router";
 import { useState, type ReactNode } from "react";
 import { getUser } from "~/utils/auth.server";
-import { getTeamStaff, removeFromStaff, requireTeamAccess, requireTeamOwner, setStaffRole, teamIdFromCode } from "~/utils/team-access.server";
-import { inviteUrl } from "~/utils/invites.server";
-import { inviteStaff, setTeamArchived } from "~/utils/staff-invites.server";
+import { requireTeamAccess, teamIdFromCode } from "~/utils/team-access.server";
+import { SettingsError, teamSettings, teamSettingsAction } from "~/utils/team-settings.server";
 import { CopyButton, RoleSelect, StaffInviteForm } from "~/components/StaffInviteForm";
-import { isEmailConfigured } from "~/utils/email.server";
-import { db, players, teams, teamInvites } from "~/db";
-import { eq, and, count, desc, sql } from "drizzle-orm";
 import { Alert, Badge, Button, Card, CardHeader, Page, PageHeader, PlayerAvatar, buttonClass, hintClass, inputClass, labelClass } from "~/components/ui";
 import { APP_TIME_ZONE } from "~/utils/dates";
 import { StaffBadge } from "~/components/StaffBadge";
-import { parseStaffRole, staffRoleLabel, type StaffRole } from "~/utils/team-roles";
 import { Archive, ArrowCounterClockwise, Crown, EnvelopeSimple, UserCircle } from "@phosphor-icons/react";
-import { parseId } from "~/utils/ids";
-import { ARRIVE_CHOICES, arriveLabel, readTeamArrive } from "~/utils/arrival";
-import { TEAM_KIND_CHOICES, ageGroupLabel, parseTeamKind, type TeamKind } from "~/utils/team-words";
+import { ARRIVE_CHOICES, arriveLabel } from "~/utils/arrival";
+import { TEAM_KIND_CHOICES, ageGroupLabel, type TeamKind } from "~/utils/team-words";
 import { TeamKindPicker } from "~/components/TeamFields";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await getUser(request);
   const teamId = await teamIdFromCode(params.teamCode);
-  const { team, role } = await requireTeamAccess(teamId, user.id);
-
-  const staff = await getTeamStaff(teamId);
-  // A team's kind can change here only while it has no players; switching one
-  // with players is Phase 3 of docs/roadmap.md
-  const [{ playerCount }] = await db.select({ playerCount: count() }).from(players).where(eq(players.teamId, teamId));
-
-  let pendingInvites: { id: string; email: string | null; role: StaffRole; url: string; expiresAt: string }[] = [];
-
-  if (role === "owner") {
-    const invites = await db
-      .select()
-      .from(teamInvites)
-      .where(and(eq(teamInvites.teamId, teamId), eq(teamInvites.status, "pending")))
-      .orderBy(desc(teamInvites.createdAt));
-
-    pendingInvites = invites
-      .filter((invite) => invite.shareCode && new Date(invite.expiresAt).getTime() > Date.now())
-      .map((invite) => ({
-        id: invite.id,
-        email: invite.email,
-        role: invite.role,
-        url: inviteUrl(request, invite.shareCode!),
-        expiresAt: invite.expiresAt,
-      }));
-  }
-
-  return data({
-    team,
-    role,
-    me: { id: user.id },
-    staff,
-    pendingInvites,
-    playerCount,
-    emailConfigured: isEmailConfigured(),
-  });
+  const access = await requireTeamAccess(teamId, user.id);
+  const { team, role, staff, pendingInvites, playerCount, emailConfigured } = await teamSettings(access, request);
+  return data({ team, role, me: { id: user.id }, staff, pendingInvites, playerCount, emailConfigured });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await getUser(request);
   const teamId = await teamIdFromCode(params.teamCode);
-  const { team } = await requireTeamAccess(teamId, user.id);
+  const access = await requireTeamAccess(teamId, user.id);
   const formData = await request.formData();
-  const intent = formData.get("_action");
-
-  const text = (key: string) => ((formData.get(key) as string | null) ?? "").trim();
-
-  // Archiving hides the team from everyone's switcher and team list, so only the owner does it
-  if (intent === "archive" || intent === "unarchive") {
-    await requireTeamOwner(teamId, user.id);
-    const archive = intent === "archive";
-    await setTeamArchived(team.id, user.id, archive);
-    return data({
-      intent: "archive",
-      success: archive ? "Archived. It's under All teams > Archived teams now." : "Back in your team list and switcher.",
-    });
+  const raw = String(formData.get("_action") ?? "");
+  // Archive and Unarchive answer in the same card
+  const intent = raw === "unarchive" ? "archive" : raw;
+  try {
+    const done = await teamSettingsAction(access, user, raw, formData, request);
+    return data({ intent, ...done });
+  } catch (e) {
+    if (e instanceof SettingsError) return data({ intent, error: e.message }, { status: e.status });
+    throw e;
   }
-
-  if (intent === "setKind") {
-    await requireTeamOwner(teamId, user.id);
-    const kind = parseTeamKind(formData.get("kind"));
-    if (!kind) return data({ intent, error: "Pick a youth team or an adult team" }, { status: 400 });
-    const [{ playerCount }] = await db.select({ playerCount: count() }).from(players).where(eq(players.teamId, teamId));
-    if (playerCount > 0) {
-      return data({ intent, error: "This team has players, so it can't switch yet. Switching a team with players is coming." }, { status: 400 });
-    }
-    await db.update(teams).set({ kind, updatedAt: sql`CURRENT_TIMESTAMP` }).where(eq(teams.id, teamId));
-    return data({ intent, success: kind === "adult" ? "It's an adult team now" : "It's a youth team now" });
-  }
-
-  if (intent === "updateTeam") {
-    const name = text("name");
-    if (!name) {
-      return data({ intent, error: "Team name is required" }, { status: 400 });
-    }
-
-    // Adult teams don't show the league details, so a save leaves them as they are
-    const league = team.kind === "adult" ? {} : { region: text("region") || null, teamNumber: text("teamNumber") || null };
-    await db
-      .update(teams)
-      .set({
-        name,
-        ageGroup: text("ageGroup") || null,
-        season: text("season") || null,
-        ...league,
-        updatedAt: sql`CURRENT_TIMESTAMP`,
-      })
-      .where(eq(teams.id, teamId));
-
-    return data({ intent, success: "Team details saved" });
-  }
-
-  // Only events following the default move; ones with their own arrival keep it
-  if (intent === "arriveDefaults") {
-    const game = readTeamArrive(formData.get("gameArriveMinutes"));
-    const practice = readTeamArrive(formData.get("practiceArriveMinutes"));
-    if (game === undefined || practice === undefined) return data({ intent, error: "Pick when to arrive" }, { status: 400 });
-    await db
-      .update(teams)
-      .set({ gameArriveMinutes: game, practiceArriveMinutes: practice, updatedAt: sql`CURRENT_TIMESTAMP` })
-      .where(eq(teams.id, teamId));
-    return data({ intent, success: "Arrival times saved" });
-  }
-
-  // This team only; inviting to several teams at once is on the Account page
-  if (intent === "invite") {
-    await requireTeamOwner(teamId, user.id);
-    const result = await inviteStaff({
-      request,
-      user,
-      email: text("email"),
-      role: parseStaffRole(formData.get("role")) ?? "coach",
-      teamIds: [team.id],
-    });
-    if ("error" in result) return data({ intent, error: result.error }, { status: 400 });
-    return data({ intent, invite: result.invite });
-  }
-
-  if (intent === "revokeInvite") {
-    await requireTeamOwner(teamId, user.id);
-    const inviteId = parseId(text("inviteId"));
-    if (!inviteId) return data({ intent, error: "That invite isn't there anymore" }, { status: 400 });
-    await db
-      .update(teamInvites)
-      .set({ status: "revoked" })
-      .where(and(eq(teamInvites.id, inviteId), eq(teamInvites.teamId, team.id)));
-    return data({ intent, success: "Invite revoked" });
-  }
-
-  if (intent === "setRole") {
-    await requireTeamOwner(teamId, user.id);
-    const userId = parseId(text("userId"));
-    const role = parseStaffRole(formData.get("role"));
-    const member = (await getTeamStaff(teamId)).find((s) => s.userId === userId);
-    if (!userId || !member || !role) return data({ intent, error: "That person isn't on the team staff" }, { status: 400 });
-    await setStaffRole(teamId, userId, role, user.id);
-    return data({ intent, success: `${member.name || member.email} is now ${staffRoleLabel(role).toLowerCase()}` });
-  }
-
-  if (intent === "removeMember") {
-    await requireTeamOwner(teamId, user.id);
-    const userId = parseId(text("userId"));
-    const member = (await getTeamStaff(teamId)).find((s) => s.userId === userId);
-    if (!userId || !member || member.isOwner) return data({ intent, error: "That person isn't on the team staff" }, { status: 400 });
-    await removeFromStaff(teamId, userId);
-    return data({ intent, success: `${member.name || member.email} was removed from the staff. If they're a ${teamWords(team.kind).parent} on the team, they still have the ${team.kind === "adult" ? "app" : "family app"}.` });
-  }
-
-  return data({ intent, error: "Unknown action" }, { status: 400 });
 }
 
 export function meta({}: Route.MetaArgs) {
