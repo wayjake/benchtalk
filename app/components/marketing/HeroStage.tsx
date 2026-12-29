@@ -26,8 +26,9 @@ export function HeroStage() {
         </MockWindow>
       </div>
       <MockPhone
+        zoom={0.7}
         className="mk-lift absolute top-[200px] left-[-20px]"
-        style={{ transform: "rotate(-5deg) scale(.7)", transformOrigin: "top left", ...d(750) }}
+        style={{ rotate: "-5deg", transformOrigin: "top left", ...d(750) }}
       >
         <AnnouncementTracker />
       </MockPhone>

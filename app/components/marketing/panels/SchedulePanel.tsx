@@ -18,7 +18,7 @@ export function SchedulePanel() {
               <CoachSchedule />
             </MockWindow>
           </div>
-          <MockPhone className="absolute top-[70px] right-0" style={{ transform: "rotate(4deg) scale(.74)", transformOrigin: "top right" }}>
+          <MockPhone className="absolute top-[70px] right-0" zoom={0.74} style={{ rotate: "4deg", transformOrigin: "top right" }}>
             <FamilySchedule />
           </MockPhone>
         </>

@@ -6,7 +6,9 @@
    - Above the fold uses `mk-rise` and friends: CSS animations that play on load, before hydration.
    - Below the fold uses <Reveal> (data-reveal): hidden only once scripting is on and motion is
      allowed, then shown as it scrolls into view. No script or Reduce Motion: everything is just there.
-   - Every element's finished look is its own style; an animation only supplies the start. */
+   - Every element's finished look is its own style; an animation only supplies the start.
+     So entrances fill backwards, never both: a finished animation left in effect keeps its
+     element on a GPU layer, and a turned or shrunk layer is resampled, which blurs text. */
 
 /* ---------- Entrances on load ---------- */
 
@@ -18,7 +20,7 @@
 	}
 }
 .mk-rise {
-	animation: mk-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation: mk-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -28,7 +30,7 @@
 	}
 }
 .mk-fade {
-	animation: mk-fade 1.2s ease-out both;
+	animation: mk-fade 1.2s ease-out backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -40,7 +42,7 @@
 	}
 }
 .mk-grow {
-	animation: mk-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation: mk-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -53,7 +55,7 @@
 .mk-draw {
 	stroke-dasharray: 1;
 	stroke-dashoffset: 0;
-	animation: mk-draw 1.1s cubic-bezier(0.6, 0, 0.2, 1) both;
+	animation: mk-draw 1.1s cubic-bezier(0.6, 0, 0.2, 1) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -67,7 +69,7 @@
 	}
 }
 .mk-wipe {
-	animation: mk-wipe 1.6s cubic-bezier(0.6, 0, 0.2, 1) both;
+	animation: mk-wipe 1.6s cubic-bezier(0.6, 0, 0.2, 1) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -79,7 +81,7 @@
 	}
 }
 .mk-swing {
-	animation: mk-swing 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation: mk-swing 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -91,7 +93,7 @@
 	}
 }
 .mk-lift {
-	animation: mk-lift 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation: mk-lift 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -106,7 +108,7 @@
 	}
 }
 .mk-pop {
-	animation: mk-pop 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+	animation: mk-pop 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards;
 	animation-delay: var(--d, 0ms);
 }
 
@@ -225,7 +227,7 @@
 	}
 }
 .mk-panel-in {
-	animation: mk-panel-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation: mk-panel-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 /* ---------- Scroll reveals ---------- */
@@ -284,7 +286,7 @@
 		height: 430px !important;
 	}
 	.mk-herostage .mk-ph {
-		scale: 0.7;
+		--ph-zoom: 0.7;
 	}
 	.mk-herostage .mk-z1 {
 		left: 40px !important;
@@ -296,7 +298,7 @@
 		height: 440px !important;
 	}
 	.mk-stage .mk-ph {
-		scale: 0.62;
+		--ph-zoom: 0.62;
 	}
 	.mk-stage2 {
 		height: 260px !important;
