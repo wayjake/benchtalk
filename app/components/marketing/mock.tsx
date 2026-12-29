@@ -105,13 +105,21 @@ export function MockCount({ n, className }: { n: number; className?: string }) {
 // ---------------------------------------------------------------------------
 // iPhone
 
+// Shrink a phone with `zoom`, never a transform `scale`: zoom lays it out and draws it at its
+// real size, while a scaled (and turned) phone is drawn full size and resampled, which blurs
+// its text. The outer box takes the className and style (position, rotate, animations); the
+// zoom goes on the frame inside, so it doesn't move the phone. Narrow pages shrink it further
+// with --ph-zoom (marketing.css).
 export function MockPhone({
+  zoom = 1,
   className,
   style,
   screenClassName = "bg-canvas text-ink",
   statusClassName,
   children,
 }: {
+  /** Drawn size, as a fraction of the 340 × 720 design */
+  zoom?: number;
   className?: string;
   style?: CSSProperties;
   screenClassName?: string;
@@ -120,15 +128,16 @@ export function MockPhone({
   children: ReactNode;
 }) {
   return (
-    <div
-      aria-hidden
-      className={cx("mk-ph box-border h-[720px] w-[340px] shrink-0 rounded-[54px] bg-ink p-2.5 shadow-[0_40px_70px_-24px_rgb(10_20_50/0.55)]", className)}
-      style={style}
-    >
-      <div className={cx("relative h-full w-full overflow-hidden rounded-[44px] font-sans", screenClassName)}>
-        <div className="absolute top-2.5 left-1/2 z-20 -ml-[46px] h-[26px] w-[92px] rounded-[13px] bg-ink" />
-        <MockStatusBar className={statusClassName} />
-        {children}
+    <div aria-hidden className={cx("mk-ph w-fit shrink-0", className)} style={style}>
+      <div
+        className="box-border h-[720px] w-[340px] rounded-[54px] bg-ink p-2.5 shadow-[0_40px_70px_-24px_rgb(10_20_50/0.55)]"
+        style={{ zoom: `calc(${zoom} * var(--ph-zoom, 1))` }}
+      >
+        <div className={cx("relative h-full w-full overflow-hidden rounded-[44px] font-sans", screenClassName)}>
+          <div className="absolute top-2.5 left-1/2 z-20 -ml-[46px] h-[26px] w-[92px] rounded-[13px] bg-ink" />
+          <MockStatusBar className={statusClassName} />
+          {children}
+        </div>
       </div>
     </div>
   );

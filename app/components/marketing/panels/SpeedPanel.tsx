@@ -21,7 +21,7 @@ export function SpeedPanel() {
           <div className="mk-z1 absolute" style={{ left: 0, top: 20 }}>
             <CoachFamilies />
           </div>
-          <MockPhone className="absolute right-0 top-[70px]" style={{ transform: "rotate(4deg) scale(.74)", transformOrigin: "top right" }}>
+          <MockPhone className="absolute right-0 top-[70px]" zoom={0.74} style={{ rotate: "4deg", transformOrigin: "top right" }}>
             <PushBanner />
             <FamilyThread />
           </MockPhone>
